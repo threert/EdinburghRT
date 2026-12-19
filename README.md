@@ -19,7 +19,7 @@ Walk from St Giles’ Cathedral to the arcade, get caught in a shower and follow
 ## Play
 
 - **[Web](https://edinburgh.threert.app/play/)** uses WebGPU rasterization and a sun shadow map. Allow about 200 MB for the first download and extra time for the device to compile shaders. Phones and tablets first offer the app and download only after **Walk here in the browser**. The [original first-person viewer](https://edinburgh.threert.app/classic/) remains available.
-- **[ThreeRT](https://threert.dev/download/)** traces shadows, reflections and indirect light on supported hardware. Select **Open in ThreeRT** on the [landing page](https://edinburgh.threert.app/) or open `threert://github.com/threert/EdinburghRT`. The [manifest](threert.json) points to the third-person v2 package. Older clients may lack newer reconstruction and exposure features. Build the desktop sample below to reproduce the full renderer.
+- **[ThreeRT](https://threert.dev/download/)** traces shadows, reflections and indirect light on supported hardware. On Android it needs Vulkan ray tracing (tested on the AYN Thor). Select **Open in ThreeRT** on the [landing page](https://edinburgh.threert.app/) or open `threert://github.com/threert/EdinburghRT`. The [manifest](threert.json) points to the third-person v2 package. Older clients may lack newer reconstruction and exposure features. Build the desktop sample below to reproduce the full renderer.
 
 ## Controls
 

@@ -13,13 +13,14 @@ export const app = {
   download: 'https://threert.dev/download/',
   testflight: 'https://testflight.apple.com/join/txC8NUBS',
   testflightApp: 'https://apps.apple.com/app/testflight/id899247664',
+  opensOnAndroid: true,
 }
 
 export const copy: Partial<Copy> = {
   browserBody: 'This page rasterizes the Royal Mile with WebGPU and a single sun shadow map.',
   appBody:
     'ThreeRT traces the light instead: every lamp casts its own shadows, wet paving reflects the windows and light bounces off the stone.',
-  androidNote: "The Android app can't open this walk yet. Try it on a Mac, a Windows PC or an iPhone.",
+  androidNote: 'Needs an Android device with Vulkan ray tracing. Tested on the AYN Thor; other devices may not open the walk.',
 }
 
 const keyboard: Control[] = [

@@ -10,15 +10,16 @@
   "assets": "walk/scene",
   "renderer": "hybrid",
   "hybrid": {
-    "quality": "balanced",
+    "quality": "performance",
     "effects": "world",
     "raySampling": "sobol",
     "denoiser": "temporal",
     "renderScale": 0.75,
     "coverageRepair": true,
     "maxShadowLights": 11,
-    "reflectionBounces": 2,
-    "diffuseBounces": 2
+    "reflectionSamples": 4,
+    "reflectionBounces": 1,
+    "diffuseBounces": 1
   },
   "resolution": 900,
   "poster": "docs/after-rain.webp",

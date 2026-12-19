@@ -43,14 +43,16 @@ if (command === 'build') {
       '--effects',
       'world',
       '--quality',
-      'balanced',
+      walk ? 'performance' : 'balanced',
       '--render-scale',
       '0.75',
       '--ray-sampling',
       'sobol',
       '--denoiser',
       'temporal',
-      ...(walk ? ['--coverage-repair', '--shadow-lights', '11', '--bounces', '2', '--diffuse-bounces', '2'] : []),
+      ...(walk
+        ? ['--coverage-repair', '--shadow-lights', '11', '--reflection-samples', '4', '--bounces', '1', '--diffuse-bounces', '1']
+        : []),
       ...(args.includes('--js-only') ? ['--js-only'] : []),
     ],
     { cwd: sdk },

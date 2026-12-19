@@ -42,7 +42,7 @@ Press **9** then **Tab** to face the stone passage by the red kiosk. Walk down b
 
 For a sheltered lighting check, press **R**, **Tab** and **6**. Let the sky settle, then press **Space**. Toggle **0** while watching the helmet, stone and wet paving. Restore the lamp and toggle **G** to isolate the bounced diffuse contribution. Orbit the camera and try the same test facing out of the arch. Use **I** to check the view-dependent reflection separately. Each key toggles the corresponding contribution back on.
 
-On the web, press **?** for help. On a touchscreen drag on the left to walk and on the right to look. Tap top left for day or night, top right for weather, bottom left for the tour or bottom right for the next location. Hold to toggle lights. F6 in the desktop sample switches between raster and hybrid rendering. The GI, reflection and local exposure controls require the corresponding native features.
+The legend in the lower left keeps the main controls on screen; press **?** for the full list. On a touchscreen drag on the left to walk and on the right to look. Tap top left for day or night, top right for weather, bottom left for the tour or bottom right for the next location. Hold to toggle lights. F6 in the desktop sample switches between raster and hybrid rendering. The GI, reflection and local exposure controls require the corresponding native features.
 
 ## Reproduce the capture
 

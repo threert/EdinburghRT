@@ -1,0 +1,95 @@
+import { appFunnel, insideThreeRT, mountDemoKit, type Control, type Copy, type RenderStatus } from '@threert/demo-kit'
+
+/** The renderer surface ThreeRT's hybrid WebGPURenderer adds. A browser renderer has none of it. */
+type Hybrid = {
+  rayTracing?: { enabled: boolean; available: boolean }
+  getHybridStats?(): { active?: boolean; rasterReason?: string | null } | null
+}
+
+export const app = {
+  open: 'threert://github.com/threert/EdinburghRT',
+  download: 'https://threert.dev/download/',
+  testflight: 'https://testflight.apple.com/join/txC8NUBS',
+  testflightApp: 'https://apps.apple.com/app/testflight/id899247664',
+}
+
+export const copy: Partial<Copy> = {
+  browserBody: 'This page rasterizes the Royal Mile with WebGPU and a single sun shadow map.',
+  appBody:
+    'ThreeRT traces the light instead: every lamp casts its own shadows, wet paving reflects the windows and light bounces off the stone.',
+  androidNote: "The Android app can't open this walk yet. Try it on a Mac, a Windows PC or an iPhone.",
+}
+
+const keyboard: Control[] = [
+  { keys: ['W', 'A', 'S', 'D'], label: 'walk' },
+  { keys: ['Shift'], label: 'run' },
+  { gesture: 'drag', label: 'look' },
+  { keys: ['1–6'], label: 'weather' },
+  { keys: ['M'], label: 'guided walk' },
+]
+const touch: Control[] = [
+  { gesture: 'drag left', label: 'walk, far to run' },
+  { gesture: 'drag right', label: 'look' },
+  { gesture: 'hold', label: 'lights' },
+]
+const moreKeyboard: Control[] = [
+  { keys: ['←', '↑', '↓', '→'], label: 'look' },
+  { keys: ['Q', 'E'], label: 'zoom, or the wheel' },
+  { keys: ['F'], label: 'camera distance' },
+  { keys: ['C'], label: 'centre behind you' },
+  { keys: ['Tab'], label: 'next stop' },
+  { keys: ['7', '8', '9'], label: 'cathedral, High Street, looking back' },
+  { keys: ['R'], label: 'back to the start' },
+  { keys: ['Space'], label: 'hold time and traffic' },
+  { keys: ['J', 'K'], label: 'scrub the clock' },
+  { keys: ['X'], label: 'next weather' },
+  { keys: ['L'], label: 'all lights' },
+  { keys: ['B'], label: 'street lights' },
+  { keys: ['H'], label: 'bring a car past' },
+  { keys: ['Esc'], label: 'free the mouse' },
+]
+const moreTouch: Control[] = [
+  { gesture: 'tap upper left', label: 'day or night' },
+  { gesture: 'tap upper right', label: 'weather' },
+  { gesture: 'tap lower left', label: 'guided walk' },
+  { gesture: 'tap lower right', label: 'next stop' },
+]
+const nativeOnly: Control[] = [
+  { keys: ['G'], label: 'bounced light on or off' },
+  { keys: ['I'], label: 'reflections on or off' },
+  { keys: ['Z'], label: 'local exposure' },
+]
+
+function rayStatus(renderer: Hybrid): RenderStatus {
+  const rt = renderer.rayTracing
+  if (!rt || !rt.available) return { rayTracing: 'unavailable' }
+  if (!rt.enabled) return { rayTracing: 'off' }
+  const stats = renderer.getHybridStats?.()
+  if (!stats || stats.rasterReason === undefined) return { rayTracing: 'pending' }
+  if (stats.rasterReason === null) return { rayTracing: 'on' }
+  return { rayTracing: 'pending', detail: 'Drawing raster for now: ' + stats.rasterReason }
+}
+
+/** Corner hints while walking, in the browser and in the ThreeRT clients. */
+export function mountHints(renderer: unknown, tour: () => void) {
+  const native = insideThreeRT()
+  return mountDemoKit({
+    title: 'Royal Mile',
+    storage: 'edinburghrt',
+    native,
+    status: native ? () => rayStatus(renderer as Hybrid) : undefined,
+    controls: { keyboard, touch },
+    more: { keyboard: native ? [...moreKeyboard, ...nativeOnly] : moreKeyboard, touch: moreTouch },
+    actions: [{ label: 'Guided walk', run: tour }],
+    links: [
+      { label: 'EdinburghRT', href: '/' },
+      { label: 'First-person walk', href: '/classic/' },
+      { label: 'Source', href: 'https://github.com/threert/EdinburghRT' },
+    ],
+    app,
+    copy,
+  })
+}
+
+/** The way to ThreeRT on this platform, for the loading screen. */
+export const funnel = () => appFunnel({ app, copy, storage: 'edinburghrt' })

@@ -4,12 +4,38 @@ import { installStream } from './assets.ts'
 
 /** Request geometry while the renderer initializes. The decoded length is known even
  * when Brotli, the CDN or the HTTP cache omits Content-Length. Avoid a second 174 MB
- * copy of each block, and preserve independent writable paving grids for each reader. */
+ * copy of each block, and preserve independent writable paving grids for each reader.
+ * Where the body is a byte stream, read straight into the block: no chunk garbage,
+ * which an idle page can keep for minutes before a collection. */
 export async function readBuffer(response: Response, size: number, progress: (n: number) => void) {
   if (!response.ok || !response.body) throw new Error(`Could not load the street (HTTP ${response.status}).`)
+  let direct: ReadableStreamBYOBReader | undefined
+  try {
+    direct = response.body.getReader({ mode: 'byob' })
+  } catch {}
+  let at = 0
+  if (direct) {
+    let buffer = new ArrayBuffer(size)
+    try {
+      while (at < size) {
+        const { done, value } = await direct.read(new Uint8Array(buffer, at, Math.min(size - at, 1 << 20)))
+        if (value) buffer = value.buffer as ArrayBuffer
+        if (done) break
+        at += value!.byteLength
+        progress(at)
+      }
+      if (at === size && !(await direct.read(new Uint8Array(1))).done) {
+        await direct.cancel()
+        throw new Error('Scene file is larger than expected.')
+      }
+    } finally {
+      direct.releaseLock()
+    }
+    if (at !== size) throw new Error('The scene download was interrupted. Reload to try again.')
+    return buffer
+  }
   const reader = response.body.getReader()
   const bytes = new Uint8Array(size)
-  let at = 0
   try {
     for (;;) {
       const { done, value } = await reader.read()

@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { read } from './assets.ts'
+import { fitTexture, read, type TextureKind } from './assets.ts'
 import { walkingSpeed, type Movement } from './locomotion.ts'
 import { loop, runWeight } from './gait.ts'
 import { support } from './steps.ts'
@@ -8,7 +8,7 @@ import { support } from './steps.ts'
 const { sin, cos, PI } = Math
 const { clamp, smoothstep, lerp } = T.MathUtils
 
-export async function loadActor(file: `${string}.bin`) {
+export async function loadActor(file: `${string}.bin`, kind: TextureKind = 'crowd') {
   const { scene, animations } = await new GLTFLoader().parseAsync(await read(file), '')
   scene.traverse((o) => {
     if (!(o as T.SkinnedMesh).isSkinnedMesh) return
@@ -19,11 +19,18 @@ export async function loadActor(file: `${string}.bin`) {
     if (!map || !normalMap || !roughnessMap || !metalnessMap) throw Error('Incomplete PBR material')
     map.anisotropy = normalMap.anisotropy = roughnessMap.anisotropy = metalnessMap.anisotropy = 8
   })
+  const textures = new Set<T.Texture>()
+  scene.traverse((o) => {
+    const m = (o as Partial<T.Mesh>).material
+    for (const material of Array.isArray(m) ? m : m ? [m] : [])
+      for (const value of Object.values(material)) if (value instanceof T.Texture) textures.add(value)
+  })
+  for (const texture of textures) fitTexture(texture, kind)
   return { scene, animations }
 }
 
 export async function playable(floor: (x: number, y: number) => number) {
-  const { scene, animations } = await loadActor('space-marine.bin')
+  const { scene, animations } = await loadActor('space-marine.bin', 'player')
   return locomotion(scene, animations, floor)
 }
 

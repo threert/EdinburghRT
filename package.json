@@ -30,6 +30,7 @@
     "web:package": "npm run walk:scene && node tools/web.ts package"
   },
   "dependencies": {
+    "@threert/demo-kit": "https://codeload.github.com/threert/demo-kit/tar.gz/a7285d5e851b8697f3993bb6a1405c2b703fdf87",
     "three": "0.187.0"
   },
   "devDependencies": {

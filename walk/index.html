@@ -14,34 +14,23 @@
     <div class="intro">
       <div class="eyebrow">Old Town &nbsp; / &nbsp; Edinburgh</div>
       <h1>After the Rain</h1>
-      <p id="stage" role="status">Checking WebGPU…</p>
-      <progress id="progress" aria-label="Loading the street" max="1"></progress>
-      <div class="links">
-        <a href="threert://github.com/threert/EdinburghRT">Open in ThreeRT ↗</a>
-        <a href="/classic/">First-person walk</a>
-        <a class="retry" href="./">Retry</a>
+      <section id="choose" hidden>
+        <p class="lede">Ray traced in the ThreeRT app. This browser can walk a lighter raster version.</p>
+        <div id="funnel"></div>
+        <button id="walk" type="button">Walk here in the browser <small>about 200 MB</small></button>
+      </section>
+      <div id="loading">
+        <p id="stage" role="status">Checking WebGPU…</p>
+        <progress id="progress" aria-label="Loading the street" max="1"></progress>
+        <div class="links">
+          <a href="threert://github.com/threert/EdinburghRT">Open in ThreeRT ↗</a>
+          <a href="/classic/">First-person walk</a>
+          <a class="retry" href="./">Retry</a>
+        </div>
+        <p class="miss">ThreeRT didn’t open? <a href="https://threert.dev/download/">Get the app</a>.</p>
       </div>
-      <p class="miss">ThreeRT didn’t open? <a href="https://threert.dev/download/">Get the app</a>.</p>
     </div>
   </main>
-  <aside id="hint" hidden>
-    <span class="desktop">WASD to walk &nbsp; · &nbsp; M for a guided walk &nbsp; · &nbsp; 1–6 for weather &nbsp; · &nbsp; ? for help</span>
-    <span class="phone">Drag left to walk, right to look. Tap ? for gestures.</span>
-  </aside>
-  <nav id="tools" hidden aria-label="Walk controls">
-    <button id="help" type="button" aria-expanded="false" aria-controls="guide" aria-label="Walk controls">?</button>
-    <div id="guide" hidden>
-      <h2>Royal Mile</h2>
-      <p class="desktop">Move with WASD. Hold Shift to run. Drag or use the arrow keys to look. Esc releases the mouse.</p>
-      <p class="desktop">1–6 change the weather and time. Space holds time. L switches the lights. Tab takes you to the next stop.</p>
-      <p class="phone">Drag on the left to move, farther to run. Drag on the right to look. Hold still to toggle lights.</p>
-      <p class="phone">Tap upper left for day or night, upper right for weather. Tap lower left for the guided walk, lower right for the next stop.</p>
-      <button type="button" id="tour">Toggle guided walk</button>
-      <a href="threert://github.com/threert/EdinburghRT">Open in ThreeRT ↗</a>
-      <p class="miss">ThreeRT didn’t open? <a href="https://threert.dev/download/">Get the app</a>.</p>
-      <a href="/">Back to EdinburghRT</a>
-    </div>
-  </nav>
   <script type="module" src="./browser.ts"></script>
 </body>
 </html>

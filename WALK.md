@@ -42,7 +42,25 @@ Press **9** then **Tab** to face the stone passage by the red kiosk. Walk down b
 
 For a sheltered lighting check, press **R**, **Tab** and **6**. Let the sky settle, then press **Space**. Toggle **0** while watching the helmet, stone and wet paving. Restore the lamp and toggle **G** to isolate the bounced diffuse contribution. Orbit the camera and try the same test facing out of the arch. Use **I** to check the view-dependent reflection separately. Each key toggles the corresponding contribution back on.
 
-The legend in the lower left keeps the main controls on screen; press **?** for the full list. On a touchscreen drag on the left to walk and on the right to look. Tap top left for day or night, top right for weather, bottom left for the tour or bottom right for the next location. Hold to toggle lights. F6 in the desktop sample switches between raster and hybrid rendering. The GI, reflection and local exposure controls require the corresponding native features.
+Press **?** for the full list. F6 in the desktop sample switches between raster and hybrid rendering. The GI, reflection and local exposure controls require the corresponding native features.
+
+### Touch and controller
+
+| Action | Touch | Standard controller |
+|---|---|---|
+| Walk and look | Drag **Move** and **Look** | Left and right sticks |
+| Run | Toggle **Run** | Hold RT |
+| Guide | **Tour** | A |
+| Recenter or return to start | **?** → **Recenter** or **Back to start** | B or Select |
+| Camera distance | **View** | R3 to cycle, D-pad up or down to zoom |
+| Weather and time of day | **Weather**, **Night** | X, Y |
+| Lamps | **Lights** | LT |
+| Change stops | **Next** | LB for previous, RB for next |
+| Freeze time and traffic | **?** → **Freeze / resume time** | Start |
+
+Tour follows a 57-second route from afternoon into night. Set Weather, Night or Lights before or during the tour to walk the route in your own conditions. Move either stick to take over. Touch gestures start on labelled controls. Tapping empty space leaves the walk alone. The left stick sets speed continuously. The right stick sets angular velocity, so camera movement follows elapsed time.
+
+ThreeRT chooses Controller on handhelds with two sticks, and Touch on a phone or when selected in the library. Physical controls keep working in Touch mode. The dual-screen Controls page lists the bindings and includes Tour, Weather, Day / Night and Next stop. L3 opens the game menu.
 
 ## Reproduce the capture
 

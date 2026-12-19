@@ -69,10 +69,16 @@ export function forecast() {
     state.lamp = source ?? power > 0.175
     state.headlights = beams ?? (altitude(state.hour) < 0.115 || state.rain > 0.32)
   }
-  function start() {
+  function start({ keepConditions = false } = {}) {
     held.clear()
-    source = banks = beams = undefined
     paused = false
+    // A player can follow the route in their own weather. The default
+    // walkthrough and recorded light study still run the scripted sky.
+    if (keepConditions) {
+      stop()
+      return
+    }
+    source = banks = beams = undefined
     film = 0
     traffic = 10.37
     state.seconds = 0
@@ -150,7 +156,7 @@ export function forecast() {
       return true
     }
     if (code === 'KeyN') {
-      seek(altitude(state.hour) < 0 ? daylight.hour : moods[5]!.hour)
+      seek(altitude(film >= 0 ? state.hour : goal.hour) < 0 ? daylight.hour : moods[5]!.hour)
       return true
     }
     if (code === 'KeyT') {
@@ -199,6 +205,9 @@ export function forecast() {
     start,
     stop,
     state,
+    get night() {
+      return altitude(film >= 0 ? state.hour : goal.hour) < 0
+    },
     get paused() {
       return paused
     },

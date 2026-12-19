@@ -1,7 +1,7 @@
 import { loadStreet } from './stream.ts'
 import { textureLimit } from './assets.ts'
 import { releaseGeometry } from './memory.ts'
-import { funnel, mountHints } from './hints.ts'
+import { funnel } from './hints.ts'
 import type { start as Start } from './start.ts'
 
 const status = document.getElementById('stage')!
@@ -91,14 +91,9 @@ async function walk() {
   } finally {
     release()
   }
-  const { renderer, game } = started
   await new Promise(requestAnimationFrame)
   intro.classList.add('ready')
   setTimeout(() => intro.remove(), 600)
-  mountHints(renderer, () => {
-    game.key('KeyM')
-    game.release('KeyM')
-  })
 }
 
 function go() {

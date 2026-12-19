@@ -2,7 +2,7 @@
 // blend, stride and camera use these, as does the guided walk.
 export const walkingSpeed = 1.33
 export const runningSpeed = 2.63
-// What the keys and the touch stick ask for. Faster than the clips' nominal speeds:
+// What the keys and full stick deflection ask for. Faster than the clips' nominal speeds:
 // the feet stay planted because the cycle follows distance (gait.ts), so the legs
 // only step faster. Walking is brisk (about 130 steps a minute) and running at
 // about 180 steps a minute reads as a run rather than a slow-motion jog.

@@ -2,8 +2,8 @@
   "name": "EdinburghRT",
   "id": "app.threert.edinburgh",
   "version": "2.0.0",
-  "build": 2,
-  "description": "Walk Edinburgh’s Royal Mile in a white spacesuit. Follow the afternoon crowd past St Giles’, cross a rain-swept High Street and light the Old Town after dark. Press M for the guided walk or move freely.",
+  "build": 3,
+  "description": "Walk Edinburgh’s Royal Mile in a white spacesuit. Follow the afternoon crowd past St Giles’, cross a rain-swept High Street and light the Old Town after dark.",
   "root": "walk",
   "entry": "walk/walk.ts",
   "html": "walk/threert.html",
@@ -26,6 +26,13 @@
   "web": "https://edinburgh.threert.app/play/",
   "package": "https://edinburgh.threert.app/threert/v2/",
   "input": {
+    "gamepad": {
+      "needs": [
+        "input.buttons",
+        "input.analog.left",
+        "input.analog.right"
+      ]
+    },
     "touch": {
       "needs": [
         "input.touch"
@@ -38,5 +45,63 @@
         "input.pointer"
       ]
     }
+  },
+  "controls": {
+    "gamepad": "standard"
+  },
+  "guide": {
+    "hint": "Left stick walks · Right stick looks · Hold RT to run · A starts the guided walk",
+    "start": "Move with the left stick and look with the right. Press A for a guided walk. Move either stick to take over.",
+    "rows": [
+      [
+        "Left stick / Right stick",
+        "Walk / Look"
+      ],
+      [
+        "RT / LT",
+        "Run / Lights"
+      ],
+      [
+        "A / B",
+        "Guided walk / Recenter"
+      ],
+      [
+        "X / Y",
+        "Weather / Day or night"
+      ],
+      [
+        "LB / RB",
+        "Prev stop / Next stop"
+      ],
+      [
+        "D-pad / R3",
+        "Zoom / Distance"
+      ],
+      [
+        "Start / Select",
+        "Freeze time / Restart"
+      ]
+    ]
+  },
+  "companion": {
+    "defaultTab": "controls",
+    "deck": [
+      {
+        "label": "Tour",
+        "action": "KeyM"
+      },
+      {
+        "label": "Weather",
+        "action": "KeyX"
+      },
+      {
+        "label": "Day / Night",
+        "action": "KeyN"
+      },
+      {
+        "label": "Next stop",
+        "action": "Tab"
+      }
+    ]
   }
 }

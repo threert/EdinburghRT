@@ -1,5 +1,7 @@
 import { MathUtils, type PerspectiveCamera } from 'three/webgpu'
 import { origin } from './scene.ts'
+import type { TwinStickFrame, TwinStickOptions } from '@threert/demo-kit'
+import { nextButton, runButton, turnStick } from '../walk/sticks.ts'
 import { parseGrid, read } from './assets.ts'
 
 export interface Pose {
@@ -49,6 +51,7 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
   ] as const
   let x: number, y: number, eye: number, yaw: number, pitch: number
   let flying = false
+  let running = false
   let viewpoint = 0
   const keys = new Set<string>()
   const clamp = MathUtils.clamp
@@ -56,7 +59,7 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
     viewpoint = spawns[index] ? index : 0
     const spawn = spawns[index] ?? spawns[0]
     ;[x, y, yaw, pitch] = spawn
-    flying = false
+    flying = running = false
     keys.clear()
     const h = surfaceHeight(x, y)
     if (!h) throw Error('Bad starting position')
@@ -74,48 +77,24 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
     pitch = clamp(pitch - dy * 0.0023, -1.54, 1.54)
   }
 
-  // Touch (a phone, a tablet, ThreeRT for iPhone): a finger put down on the left third of the screen is a stick that
-  // walks where it is pushed (to its rim: runs); a finger anywhere else looks. A double tap there goes to the next
-  // viewpoint. The mouse and the keys below are untouched by this.
-  const STICK = 56
-  let stick: { id: number; x: number; y: number; dx: number; dy: number } | null = null
-  const looks = new Map<number, { x: number; y: number; t: number; moved: number }>()
-  let lastTap = -Infinity
-  window.addEventListener('pointerdown', (ev) => {
-    if (ev.pointerType !== 'touch') return
-    if (!stick && ev.clientX < innerWidth / 3) stick = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, dx: 0, dy: 0 }
-    else looks.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, t: performance.now(), moved: 0 })
-  })
-  window.addEventListener('pointermove', (ev) => {
-    if (ev.pointerType !== 'touch') return
-    if (stick?.id === ev.pointerId) {
-      stick.dx = ev.clientX - stick.x
-      stick.dy = ev.clientY - stick.y
-      return
-    }
-    const finger = looks.get(ev.pointerId)
-    if (!finger) return
-    const dx = ev.clientX - finger.x,
-      dy = ev.clientY - finger.y
-    look(dx * 1.4, dy * 1.4)
-    finger.moved += Math.hypot(dx, dy)
-    finger.x = ev.clientX
-    finger.y = ev.clientY
-  })
-  function lift(ev: PointerEvent) {
-    if (ev.pointerType !== 'touch') return
-    if (stick?.id === ev.pointerId) stick = null
-    const finger = looks.get(ev.pointerId)
-    looks.delete(ev.pointerId)
-    if (!finger || ev.type !== 'pointerup' || finger.moved > 12 || performance.now() - finger.t > 250) return
-    const now = performance.now()
-    if (now - lastTap < 350) {
-      lastTap = -Infinity
-      reset((viewpoint + 1) % spawns.length)
-    } else lastTap = now
+  function jump(by: number) {
+    reset((viewpoint + by + spawns.length) % spawns.length)
   }
-  window.addEventListener('pointerup', lift)
-  window.addEventListener('pointercancel', lift)
+  const controls: TwinStickOptions = {
+    onPress(button) {
+      if (button === 'a' || button === 'r1') jump(1)
+      if (button === 'l1') jump(-1)
+      if (button === 'b' || button === 'select') reset()
+    },
+    touch: {
+      left: runButton(() => { running = !running }, () => running),
+      right: { label: 'Reset', icon: 'M3 4v6h6M3 10a9 9 0 1 1 1 7', run: () => reset() },
+      bottom: [
+        { label: 'Prev', icon: 'M19 4v16L7 12zM4 4v16', run: () => jump(-1) },
+        nextButton(() => jump(1)),
+      ],
+    },
+  }
 
   let drag: [number, number] | null = null
   canvas.addEventListener('contextmenu', (e) => e.preventDefault())
@@ -145,8 +124,7 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
   window.addEventListener('blur', () => {
     keys.clear()
     drag = null
-    stick = null
-    looks.clear()
+    running = false
   })
   window.addEventListener('keydown', (ev) => {
     keys.add(ev.code)
@@ -168,14 +146,13 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
   function down(k: string) {
     return keys.has(k) ? 1 : 0
   }
-  function advanceWalker(dt: number) {
-    yaw += (down('ArrowLeft') - down('ArrowRight')) * dt * 1.65
-    pitch = clamp(pitch + (down('ArrowUp') - down('ArrowDown')) * dt * 1.18, -1.54, 1.54)
-    const sx = stick ? clamp(stick.dx / STICK, -1, 1) : 0,
-      sy = stick ? clamp(stick.dy / STICK, -1, 1) : 0
-    const f = down('KeyW') - down('KeyS') - sy,
-      r = down('KeyD') - down('KeyA') + sx
-    const run = down('ShiftLeft') || down('ShiftRight') || Math.hypot(sx, sy) > 0.95
+  function advanceWalker(dt: number, frame?: TwinStickFrame) {
+    const turn = turnStick(dt, frame?.look)
+    yaw += (down('ArrowLeft') - down('ArrowRight')) * dt * 1.65 + turn.yaw
+    pitch = clamp(pitch + (down('ArrowUp') - down('ArrowDown')) * dt * 1.18 + turn.pitch, -1.54, 1.54)
+    const f = down('KeyW') - down('KeyS') - (frame?.move.y ?? 0),
+      r = down('KeyD') - down('KeyA') + (frame?.move.x ?? 0)
+    const run = down('ShiftLeft') || down('ShiftRight') || running || frame?.held('r2')
     const speed =
       ((flying ? (run ? 15 : 6) : run ? 6.2 : 2.65) * dt) / Math.max(1, Math.hypot(f, r))
     const dx = (Math.cos(yaw) * f + Math.sin(yaw) * r) * speed
@@ -220,6 +197,7 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
 
   reset()
   return {
+    controls,
     advanceWalker,
     pose(): Pose {
       return { x, y, eye, yaw, pitch, flying, collision, locked: !!document.pointerLockElement }

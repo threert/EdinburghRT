@@ -1,3 +1,4 @@
+import { mountTwinStickControls, type InputKind } from '@threert/demo-kit'
 import { printColor } from './wardrobe.ts'
 import { buildScene, origin } from './scene.ts'
 import { installNavigation, type Pose } from './navigation.ts'
@@ -50,8 +51,10 @@ pipeline.outputColorTransform = false
 
 await buildScene(scene)
 function size() {
-  renderer.setSize(innerWidth, innerHeight)
-  camera.aspect = innerWidth / innerHeight
+  const width = document.documentElement.clientWidth || innerWidth
+  const height = document.documentElement.clientHeight || innerHeight
+  renderer.setSize(width, height)
+  camera.aspect = width / height
   camera.near = 0.125
   camera.far = 790
   camera.fov = 66
@@ -60,14 +63,13 @@ function size() {
 size()
 window.addEventListener('resize', size)
 
-const { advanceWalker, pose } = await installNavigation(camera, renderer.domElement)
-// On a touchscreen the line of keys becomes the touch controls (navigation.ts).
-if (globalThis.matchMedia?.('(pointer: coarse)').matches) {
-  const line = 'Left thumb: walk (push far to run) · Right thumb: look · Double-tap: next view'
-  for (const id of ['keys', 'hint']) {
-    const element = document.getElementById(id)
-    if (element) element.textContent = line
-  }
+const { advanceWalker, pose, controls } = await installNavigation(camera, renderer.domElement)
+const sticks = globalThis.WALK_TEST ? undefined : mountTwinStickControls(controls)
+let lastInput: InputKind | undefined
+function updateHints(input?: InputKind) {
+  if (!input || input === lastInput) return
+  lastInput = input
+  document.documentElement.setAttribute('data-walk-input', input)
 }
 // The native smoke test and gallery captures use fixed time. Normal play uses the window clock.
 const test = globalThis.WALK_TEST
@@ -79,7 +81,8 @@ await renderer.setAnimationLoop(() => {
   const dt = last ? T.MathUtils.clamp((now - last) / 1000, 0.001, 0.085) : 0
   last = now
   test?.before?.(tick)
-  advanceWalker(test ? 1 / 30 : dt)
+  advanceWalker(test ? 1 / 30 : dt, sticks?.sample())
+  updateHints(sticks?.input())
   test?.frameCamera?.(camera, origin)
   pipeline.render()
   test?.after?.(tick, pose())

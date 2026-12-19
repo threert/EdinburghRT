@@ -59,12 +59,20 @@ function shell() {
   const dir = join(root, '.threert', 'package')
   const plan = JSON.parse(readFileSync(join(dir, 'files.json'), 'utf8')) as {
     version: string
+    input?: typeof project.input
+    controls?: typeof project.controls
+    guide?: typeof project.guide
+    companion?: typeof project.companion
     files: Record<string, { bytes: number; sha256: string }>
   }
   // Only the three shell files go in static assets. Binaries and textures must
   // already be accounted for by the same manifest as the Worker and uploader.
   if (plan.version !== project.version || Object.keys(plan.files).length !== Object.keys(manifest).length + 2)
     throw new Error('Unexpected ThreeRT package layout')
+  for (const key of ['input', 'controls', 'guide', 'companion'] as const) {
+    if (JSON.stringify(plan[key]) !== JSON.stringify(project[key]))
+      throw new Error('The package lost ' + key + '. Use a ThreeRT checkout with project input profiles.')
+  }
   for (const [name, meta] of Object.entries(manifest)) {
     const file = plan.files['scene/' + name]
     if (file?.sha256 !== meta.sha256 || file.bytes !== meta.bytes) throw new Error('Package mismatch for ' + name)

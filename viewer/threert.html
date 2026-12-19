@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <title>EdinburghRT · Royal Mile</title>
 <!-- The page the ThreeRT apps open (threert.json "html"): the viewer's canvas and one line of keys (main.ts swaps in the
-     touch controls on a touchscreen). -->
+     visible sticks on a touchscreen). -->
 <style>
   html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #000 }
   canvas { display: block }
+  [data-walk-input="touch"] #keys { display: none }
   #keys { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); margin: 0; padding: 7px 14px;
     border-radius: 8px; background: rgba(6, 7, 9, .62); color: #ece8e1; font: 500 12px/1.3 -apple-system, "Segoe UI", sans-serif;
     letter-spacing: .02em; white-space: nowrap; pointer-events: none }

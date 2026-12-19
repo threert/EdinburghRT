@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://edinburgh.threert.app/play/"><strong>Walk the Royal Mile</strong></a> &nbsp;·&nbsp;
-  <a href="https://edinburgh.threert.app/#film">Watch the film</a> &nbsp;·&nbsp;
+  <a href="https://edinburgh.threert.app/hybrid/">Watch the 30s demo</a> &nbsp;·&nbsp;
   <a href="https://edinburgh.threert.app/#light">Compare the lighting</a> &nbsp;·&nbsp;
   <a href="WALK.md">Controls &amp; captures</a> &nbsp;·&nbsp;
   <a href="README.zh-CN.md">中文</a>
@@ -82,7 +82,9 @@ Keep the executable with its runtime, notices and assets in `dist-walk/`. Look f
 | `npm run classic:build` · `npm run classic:start` | Build and run the original desktop viewer in `dist/` |
 | `npm run classic:test` · `npm run gallery` | Run the original native smoke test and capture five classic viewpoints |
 
-The [film](https://edinburgh.threert.app/#film) and [slider](https://edinburgh.threert.app/#light) separate two comparisons. The first compares a standard WKWebView and native ThreeRT, including their different exposure and reconstruction. The second switches ray tracing inside ThreeRT. Lamp switches keep ray tracing on. Captures use a 1/30 second simulation step. Measure performance separately during interactive play.
+The [30-second demo](https://edinburgh.threert.app/hybrid/) shows WebView on the left and native ThreeRT HybridRenderer on the right. Full-screen shots use ThreeRT. Both captures follow the same camera, movement and lighting inputs at a fixed 1/30-second simulation step. Exposure and temporal reconstruction also differ. Measure performance separately during interactive play.
+
+The [slider](https://edinburgh.threert.app/#light) also lets you isolate two changes within ThreeRT. Switch ray tracing off and on in the passage, or switch the street lamps while ray tracing stays on.
 
 ## Credits
 

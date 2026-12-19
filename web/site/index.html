@@ -16,7 +16,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="A visitor in white armour in front of St Giles’ Cathedral on the wet Royal Mile">
-  <meta property="og:video" content="https://edinburgh.threert.app/media/after-the-rain.mp4">
+  <meta property="og:video" content="https://edinburgh.threert.app/media/threert-hybridrenderer.mp4">
   <meta property="og:video:type" content="video/mp4">
   <meta property="og:video:width" content="1280">
   <meta property="og:video:height" content="720">
@@ -53,7 +53,7 @@
           <p class="warn miss"><span data-zh="没有打开？">Didn’t open?</span> <a href="https://threert.dev/download/" data-zh="安装 ThreeRT 后重试">Install ThreeRT and try again.</a></p>
         </div>
         <button type="button" id="watch" class="watch" aria-haspopup="dialog">
-          <span class="play" aria-hidden="true"></span><span data-zh="观看对比短片">Watch the film</span>
+          <span class="play" aria-hidden="true"></span><span data-zh="观看 30 秒画质演示">Watch the 30s demo</span>
         </button>
       </div>
     </section>
@@ -63,7 +63,7 @@
           <p class="overline" data-zh="实机画面 · 同一机位">Captured in the same scene</p>
           <h2 data-zh="光落在何处">Where the light falls</h2>
         </div>
-        <p data-zh="拖动分界线。观察白甲上的反光、车底阴影和湿石墙上从拱廊里漫出来的灯光。">Drag the divider. Look at the white armour, the shadows beneath the taxi and the light spilling onto the stone.</p>
+        <p data-zh="拖动分界线，观察白甲的暗部、出租车尾灯在路面的倒影和店铺洒在石板上的暖光。">Drag the divider. Watch the shadows on the white armour, the taxi’s red reflections and the warm shop light on the wet stones.</p>
       </div>
       <div id="modes" role="group" aria-label="Comparison">
         <button type="button" aria-pressed="true" data-zh="网页与原生">WebView &amp; native</button>
@@ -72,14 +72,14 @@
       </div>
       <figure>
         <div class="compare">
-          <img id="right" src="/media/native.webp" width="1600" height="900" alt="Native ThreeRT with hybrid ray tracing">
-          <img id="left" src="/media/webview.webp" width="1600" height="900" alt="The same view in a standard WKWebView">
-          <span id="before">WKWebView</span>
-          <span id="after">ThreeRT · RT on</span>
+          <img id="right" src="/media/native.webp?v=night" width="1600" height="900" alt="ThreeRT HybridRenderer">
+          <img id="left" src="/media/webview.webp?v=night" width="1600" height="900" alt="WebView">
+          <span id="before">WebView</span>
+          <span id="after">ThreeRT HybridRenderer</span>
           <div class="rail"><b aria-hidden="true">‹ &nbsp; ›</b></div>
           <input type="range" min="0" max="100" value="48" aria-label="Image comparison divider" aria-describedby="caption">
         </div>
-        <figcaption id="caption" aria-live="polite">The same walk in a standard WebGPU WebView and native ThreeRT. Lighting, exposure and temporal reconstruction can differ.</figcaption>
+        <figcaption id="caption" aria-live="polite">WebView and native ThreeRT HybridRenderer use the same camera, pose and lights. Exposure and temporal reconstruction also differ.</figcaption>
       </figure>
     </section>
     <section class="wrap route" id="walk">
@@ -139,13 +139,13 @@
     <span>Edinburgh Through the Lens · w1379 · CC BY 4.0 &nbsp; / &nbsp; © OpenStreetMap contributors</span>
     <a href="https://github.com/threert/EdinburghRT" data-zh="查看源码 ↗">Source ↗</a>
   </footer>
-  <dialog id="film" aria-label="After the Rain">
+  <dialog id="film" lang="en" aria-label="ThreeRT HybridRenderer">
     <button type="button" id="close" aria-label="Close film">×</button>
-    <video lang="en" controls playsinline preload="none" poster="/media/film-poster.webp" src="/media/after-the-rain.mp4" aria-label="EdinburghRT WebView and native comparison with instrumental soundtrack">
-      <track kind="captions" label="English" srclang="en" src="/media/after-the-rain.vtt">
-      <a href="/media/after-the-rain.mp4">Watch After the Rain</a>
+    <video lang="en" controls playsinline preload="none" poster="/media/film-poster.webp?v=30s" src="/media/threert-hybridrenderer.mp4" aria-label="WebView and ThreeRT HybridRenderer">
+      <track kind="captions" label="English" srclang="en" src="/media/threert-hybridrenderer.vtt">
+      <a href="/media/threert-hybridrenderer.mp4">Watch ThreeRT HybridRenderer</a>
     </video>
-    <a id="download" lang="en" href="/media/after-the-rain.mp4" download>Download film ↓</a>
+    <a id="download" lang="en" href="/media/threert-hybridrenderer.mp4" download="ThreeRT-HybridRenderer.mp4">Download MP4 ↓</a>
   </dialog>
 </body>
 </html>

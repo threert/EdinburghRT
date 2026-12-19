@@ -144,7 +144,8 @@ async function upload() {
 }
 
 async function check() {
-  for (const path of ['/', '/play/', '/classic/', '/scene/city.json', '/scene/fronts.jpg', film.path, '/media/after-the-rain.vtt']) {
+  const captions = film.path.replace(/\.mp4$/, '.vtt')
+  for (const path of ['/', '/play/', '/classic/', '/hybrid/', '/scene/city.json', '/scene/fronts.jpg', film.path, captions]) {
     const response = await fetch(ORIGIN + path, { signal: AbortSignal.timeout(20000) })
     console.log(`${response.status} ${ORIGIN}${path}`)
     await response.body?.cancel()

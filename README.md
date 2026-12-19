@@ -65,7 +65,7 @@ npm run test:native
 npm start
 ```
 
-Keep the executable with its runtime, notices and assets in `dist-walk/`. Look for `hardware ray queries: true`. The native preset uses 0.75 render scale, Sobol sampling, two reflection and two diffuse bounces, coverage repair and temporal reconstruction. The [walk guide](WALK.md) covers fixed-step recording and the nine paired path-tracing reference views.
+Keep the executable with its runtime, notices and assets in `dist-walk/`. Look for `hardware ray queries: true`. The native preset uses the performance quality profile with four reflection samples, one reflection and one diffuse bounce, Sobol sampling, coverage repair, up to 11 shadowed lights and temporal reconstruction. The walk renders its view at 0.75 scale. Fewer than four reflection samples break the lamp reflections on the wet paving into blotches. The [walk guide](WALK.md) covers fixed-step recording and the nine paired path-tracing reference views.
 
 ## Development
 

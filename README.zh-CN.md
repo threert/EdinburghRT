@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://edinburgh.threert.app/play/"><strong>在线漫游</strong></a> &nbsp;·&nbsp;
-  <a href="https://edinburgh.threert.app/#film">观看短片</a> &nbsp;·&nbsp;
+  <a href="https://edinburgh.threert.app/hybrid/">观看 30 秒画质演示</a> &nbsp;·&nbsp;
   <a href="https://edinburgh.threert.app/#light">对比光照</a> &nbsp;·&nbsp;
   <a href="WALK.md#中文">操作和录制</a> &nbsp;·&nbsp;
   <a href="README.md">English</a>
@@ -82,7 +82,9 @@ npm start
 | `npm run classic:build` · `npm run classic:start` | 构建并运行 `dist/` 下的经典桌面版 |
 | `npm run classic:test` · `npm run gallery` | 经典版的原生测试和五个机位的截图 |
 
-[短片](https://edinburgh.threert.app/#film)和[对比滑块](https://edinburgh.threert.app/#light)分开展示两种对照。第一组对比普通 WKWebView 和原生 ThreeRT，两端的曝光与时序重建也有差异。第二组在原生 ThreeRT 内切换光追。单独开关灯时始终保留光追。录制按每帧 1/30 秒推进模拟，交互性能需要另行测量。
+[30 秒画质演示](https://edinburgh.threert.app/hybrid/)的分屏左侧为 WebView，右侧为原生 ThreeRT HybridRenderer。全屏镜头均来自原生 ThreeRT。两端使用相同的机位、人物动作和光照输入，曝光与时序重建也有差异。录制按每帧 1/30 秒推进模拟，交互性能需要另行测量。
+
+[对比滑块](https://edinburgh.threert.app/#light)还提供两组原生 ThreeRT 对照。可以在拱廊中单独切换光追，也可以保持光追开启，只切换街灯。
 
 ## 署名
 

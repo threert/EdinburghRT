@@ -213,7 +213,13 @@ async function client(request: Request, env: Env, name: string) {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const { pathname } = new URL(request.url)
+    const url = new URL(request.url)
+    // Keep existing film links seekable without storing a second video.
+    if (url.pathname === '/media/after-the-rain.mp4' || url.pathname === '/media/after-the-rain.vtt') {
+      url.pathname = url.pathname.endsWith('.mp4') ? film.path : film.path.replace(/\.mp4$/, '.vtt')
+      request = new Request(url, request)
+    }
+    const { pathname } = url
     if (pathname !== film.path && !pathname.startsWith('/scene/') && !pathname.startsWith('/threert/'))
       return env.ASSETS.fetch(request)
     if (request.method === 'OPTIONS') {

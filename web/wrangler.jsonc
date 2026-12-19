@@ -12,7 +12,10 @@
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
     // R2 scene, versioned package and single byte ranges for video seeking.
-    "run_worker_first": ["/scene/*", "/threert/*", "/media/after-the-rain.mp4"]
+    "run_worker_first": [
+      "/scene/*", "/threert/*", "/media/threert-hybridrenderer.mp4",
+      "/media/after-the-rain.mp4", "/media/after-the-rain.vtt"
+    ]
   },
   // The scene, stored once and served at /scene/ and the ThreeRT aliases. Created with
   //   npx wrangler r2 bucket create edinburghrt

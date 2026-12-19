@@ -208,9 +208,44 @@ test('the English film, captions and deployed range metadata agree', () => {
   const captions = readFileSync(join(dir, film.path.replace(/\.mp4$/, '.vtt')), 'utf8')
   assert.match(captions, /^WEBVTT/)
   assert.doesNotMatch(captions, /\p{Script=Han}/u)
-  const html = readFileSync(join(dir, 'index.html'), 'utf8')
-  assert.ok(html.includes('src="' + film.path + '"'))
-  assert.match(html, /<track kind="captions"[^>]*srclang="en"/)
+  assert.match(captions, /WebView/)
+  assert.match(captions, /ThreeRT HybridRenderer/)
+  const timings = [...captions.matchAll(/^(\d\d:\d\d:\d\d\.\d{3}) --> (\d\d:\d\d:\d\d\.\d{3})$/gm)]
+  assert.ok(timings.length > 0)
+  let end = '00:00:00.000'
+  for (const [, start, stop] of timings) {
+    assert.ok(start! >= end && start! < stop!)
+    end = stop!
+  }
+  assert.equal(end, '00:00:30.000')
+  const home = readFileSync(join(dir, 'index.html'), 'utf8')
+  const reel = readFileSync(join(dir, 'hybrid', 'index.html'), 'utf8')
+  for (const html of [home, reel]) {
+    assert.ok(html.includes('src="' + film.path + '"'))
+    assert.ok(html.includes('src="' + film.path.replace(/\.mp4$/, '.vtt') + '"'))
+    assert.match(html, /<track kind="captions"[^>]*srclang="en"/)
+  }
+  assert.ok(home.includes('download="ThreeRT-HybridRenderer.mp4"'))
+  assert.ok(reel.includes('<title>ThreeRT HybridRenderer</title>'))
+  assert.ok(reel.includes('property="og:title" content="ThreeRT HybridRenderer"'))
+  assert.ok(reel.includes('property="og:video" content="https://edinburgh.threert.app' + film.path + '"'))
+})
+
+test('previous film links retain range requests and resolve the current captions', async () => {
+  const e = env({}).env
+  e.ASSETS.fetch = async (req) => {
+    const path = new URL(req.url).pathname
+    if (path === film.path) return new Response('012345', { headers: { 'content-length': '6' } })
+    if (path === film.path.replace(/\.mp4$/, '.vtt')) return new Response('WEBVTT')
+    return new Response(null, { status: 404 })
+  }
+  const previous = 'https://x/media/after-the-rain'
+  const result = await worker.fetch(new Request(previous + '.mp4', { headers: { Range: 'bytes=1-3' } }), e)
+  assert.equal(result.status, 206)
+  assert.equal(result.headers.get('content-range'), 'bytes 1-3/6')
+  assert.equal(await result.text(), '123')
+  const track = await worker.fetch(new Request(previous + '.vtt'), e)
+  assert.equal(await track.text(), 'WEBVTT')
 })
 
 test('a static host that ignores Range still supports video scrubbing across chunks', async () => {

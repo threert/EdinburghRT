@@ -12,7 +12,7 @@
 /out/
 *.log
 *.mp4
-!/web/site/media/after-the-rain.mp4
+!/web/site/media/threert-hybridrenderer.mp4
 *.mov
 *.mkv
 *.avi

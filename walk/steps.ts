@@ -97,16 +97,59 @@ function probes(mesh: T.SkinnedMesh) {
     const old = group.get(cell)
     if (old === undefined || attr.getY(old) > y) group.set(cell, i)
   }
-  const p = vec()
-  return groups.map((g) => {
-    const ids = [...g.values()]
-    if (!ids.length) throw Error('No markers under boot')
+  // SkinnedMesh.applyBoneTransform for each marker, with what does not change
+  // between frames kept: the marker in bind space, its joints and weights,
+  // and per call each joint's skinning matrix. The products are three's own
+  // (Vector4 and Vector3 applyMatrix4, addScaledVector), written out in the
+  // same order, so the heights are the same to the bit at a fraction of the
+  // cost per frame without a JIT (iPhone).
+  const index = mesh.geometry.getAttribute('skinIndex') as T.BufferAttribute,
+    weight = mesh.geometry.getAttribute('skinWeight') as T.BufferAttribute
+  const { bones, boneInverses } = mesh.skeleton
+  const skin = new T.Vector4(),
+    load = new T.Vector4()
+  const markers = groups.map((g) =>
+    [...g.values()].map((i) => {
+      const base = new T.Vector4(attr.getX(i), attr.getY(i), attr.getZ(i), 1).applyMatrix4(mesh.bindMatrix)
+      skin.fromBufferAttribute(index, i)
+      load.fromBufferAttribute(weight, i)
+      const joints: number[] = []
+      for (let k = 0; k < 4; k++) if (load.getComponent(k) !== 0) joints.push(skin.getComponent(k), load.getComponent(k))
+      return { x: base.x, y: base.y, z: base.z, w: base.w, joints }
+    }),
+  )
+  const matrices = bones.map(() => new T.Matrix4())
+  const stamps = bones.map(() => -1)
+  let call = 0
+  return markers.map((list) => {
+    if (!list.length) throw Error('No markers under boot')
     return (mat: T.Matrix4) => {
+      call++
+      const n = mesh.bindMatrixInverse.elements,
+        m = mat.elements
       let z = Infinity
-      for (const i of ids) {
-        p.fromBufferAttribute(attr, i)
-        mesh.applyBoneTransform(i, p)
-        z = min(z, p.applyMatrix4(mat).z)
+      for (const { x, y, z: bz, w, joints } of list) {
+        let px = 0,
+          py = 0,
+          pz = 0
+        for (let j = 0; j < joints.length; j += 2) {
+          const b = joints[j]!,
+            s = joints[j + 1]!
+          if (stamps[b] !== call) {
+            matrices[b]!.multiplyMatrices(bones[b]!.matrixWorld, boneInverses[b]!)
+            stamps[b] = call
+          }
+          const e = matrices[b]!.elements
+          px += (e[0]! * x + e[4]! * y + e[8]! * bz + e[12]! * w) * s
+          py += (e[1]! * x + e[5]! * y + e[9]! * bz + e[13]! * w) * s
+          pz += (e[2]! * x + e[6]! * y + e[10]! * bz + e[14]! * w) * s
+        }
+        let d = 1 / (n[3]! * px + n[7]! * py + n[11]! * pz + n[15]!)
+        const lx = (n[0]! * px + n[4]! * py + n[8]! * pz + n[12]!) * d,
+          ly = (n[1]! * px + n[5]! * py + n[9]! * pz + n[13]!) * d,
+          lz = (n[2]! * px + n[6]! * py + n[10]! * pz + n[14]!) * d
+        d = 1 / (m[3]! * lx + m[7]! * ly + m[11]! * lz + m[15]!)
+        z = min(z, (m[2]! * lx + m[6]! * ly + m[10]! * lz + m[14]!) * d)
       }
       return z
     }

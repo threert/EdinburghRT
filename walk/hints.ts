@@ -1,9 +1,11 @@
 import { appFunnel, insideThreeRT, mountDemoKit, type Control, type Copy, type RenderStatus } from '@threert/demo-kit'
 
 /** The renderer surface ThreeRT's hybrid WebGPURenderer adds. A browser renderer has none of it. */
+type Stats = { active?: boolean; rasterReason?: string | null } | null | undefined
 type Hybrid = {
-  rayTracing?: { enabled: boolean; available: boolean }
-  getHybridStats?(): { active?: boolean; rasterReason?: string | null } | null
+  rayTracing?: { enabled: boolean; available: boolean; stats?: Stats }
+  rayTracingEnabled?: boolean
+  getHybridStats?(): Stats
 }
 
 export const app = {
@@ -61,13 +63,18 @@ const nativeOnly: Control[] = [
 ]
 
 function rayStatus(renderer: Hybrid): RenderStatus {
-  const rt = renderer.rayTracing
+  // The desktop sample (webgpu/entry) has only the flag and the stats.
+  const flag = renderer.rayTracingEnabled
+  const rt = renderer.rayTracing ?? (flag === undefined ? undefined : { enabled: flag, available: true, stats: undefined })
   if (!rt || !rt.available) return { rayTracing: 'unavailable' }
   if (!rt.enabled) return { rayTracing: 'off' }
-  const stats = renderer.getHybridStats?.()
-  if (!stats || stats.rasterReason === undefined) return { rayTracing: 'pending' }
-  if (stats.rasterReason === null) return { rayTracing: 'on' }
-  return { rayTracing: 'pending', detail: 'Drawing raster for now: ' + stats.rasterReason }
+  // getHybridStats() is recent (ThreeRT #458). Older clients have the same
+  // object as rayTracing.stats, or nothing: then the switch is all we know.
+  const stats = renderer.getHybridStats?.() ?? rt.stats
+  if (!stats || stats.active) return { rayTracing: 'on' }
+  if (typeof stats.rasterReason === 'string')
+    return { rayTracing: 'pending', detail: 'Drawing raster for now: ' + stats.rasterReason }
+  return { rayTracing: 'pending' }
 }
 
 /** Corner hints while walking, in the browser and in the ThreeRT clients. */

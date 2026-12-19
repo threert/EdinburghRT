@@ -48,7 +48,13 @@ export function locomotion(scene: T.Group, animations: T.AnimationClip[], floor:
   }
   const walk = clip('walk'),
     run = clip('run')
-  const bone = (name: string) => scene.getObjectByName(name) as T.Bone
+  // Looked up by name every frame (layer): keep what was found.
+  const found = new Map<string, T.Bone>()
+  const bone = (name: string) => {
+    let b = found.get(name)
+    if (!b) found.set(name, (b = scene.getObjectByName(name) as T.Bone))
+    return b
+  }
   const hips = bone('Hips'),
     head = bone('Head'),
     neck = bone('neck')

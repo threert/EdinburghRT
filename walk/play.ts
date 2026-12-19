@@ -4,7 +4,8 @@ import { pace, walkingSpeed, runningSpeed, type Movement } from './locomotion.ts
 import { strideLength } from './gait.ts'
 import type { District } from './district.ts'
 import { forecast, duration } from './forecast.ts'
-import { touchWalk } from './touch.ts'
+import type { TwinStickFrame } from '@threert/demo-kit'
+import { turnStick } from './sticks.ts'
 import { deltaAngle, promenade } from './promenade.ts'
 
 const { sin, cos, atan2, min, max, hypot, abs, exp } = Math
@@ -46,6 +47,8 @@ export function play(
   const lens = { angle: initial.angle, pitch: initial.pitch, distance: initial.distance, side: initial.side }
   const down = (code: string) => Number(keys.has(code))
   let tour = -1
+  let keepConditions = false
+  let running = false
   let speed = 0,
     stage = 0
   let boom = initial.distance
@@ -60,6 +63,7 @@ export function play(
 
   function reset(index = 0, levelStart = false) {
     stage = index
+    running = false
     const mark = stops[stage]!
     Object.assign(body, {
       x: mark.x,
@@ -96,15 +100,24 @@ export function play(
   }
   function key(code: string) {
     keys.add(code)
+    if (code === 'ToggleRun') {
+      running = !running
+      return
+    }
     if (code === 'KeyM') {
       if (tour >= 0) {
         takeControl()
       } else {
         keys.clear()
         reset()
-        sky.start()
+        sky.start({ keepConditions })
         tour = 0
       }
+      return
+    }
+    if (code === 'PageUp') {
+      takeControl()
+      reset((stage + stops.length - 1) % stops.length)
       return
     }
     if (code === 'Home' || code === 'KeyR' || code === 'Tab' || /^Digit[789]$/.test(code)) {
@@ -128,8 +141,12 @@ export function play(
       return
     }
     if (code === 'Enter') takeControl()
+    // HUD and companion buttons also work during the guided walk. Picking
+    // a camera, a film preset or precise clock controls still exits it.
+    if (code === 'KeyX' || code === 'KeyN' || code === 'KeyL') keepConditions = true
+    if (code === 'Enter' || /^Digit[1-6]$/.test(code)) keepConditions = false
     if (sky.key(code)) {
-      if (sky.elapsed < 0 && tour >= 0) takeControl()
+      if (/^(Digit[1-6]|Key[JKT]|BracketLeft|BracketRight)$/.test(code)) takeControl()
       return
     }
     if (/^(Key[WASDQE]|Arrow)/.test(code)) takeControl()
@@ -152,10 +169,10 @@ export function play(
     keys.delete(code)
     sky.release(code)
   }
-  const touch = touchWalk(look, (code) => {
+  function tap(code: string) {
     key(code)
     release(code)
-  })
+  }
   function bind(canvas: Canvas) {
     window.addEventListener('keydown', (e) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
@@ -165,10 +182,7 @@ export function play(
     window.addEventListener('keyup', (e) => release(e.code))
     canvas.addEventListener('contextmenu', (e) => e.preventDefault())
     window.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'touch') {
-        touch.press(e.pointerId, e.clientX, e.clientY, performance.now(), innerWidth)
-        return
-      }
+      if (e.pointerType === 'touch') return
       if (e.button !== 0 && e.button !== 2) return
       takeControl()
       cursor = [e.clientX, e.clientY]
@@ -179,10 +193,7 @@ export function play(
       }
     })
     window.addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'touch') {
-        if (touch.drag(e.pointerId, e.clientX, e.clientY, min(innerWidth, innerHeight))) takeControl()
-        return
-      }
+      if (e.pointerType === 'touch') return
       if (!cursor || document.pointerLockElement) return
       look(e.clientX - cursor[0], e.clientY - cursor[1])
       cursor = [e.clientX, e.clientY]
@@ -192,8 +203,7 @@ export function play(
     })
     window.addEventListener('wheel', (e) => zoom(clamp(e.deltaY * 0.0026, -0.72, 0.72)))
     function lift(e: PointerEvent) {
-      if (e.pointerType === 'touch') touch.lift(e.pointerId, performance.now(), innerHeight, e.type === 'pointercancel')
-      else cursor = undefined
+      if (e.pointerType !== 'touch') cursor = undefined
     }
     window.addEventListener('pointerup', lift)
     window.addEventListener('pointercancel', lift)
@@ -202,16 +212,17 @@ export function play(
     })
     window.addEventListener('blur', () => {
       keys.clear()
-      touch.clear()
+      running = false
       sky.blur()
       cursor = undefined
     })
   }
 
-  function steer(dt: number) {
-    lens.angle += 1.693 * dt * (down('ArrowLeft') - down('ArrowRight'))
-    lens.pitch = clamp(lens.pitch + dt * (down('ArrowUp') - down('ArrowDown')) * 1.135, -0.972, 0.457)
-    const push = down('KeyQ') - down('KeyE')
+  function steer(dt: number, frame?: TwinStickFrame) {
+    const turn = turnStick(dt, frame?.look)
+    lens.angle += dt * 1.693 * (down('ArrowLeft') - down('ArrowRight')) + turn.yaw
+    lens.pitch = clamp(lens.pitch + dt * (down('ArrowUp') - down('ArrowDown')) * 1.135 + turn.pitch, -0.972, 0.457)
+    const push = down('KeyQ') - down('KeyE') + Number(!!frame?.held('down')) - Number(!!frame?.held('up'))
     if (push) zoom(dt * push * 2.46)
     lens.distance = lerp(lens.distance, targetRange, 1 - exp(-dt * 8.77))
     lens.side = lerp(lens.side, 0.445, 1 - exp(-dt * 5.16))
@@ -220,9 +231,10 @@ export function play(
       lens.pitch = lerp(lens.pitch, level.pitch, 1 - exp(-dt * 7.6))
       recentre -= dt
     }
-    const f = down('KeyW') - down('KeyS') + touch.stick.forward,
-      r = down('KeyD') - down('KeyA') + touch.stick.right
-    const forward = (f || r) !== 0
+    const f = down('KeyW') - down('KeyS') - (frame?.move.y ?? 0),
+      r = down('KeyD') - down('KeyA') + (frame?.move.x ?? 0)
+    const amount = min(1, hypot(f, r))
+    const forward = amount > 0
     // On foot, ease the low establishing shot up to shoulder height.
     // A manual look or zoom always takes priority.
     if (atLandmark && (forward || targetRange === level.distance)) {
@@ -233,8 +245,8 @@ export function play(
     const desired = forward ? lens.angle + atan2(-r, f) : body.yaw
     const angle = deltaAngle(body.yaw, desired)
     body.yaw += clamp(angle * (1 - exp(-dt * 13.9)), -dt * 6.58, dt * 6.58)
-    const fast = down('ShiftLeft') || down('ShiftRight') || touch.stick.run
-    const target = forward ? (fast ? pace.run : pace.walk) * clamp(1.39 - 0.6 * abs(angle), 0.09, 1) : 0
+    const fast = down('ShiftLeft') || down('ShiftRight') || running || frame?.held('r2')
+    const target = amount * (fast ? pace.run : pace.walk) * clamp(1.39 - 0.6 * abs(angle), 0.09, 1)
     speed = lerp(speed, target, 1 - exp(-dt * (forward ? 8.1 : 13.7)))
     if (speed < 0.015) speed = 0
     const steps = max(1, Math.ceil((speed * dt) / 0.046)),
@@ -263,7 +275,7 @@ export function play(
     const floor = street.elevation(x, y)
     const reach = cos(pitch)
     eyeLevel = instant ? floor : lerp(eyeLevel, floor, 1 - exp(-dt * 12.42))
-    const offset = lens.side * smoothstep(distance, 0.32, 3.352)
+    const offset = lens.side * min(1, camera.aspect) * smoothstep(distance, 0.32, 3.352)
     const footX = -reach * u + (v * offset) / distance,
       footY = -reach * v - (u * offset) / distance
     // Test the entire spring arm. Collapse immediately on obstruction
@@ -319,12 +331,22 @@ export function play(
     const tilt = pitch - 0.137 * tight - atan2(h - eye, max(0.11, reach * boom))
     camera.rotation.set(tilt, angle - Math.PI / 2, 0, 'YXZ')
     camera.fov = lerp(lerp(39, 49, wide), 58, tight) + smoothstep(body.speed, walkingSpeed, runningSpeed) * 3.15
+    // Keep the walker in frame above the thumb controls on narrow phones.
+    camera.fov += 17 * smoothstep(1 - camera.aspect, 0, 0.56)
     camera.updateProjectionMatrix()
     return { x: cx, y: cy, eye: h + bob, yaw: angle, pitch: tilt, range: boom, fov: camera.fov }
   }
 
-  function advance(delta: number) {
+  function advance(delta: number, frame?: TwinStickFrame) {
     const dt = clamp(delta, 0, 0.25)
+    if (frame) {
+      if (frame.move.x || frame.move.y || frame.look.x || frame.look.y || frame.held('up') || frame.held('down'))
+        takeControl()
+      if (frame.look.x || frame.look.y) {
+        atLandmark = false
+        recentre = 0
+      }
+    }
     const s = sky.advance(dt)
     if (tour >= 0 && sky.paused && !cut) {
       body.continuous = true
@@ -339,7 +361,7 @@ export function play(
       Object.assign(body, { x, y, yaw })
       Object.assign(lens, { angle, pitch, distance, side })
       if (tour === duration) takeControl()
-    } else steer(dt)
+    } else steer(dt, frame)
     const travel = hypot(body.x - prevX, body.y - prevY)
     const metresPerSecond = dt ? travel / dt : 0
     if (dt > 0) {
@@ -365,5 +387,9 @@ export function play(
     cut = false
     return { s, body, view, tour, restart }
   }
-  return { advance, body, lens, key, look, release, bind, sky, place }
+  return {
+    advance, body, lens, key, tap, look, release, bind, sky, place,
+    get touring() { return tour >= 0 },
+    get running() { return running },
+  }
 }

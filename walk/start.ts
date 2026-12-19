@@ -7,6 +7,9 @@ import { origin } from './scene.ts'
 import { shower } from './rain.ts'
 import type { Movement } from './locomotion.ts'
 import { play } from './play.ts'
+import { mountTwinStickControls, type TwinStickControls } from '@threert/demo-kit'
+import { walkControls } from './controls.ts'
+import { mountHints } from './hints.ts'
 import { neighbourhood } from './world.ts'
 import { shadowMode } from './shadows.ts'
 import type { WalkHooks } from '../viewer/main.ts'
@@ -97,8 +100,10 @@ export async function start({ built, prepare }: Browser = {}) {
   const sharp = gain ? frame.rgb.mul(gain) : frame.rgb
   const pipeline = new T.RenderPipeline(renderer, vec4(sharp.add(eye ? glow.rgb.mul(eye.gain) : glow.rgb), 1))
   function size() {
-    renderer.setSize(innerWidth, innerHeight)
-    camera.aspect = innerWidth / innerHeight
+    const width = document.documentElement.clientWidth || innerWidth
+    const height = document.documentElement.clientHeight || innerHeight
+    renderer.setSize(width, height)
+    camera.aspect = width / height
     camera.updateProjectionMatrix()
   }
   size()
@@ -106,6 +111,7 @@ export async function start({ built, prepare }: Browser = {}) {
   document.title = 'Edinburgh Walk · After the Rain'
   const game = play(street, camera, blocked, approach)
   game.bind(renderer.domElement)
+  let sticks: TwinStickControls | undefined
   window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyZ' && !e.repeat) local.value = 1 - local.value
   })
@@ -116,7 +122,7 @@ export async function start({ built, prepare }: Browser = {}) {
     const dt = test ? (test.timestep ?? 1 / 30) : last ? T.MathUtils.clamp((now - last) / 1000, 0, longestStep) : 0
     last = now
     test?.before?.(tick)
-    const { s: moment, body: movement, view: shot, tour, restart } = game.advance(dt)
+    const { s: moment, body: movement, view: shot, tour, restart } = game.advance(dt, sticks?.sample())
     if (restart) {
       eye?.reset()
       resolve?.reset()
@@ -148,5 +154,14 @@ export async function start({ built, prepare }: Browser = {}) {
     last = 0
   }
   await renderer.setAnimationLoop(() => draw(update()))
+  // Recordings and reference runs keep a clean frame.
+  if (!test) {
+    sticks = mountTwinStickControls(walkControls(game))
+    try {
+      mountHints(renderer, game, sticks)
+    } catch (error) {
+      console.warn('Hints unavailable: ' + String(error))
+    }
+  }
   return { renderer, game }
 }

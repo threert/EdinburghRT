@@ -109,7 +109,7 @@ test('the walk rig supports free travel, optional collisions and flight without 
   assert.deepEqual(pose(), home)
 })
 
-test('on a touchscreen the left thumb walks, the right thumb looks and a double tap changes the view', async (t) => {
+test('the classic walk uses twin-stick input and named stops, with no canvas gestures', async (t) => {
   function stub(key: 'window' | 'document' | 'fetch' | 'innerWidth', value: unknown) {
     const previous = Object.getOwnPropertyDescriptor(globalThis, key)
     Object.defineProperty(globalThis, key, { value, configurable: true })
@@ -122,30 +122,32 @@ test('on a touchscreen the left thumb walks, the right thumb looks and a double 
   stub('document', new EventTarget())
   stub('innerWidth', 960)
   stub('fetch', async (url: string) => new Response(readFileSync(join(scene, url.slice('/scene/'.length)))))
-  const { pose, advanceWalker } = await installNavigation(new PerspectiveCamera(), new EventTarget())
-  function finger(type: string, pointerId: number, clientX: number, clientY: number) {
-    window.dispatchEvent(Object.assign(new Event(type), { pointerType: 'touch', pointerId, clientX, clientY, button: 0 }))
-  }
-  // The stick: pushed to its rim, it runs (as Shift does).
+  const { pose, advanceWalker, controls } = await installNavigation(new PerspectiveCamera(), new EventTarget())
   const start = pose()
-  finger('pointerdown', 1, 120, 420)
-  finger('pointermove', 1, 120, 340)
-  for (let i = 0; i < 15; i++) advanceWalker(1 / 30)
-  finger('pointerup', 1, 120, 340)
-  assert(Math.abs(Math.hypot(pose().x - start.x, pose().y - start.y) - 3.1) < 1e-5)
-  const stopped = pose()
-  advanceWalker(1 / 30)
-  assert.equal(pose().x, stopped.x)
-  // The other thumb looks.
-  finger('pointerdown', 2, 700, 300)
-  finger('pointermove', 2, 760, 300)
-  finger('pointerup', 2, 760, 300)
-  assert(Math.abs(pose().yaw - (stopped.yaw - 60 * 1.4 * 0.0023)) < 1e-9)
-  // A double tap there: the next viewpoint.
+  // At spawn the eye settles from the collision surface onto the paving.
+  const idle = await installNavigation(new PerspectiveCamera(), new EventTarget())
   for (let i = 0; i < 2; i++) {
-    finger('pointerdown', 3 + i, 700, 300)
-    finger('pointerup', 3 + i, 700, 300)
+    for (const type of ['pointerdown', 'pointermove', 'pointerup'])
+      window.dispatchEvent(Object.assign(new Event(type), {
+        pointerType: 'touch', pointerId: 2, clientX: type === 'pointermove' ? 590 : 700, clientY: 300, button: 0,
+      }))
+    advanceWalker(1 / 30)
+    idle.advanceWalker(1 / 30)
   }
+  assert.deepEqual(pose(), idle.pose())
+  controls.touch!.left!.run()
+  const straight = { move: { x: 0, y: -1 }, look: { x: 0, y: 0 }, held: () => false }
+  for (let i = 0; i < 15; i++) advanceWalker(1 / 30, straight)
+  const stopped = pose()
+  assert(Math.abs(Math.hypot(stopped.x - start.x, stopped.y - start.y) - 3.1) < 1e-5)
+  advanceWalker(1 / 30, { ...straight, move: { x: 0, y: 0 }, look: { x: 1, y: -1 } })
+  assert.equal(pose().x, stopped.x)
+  assert.ok(pose().yaw < stopped.yaw && pose().pitch > stopped.pitch)
+  controls.touch!.bottom!.find(item => item.label === 'Next')!.run()
   assert.deepEqual([pose().x, pose().y], [-28, 318])
-  assert(!pose().locked)
+  controls.onPress!('l1')
+  assert.deepEqual(pose(), start)
+  controls.onPress!('a')
+  controls.touch!.right!.run()
+  assert.deepEqual(pose(), start)
 })

@@ -10,7 +10,7 @@
 
 <a href="https://edinburgh.threert.app/"><img src="docs/after-rain.webp" width="100%" alt="A visitor in white armour on the wet paving in front of St Giles’ Cathedral"></a>
 
-Walk from St Giles’ Cathedral to the arcade, get caught in a shower and follow the street lights down the steps by the red phone box. Press **M** for the 57-second guided walk. Move or turn the camera to take over. The same Three.js scene runs in a WebGPU browser and in [ThreeRT](https://github.com/meshy-dev/ThreeRT).
+Walk from St Giles’ Cathedral to the arcade, get caught in a shower and follow the street lights down the steps by the red phone box. Press **M** for the 57-second guided walk. Choose weather, lighting or time of day before or during the tour to keep your own conditions. Move or turn the camera to take over. The same Three.js scene runs in a WebGPU browser and in [ThreeRT](https://github.com/meshy-dev/ThreeRT).
 
 | [High Street in the rain](docs/high-street.webp) | [After nightfall](docs/booth.webp) |
 |:--|:--|
@@ -35,7 +35,9 @@ Walk from St Giles’ Cathedral to the arcade, get caught in a shower and follow
 | Street lights, arch lamp, all lights | B, 0, L |
 | Ray tracing in the native desktop sample | F6 |
 
-On a touch screen, drag on the left to walk and on the right to look. Tap the top corners to change day or night and weather, the lower left to toggle the tour and the lower right to change location. Hold to toggle lights. The lower left keeps the main controls for the input you used last on screen, and **?** lists the rest. The chip in the upper left says whether ray tracing is on.
+**Touch.** Drag **Move** to walk and **Look** to turn. Tap **Run** to toggle running and **View** to change camera distance. **Night**, **Weather** and **Lights** control the scene. **Tour** starts or stops the guided walk and **Next** jumps to the next stop. **?** opens the full controls. The upper-left chip reports ray tracing.
+
+**Controller.** The left stick moves and the right stick looks. Hold RT to run. A starts or stops the tour, B recentres, X cycles weather, Y switches day or night and LT toggles the lights. LB and RB change stops. The D-pad zooms, R3 changes camera distance, Start freezes time and traffic and Select resets the walk. In ThreeRT, L3 opens the game menu. On dual-screen handhelds, the Controls page includes a legend and four shortcuts.
 
 Try **7 → 4** for the cathedral at sunset and **8 → 3** for the rainy street. Use **9 → Tab → 6** and walk towards the steps at night. The walkable area covers a section of the Old Town. Some upper storeys and the stairs are architectural interpretations. Areas outside the street model and building interiors are incomplete.
 

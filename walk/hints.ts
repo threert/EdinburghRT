@@ -1,4 +1,6 @@
-import { appFunnel, insideThreeRT, mountDemoKit, type Control, type Copy, type RenderStatus } from '@threert/demo-kit'
+import { appFunnel, insideThreeRT, mountDemoKit, type Control, type Copy, type RenderStatus, type TwinStickControls } from '@threert/demo-kit'
+
+import type { play } from './play.ts'
 
 /** The renderer surface ThreeRT's hybrid WebGPURenderer adds. A browser renderer has none of it. */
 type Stats = { active?: boolean; rasterReason?: string | null } | null | undefined
@@ -31,16 +33,35 @@ const keyboard: Control[] = [
   { keys: ['M'], label: 'guided walk' },
 ]
 const touch: Control[] = [
-  { gesture: 'drag left', label: 'walk, far to run' },
-  { gesture: 'drag right', label: 'look' },
-  { gesture: 'hold', label: 'lights' },
+  { gesture: 'Move', label: 'walk with the left stick' },
+  { gesture: 'Look', label: 'turn with the right stick' },
+  { gesture: 'Run', label: 'toggle running' },
+  { gesture: 'View', label: 'camera distance' },
+]
+const gamepad: Control[] = [
+  { keys: ['LS'], label: 'walk' },
+  { keys: ['RS'], label: 'look' },
+  { keys: ['RT'], label: 'run' },
+  { keys: ['A'], label: 'guided walk' },
+]
+const moreGamepad: Control[] = [
+  { keys: ['B'], label: 'recenter' },
+  { keys: ['X'], label: 'weather' },
+  { keys: ['Y'], label: 'day or night' },
+  { keys: ['LT'], label: 'lights' },
+  { keys: ['LB', 'RB'], label: 'previous or next stop' },
+  { keys: ['↑', '↓'], label: 'zoom' },
+  { keys: ['R3'], label: 'camera distance' },
+  { keys: ['Start'], label: 'freeze time and traffic' },
+  { keys: ['Select'], label: 'back to the start' },
 ]
 const moreKeyboard: Control[] = [
   { keys: ['←', '↑', '↓', '→'], label: 'look' },
   { keys: ['Q', 'E'], label: 'zoom, or the wheel' },
   { keys: ['F'], label: 'camera distance' },
   { keys: ['C'], label: 'centre behind you' },
-  { keys: ['Tab'], label: 'next stop' },
+  { keys: ['PgUp', 'Tab'], label: 'previous or next stop' },
+  { keys: ['N'], label: 'day or night' },
   { keys: ['7', '8', '9'], label: 'cathedral, High Street, looking back' },
   { keys: ['R'], label: 'back to the start' },
   { keys: ['Space'], label: 'hold time and traffic' },
@@ -52,10 +73,11 @@ const moreKeyboard: Control[] = [
   { keys: ['Esc'], label: 'free the mouse' },
 ]
 const moreTouch: Control[] = [
-  { gesture: 'tap upper left', label: 'day or night' },
-  { gesture: 'tap upper right', label: 'weather' },
-  { gesture: 'tap lower left', label: 'guided walk' },
-  { gesture: 'tap lower right', label: 'next stop' },
+  { gesture: 'Night', label: 'switch day and night' },
+  { gesture: 'Weather', label: 'rain, wet streets or clear' },
+  { gesture: 'Lights', label: 'switch the lights' },
+  { gesture: 'Tour', label: 'start or stop the guided walk' },
+  { gesture: 'Next', label: 'next stop' },
 ]
 const nativeOnly: Control[] = [
   { keys: ['G'], label: 'bounced light on or off' },
@@ -79,16 +101,27 @@ function rayStatus(renderer: Hybrid): RenderStatus {
 }
 
 /** Corner hints while walking, in the browser and in the ThreeRT clients. */
-export function mountHints(renderer: unknown, tour: () => void) {
+export function mountHints(renderer: unknown, game: ReturnType<typeof play>, sticks: TwinStickControls) {
   const native = insideThreeRT()
   return mountDemoKit({
     title: 'Royal Mile',
     storage: 'edinburghrt',
     native,
     status: native ? () => rayStatus(renderer as Hybrid) : undefined,
-    controls: { keyboard, touch },
-    more: { keyboard: native ? [...moreKeyboard, ...nativeOnly] : moreKeyboard, touch: moreTouch },
-    actions: [{ label: 'Guided walk', run: tour }],
+    input: sticks.input,
+    touchHUD: true,
+    controls: { keyboard, touch, gamepad },
+    more: {
+      keyboard: native ? [...moreKeyboard, ...nativeOnly] : moreKeyboard,
+      touch: moreTouch,
+      gamepad: moreGamepad,
+    },
+    actions: [
+      { label: 'Guided walk', run: () => game.tap('KeyM') },
+      { label: 'Recenter', run: () => game.tap('KeyC') },
+      { label: 'Back to start', run: () => game.tap('KeyR') },
+      { label: 'Freeze / resume time', run: () => game.tap('Space') },
+    ],
     links: [
       { label: 'EdinburghRT', href: '/' },
       { label: 'First-person walk', href: '/classic/' },

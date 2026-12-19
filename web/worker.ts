@@ -128,6 +128,13 @@ function sameTag(header: string | null, etag: string) {
   return header.split(',').some((tag) => tag.trim() === '*' || bare(tag) === bare(etag))
 }
 
+// Clients check every package byte against files.json. Cloudflare injects its Web Analytics beacon into HTML
+// for browser-like Accept headers unless the response says no-transform.
+function untouched(headers: Headers) {
+  if (headers.get('content-type')?.startsWith('text/html'))
+    headers.set('cache-control', headers.get('cache-control') + ', no-transform')
+}
+
 function notFound() {
   return new Response('Not found\n', {
     status: 404,
@@ -181,6 +188,7 @@ async function serve(request: Request, env: Env, key: string): Promise<Response>
   headers.set('content-length', String(object.size))
   // tools/web.ts compares this with the local file before it uploads one again.
   headers.set('x-object-etag', object.httpEtag)
+  untouched(headers)
   const init: WorkerResponseInit = { headers, encodeBody: 'manual' }
   return new Response(body, init)
 }
@@ -199,6 +207,7 @@ async function client(request: Request, env: Env, name: string) {
   response.headers.set('content-type', types[name.split('.').pop()!]!)
   response.headers.set('cache-control', 'no-cache, must-revalidate')
   response.headers.set('x-content-type-options', 'nosniff')
+  untouched(response.headers)
   return response
 }
 

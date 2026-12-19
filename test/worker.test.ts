@@ -183,6 +183,8 @@ test('existing and new clients load the same release atomically, classic stays p
       assert.equal(await r.text(), 'asset /_package/' + name + '.data')
       assert.equal(r.headers.get('content-type')?.split(';')[0], type)
       assert.match(r.headers.get('cache-control')!, /must-revalidate/)
+      // No analytics beacon in pinned HTML.
+      assert.equal(/no-transform/.test(r.headers.get('cache-control')!), type === 'text/html')
       const head = await request(prefix + name, { method: 'HEAD' })
       assert.equal(await head.text(), '')
     }

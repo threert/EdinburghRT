@@ -7,7 +7,7 @@ import type { RainField } from './rain.ts'
 import type { Moment } from './relight.ts'
 import * as T from 'three/webgpu'
 import { removeParasols } from './walkers.ts'
-import { parseBlocks, read, type RGB } from './assets.ts'
+import { fitTexture, parseBlocks, read, type RGB } from './assets.ts'
 
 async function environment(name: 'clouds' | 'sky') {
   const texture = new T.DataTexture(
@@ -30,6 +30,7 @@ function map(name: string): Promise<T.Texture> {
     t.wrapS = t.wrapT = T.RepeatWrapping
     if (!name.endsWith('-n') && !name.endsWith('-r')) t.colorSpace = T.SRGBColorSpace
     t.anisotropy = 4
+    fitTexture(t, 'city')
     return t
   })
   textures.set(name, texture)
@@ -121,6 +122,8 @@ export async function buildScene(
   scene.add(city)
   const lamps = outlets(city)
   const rooms = roomRecesses(city, signs, retail?.(city, signs))
+  // Survey geometry never changes after this. A browser can drop its CPU copy once uploaded.
+  const statics: T.BufferGeometry[] = []
 
   // Each material group stores positions, normals, linear vertex colors and UVs, in that order.
   const parts = parseBlocks(await read('city.json'))
@@ -148,6 +151,8 @@ export async function buildScene(
       if (tag === 'stone')
         smoothStone(g.getAttribute('position').array as Float32Array, g.getAttribute('normal').array as Float32Array)
       const material = await surface(surfaces, field, tag, r, m, e, hue)
+      // Lamp glass splits into sections that share these attributes, even when no mesh remains.
+      statics.push(g)
       if (retail && tag === 'window') {
         // A clear thin sheet has no diffuse lobe. Use a nearly lossless
         // reflected colour, then blend the two air/glass interfaces.
@@ -205,5 +210,5 @@ export async function buildScene(
       if (pool) mat.metalness = 0
     }
   }
-  return { update, city, cab, headlights: cab.headlights, lamps: lamps.map((l) => l.light), ambient, paving }
+  return { update, city, cab, headlights: cab.headlights, lamps: lamps.map((l) => l.light), ambient, paving, statics }
 }

@@ -20,9 +20,23 @@ type Review = WalkHooks & {
   inspect?(frame: number, body: Movement, view: ReturnType<ReturnType<typeof play>['place']>, tour: number): void
 }
 
-type Prepare = (renderer: T.WebGPURenderer, view: ReturnType<typeof pass>) => Promise<void>
+type Browser = {
+  /** After the street is built: its survey geometry will not change again. */
+  built?(renderer: T.WebGPURenderer, statics: T.BufferGeometry[], scene: T.Scene): void
+  /** Before the first frame, for instance to compile materials with progress. */
+  prepare?(renderer: T.WebGPURenderer, view: ReturnType<typeof pass>): Promise<void>
+}
 
-export async function start(prepare?: Prepare) {
+// Below this frame rate the simulation runs slower than real time instead of
+// skipping ahead. 4 fps, the same limit play.ts applies: ray tracing on a
+// laptop GPU (6-10 fps) still walks in real time, and a stall (a tab switch,
+// a shader compile) costs a quarter of a second at most. Every smoothing
+// term is exponential and collision moves in 4.6 cm steps, so long frames
+// need no substeps. Tests and captures pass a fixed timestep instead.
+const longestStep = 0.25
+
+/** The browser page passes hooks. The native clients call it without. */
+export async function start({ built, prepare }: Browser = {}) {
   const test = globalThis.WALK_TEST as Review | undefined
   const renderer = new T.WebGPURenderer({ antialias: false })
   document.body.appendChild(renderer.domElement)
@@ -32,6 +46,7 @@ export async function start(prepare?: Prepare) {
   const camera = new T.PerspectiveCamera(49, 1, 0.085, 790)
   const scene = new T.Scene()
   const { street, field, lighting, advance, blocked, approach } = await neighbourhood(scene)
+  built?.(renderer, lighting.statics, scene)
   const shadows = shadowMode(renderer, scene)
   const rain = shower(field, camera, lighting.lamps)
   const active = renderer as T.WebGPURenderer & {
@@ -98,7 +113,7 @@ export async function start(prepare?: Prepare) {
     tick = 0
   function update() {
     const now = performance.now()
-    const dt = test ? (test.timestep ?? 1 / 30) : last ? T.MathUtils.clamp((now - last) / 1000, 0, 0.109) : 0
+    const dt = test ? (test.timestep ?? 1 / 30) : last ? T.MathUtils.clamp((now - last) / 1000, 0, longestStep) : 0
     last = now
     test?.before?.(tick)
     const { s: moment, body: movement, view: shot, tour, restart } = game.advance(dt)
@@ -133,4 +148,5 @@ export async function start(prepare?: Prepare) {
     last = 0
   }
   await renderer.setAnimationLoop(() => draw(update()))
+  return { renderer, game }
 }

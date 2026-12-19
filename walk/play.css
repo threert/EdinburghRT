@@ -4,34 +4,29 @@ canvas { display: block; touch-action: none }
 a, button { font: inherit; color: inherit; text-underline-offset: 4px; touch-action: manipulation }
 button { background: none; border: none; cursor: pointer; padding: 0 }
 a:hover, button:hover { color: #ffce8c }
-#arrival { z-index: 3; position: fixed; inset: 0; background: linear-gradient(14deg,#0a111bed 4%,#0d19255e 63%,#080f172b), url('../docs/after-rain.webp') center/cover; transition: opacity .55s }
+/* The tiny inline poster shows at once. The full one follows, smaller on phones. */
+#arrival { z-index: 3; position: fixed; inset: 0; background: linear-gradient(14deg,#0a111bed 4%,#0d19255e 63%,#080f172b), url('../docs/after-rain.webp') center/cover, url('data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABIMDRANCxIQDhAUExIVGywdGxgYGzYnKSAsQDlEQz85Pj1HUGZXR0thTT0+WXlaYWltcnNyRVV9hnxvhWZwcm7/2wBDARMUFBsXGzQdHTRuST5Jbm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm7/wAARCAAXACgDASIAAhEBAxEB/8QAGQABAQEBAQEAAAAAAAAAAAAAAAUEBgID/8QAKhAAAgECBAQFBQAAAAAAAAAAAQIDABEEBRIhMUFRYQYTIoGhFDJScbH/xAAXAQEBAQEAAAAAAAAAAAAAAAABAgMA/8QAGBEBAQEBAQAAAAAAAAAAAAAAAAERMVH/2gAMAwEAAhEDEQA/AKU06xpqPC4HzUmfOJPqWWMrojbmNiO9TMXmeJxDHUyhBwC7C9ZzIGBLMLuRw+avU4uHNZJMTEFAWx3Xjfe38q5FF52oIytpNjY3tXETPpf08bdKu+GccMPNIH+x0uT3FFpkas5lXDQGIk65Rb9DnSpGa4x8TindmvY2XlYX2pXb6ePE2FTc+o+9fDyU6X96UpojTBHGzgsinuReusyWOFYjaNBcfiKUrOtJxgzGJFclEUX6AUpSiF//2Q==') center/cover; transition: opacity .55s }
+@media (max-width: 900px) {
+  #arrival { background-image: linear-gradient(14deg,#0a111bed 4%,#0d19255e 63%,#080f172b), url('../web/site/media/after-rain-1280.webp'), url('data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABIMDRANCxIQDhAUExIVGywdGxgYGzYnKSAsQDlEQz85Pj1HUGZXR0thTT0+WXlaYWltcnNyRVV9hnxvhWZwcm7/2wBDARMUFBsXGzQdHTRuST5Jbm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm7/wAARCAAXACgDASIAAhEBAxEB/8QAGQABAQEBAQEAAAAAAAAAAAAAAAUEBgID/8QAKhAAAgECBAQFBQAAAAAAAAAAAQIDABEEBRIhMUFRYQYTIoGhFDJScbH/xAAXAQEBAQEAAAAAAAAAAAAAAAABAgMA/8QAGBEBAQEBAQAAAAAAAAAAAAAAAAERMVH/2gAMAwEAAhEDEQA/AKU06xpqPC4HzUmfOJPqWWMrojbmNiO9TMXmeJxDHUyhBwC7C9ZzIGBLMLuRw+avU4uHNZJMTEFAWx3Xjfe38q5FF52oIytpNjY3tXETPpf08bdKu+GccMPNIH+x0uT3FFpkas5lXDQGIk65Rb9DnSpGa4x8TindmvY2XlYX2pXb6ePE2FTc+o+9fDyU6X96UpojTBHGzgsinuReusyWOFYjaNBcfiKUrOtJxgzGJFclEUX6AUpSiF//2Q==') }
+}
 #arrival.ready { pointer-events: none; opacity: 0 }
 .back { position: absolute; left: max(6vw, 24px); top: max(6vh, env(safe-area-inset-top)); text-decoration: none }
 .intro { position: absolute; left: max(6vw, 24px); bottom: max(9vh, env(safe-area-inset-bottom)); width: min(480px, 85vw) }
 .eyebrow { text-transform: uppercase; font-weight: 600; letter-spacing: .2em; font-size: 11px; color: #eec49c }
-h1, h2 { margin: 8px 0; font: normal clamp(42px,6vw,76px)/1.08 "Iowan Old Style", Georgia, serif; letter-spacing: -.045em }
+h1 { margin: 8px 0; font: normal clamp(42px,6vw,76px)/1.08 "Iowan Old Style", Georgia, serif; letter-spacing: -.045em }
 #stage { font-size: 14px; font-variant-numeric: tabular-nums; color: #fff; margin: 21px 0 9px }
 progress { display: block; width: 100%; height: 3px; background: #ffffff40; border: 0; accent-color: #ffcd98; appearance: none }
 progress::-webkit-progress-bar { background: #ffffff40 }
 progress::-webkit-progress-value { background: #ffcd98 }
 progress::-moz-progress-bar { background: #ffcd98 }
 .links { margin-top: 20px; display: flex; gap: 10px 24px; flex-wrap: wrap; font-size: 14px }
-#tools { position: fixed; right: max(15px,env(safe-area-inset-right)); top: max(14px,env(safe-area-inset-top)); text-align: right; z-index: 2 }
-#help { border-radius: 50%; background: #0f151b9c; width: 36px; height: 36px; color: white; border: 1px solid #ffffff55; transition: opacity .35s }
-#tools.quiet:not(:hover):not(:focus-within) #help { opacity: 0 }
-#guide { text-align: left; margin-top: 8px; padding: 18px 24px; width: min(270px,75vw); max-height: calc(100dvh - 126px); overflow: auto; background: #0f151bf2; border: 1px solid #ffffff25; border-radius: 14px; font-size: 14px; box-shadow: 0 14px 80px #0003 }
-h2 { font-size: 28px }
-#guide p { color: #d5dbe0 }
-#guide > a, #tour { display: block; text-decoration: underline; text-underline-offset: 4px; margin: 12px 0 }
-#guide #tour { color: #ffcd98 }
-#hint { z-index: 1; position: fixed; inset: auto 0 0; padding: 55px 12px max(22px,env(safe-area-inset-bottom)); text-align: center; pointer-events: none; font-size: 13px; background: linear-gradient(transparent,#080c12a3); text-shadow: 0 1px 8px #000 }
-[hidden], .retry, .miss, .phone { display: none !important }
+[hidden], .retry, .miss { display: none !important }
+.lede { margin: 16px 0 12px; color: #f1ebe0; font-size: 15px }
+#choose .dk-funnel { max-width: 380px; padding: 10px 14px 12px; border-radius: 12px; background: rgba(15,17,19,.62); border: 1px solid rgba(255,255,255,.14); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px) }
+#walk { margin-top: 16px; display: inline-flex; gap: 8px; align-items: baseline; padding: 10px 16px; border-radius: 9px; border: 1px solid #ffffff59; background: #0f151b80 }
+#walk small { color: #d5cdbf; font-size: 12px }
+#walk:hover { border-color: #ffcd98 }
 .failed .retry, .missed .miss { display: block !important }
-@media (pointer: coarse) {
-  .phone { display: block !important }
-  .desktop { display: none !important }
-  #tools.quiet:not(:focus-within) #help { opacity: .52 }
-}
 @media (max-height: 440px) {
   h1 { font-size: 41px }
   .back { top: 10px }

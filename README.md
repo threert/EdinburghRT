@@ -18,7 +18,7 @@ Walk from St Giles’ Cathedral to the arcade, get caught in a shower and follow
 
 ## Play
 
-- **[Web](https://edinburgh.threert.app/play/)** uses WebGPU rasterization and a sun shadow map. Allow about 200 MB for the first download and extra time for the device to compile shaders. The [original first-person viewer](https://edinburgh.threert.app/classic/) remains available.
+- **[Web](https://edinburgh.threert.app/play/)** uses WebGPU rasterization and a sun shadow map. Allow about 200 MB for the first download and extra time for the device to compile shaders. Phones and tablets first offer the app and download only after **Walk here in the browser**. The [original first-person viewer](https://edinburgh.threert.app/classic/) remains available.
 - **[ThreeRT](https://threert.dev/download/)** traces shadows, reflections and indirect light on supported hardware. Select **Open in ThreeRT** on the [landing page](https://edinburgh.threert.app/) or open `threert://github.com/threert/EdinburghRT`. The [manifest](threert.json) points to the third-person v2 package. Older clients may lack newer reconstruction and exposure features. Build the desktop sample below to reproduce the full renderer.
 
 ## Controls
@@ -35,7 +35,7 @@ Walk from St Giles’ Cathedral to the arcade, get caught in a shower and follow
 | Street lights, arch lamp, all lights | B, 0, L |
 | Ray tracing in the native desktop sample | F6 |
 
-On a touch screen, drag on the left to walk and on the right to look. Tap the top corners to change day or night and weather, the lower left to toggle the tour and the lower right to change location. Hold to toggle lights. On the web, **?** opens the guide.
+On a touch screen, drag on the left to walk and on the right to look. Tap the top corners to change day or night and weather, the lower left to toggle the tour and the lower right to change location. Hold to toggle lights. The lower left keeps the main controls for the input you used last on screen, and **?** lists the rest. The chip in the upper left says whether ray tracing is on.
 
 Try **7 → 4** for the cathedral at sunset and **8 → 3** for the rainy street. Use **9 → Tab → 6** and walk towards the steps at night. The walkable area covers a section of the Old Town. Some upper storeys and the stairs are architectural interpretations. Areas outside the street model and building interiors are incomplete.
 

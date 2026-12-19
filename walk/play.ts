@@ -1,6 +1,6 @@
 import { MathUtils, type PerspectiveCamera } from 'three/webgpu'
 import { origin } from './scene.ts'
-import { walkingSpeed, runningSpeed, type Movement } from './locomotion.ts'
+import { pace, walkingSpeed, runningSpeed, type Movement } from './locomotion.ts'
 import { strideLength } from './gait.ts'
 import type { District } from './district.ts'
 import { forecast, duration } from './forecast.ts'
@@ -234,7 +234,7 @@ export function play(
     const angle = deltaAngle(body.yaw, desired)
     body.yaw += clamp(angle * (1 - exp(-dt * 13.9)), -dt * 6.58, dt * 6.58)
     const fast = down('ShiftLeft') || down('ShiftRight') || touch.stick.run
-    const target = forward ? (fast ? runningSpeed : walkingSpeed) * clamp(1.39 - 0.6 * abs(angle), 0.09, 1) : 0
+    const target = forward ? (fast ? pace.run : pace.walk) * clamp(1.39 - 0.6 * abs(angle), 0.09, 1) : 0
     speed = lerp(speed, target, 1 - exp(-dt * (forward ? 8.1 : 13.7)))
     if (speed < 0.015) speed = 0
     const steps = max(1, Math.ceil((speed * dt) / 0.046)),

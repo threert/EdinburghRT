@@ -5,13 +5,14 @@ import { basename, join } from 'node:path'
 import { capture } from './offscreen.ts'
 import { height, luma, pavingChange, pixels, top, width, yawStep } from './paving.ts'
 import { keyboard } from './playback.ts'
-import { recordings } from './rehearsal.ts'
+import { type Keyframe, recordings } from './rehearsal.ts'
 
 const fps = 30, lead = Math.ceil(0.7 * fps)
 const out = join(import.meta.dirname, '..', 'out')
 const ffmpeg = process.env.FFMPEG ?? 'ffmpeg'
 execFileSync(ffmpeg, ['-version'], { stdio: 'ignore', windowsHide: true })
 mkdirSync(out, { recursive: true })
+checkFirstPose()
 for (const second of [1, 14]) {
   const period = second === 1 ? 'day' : 'dusk'
   const sequence = mkdtempSync(join(out, 'paving-' + period + '-'))
@@ -48,4 +49,27 @@ for (const second of [1, 14]) {
   const last = [...log.matchAll(/\bentry (\{[^\r\n]+\})/g)].at(-1)!
   const { upscaler, renderWidth, renderHeight } = JSON.parse(last[1]!)
   console.log(period, upscaler, renderWidth + '×' + renderHeight, 'fixed', fixed.toFixed(3), 'pan', pan.toFixed(3), sequence)
+}
+
+// Pause at the first pose update, before traffic starts changing transforms.
+// A sparse Metal build used to lose the shadows across the cathedral façade.
+function checkFirstPose() {
+  const sequence = mkdtempSync(join(out, 'first-pose-'))
+  const keys: Keyframe[] = [[0, 'Digit7'], [0, 'Digit4'], [0, 'KeyU'], [1 / fps, 'Space']]
+  capture(
+    { directory: 'dist-walk', name: basename(sequence), sequence, size: '1280x720', frames: 2 },
+    keyboard, keys, fps, 0,
+  )
+  const area = 292 * 94
+  const gray = execFileSync(ffmpeg, [
+    '-v', 'error', '-xerror', '-start_number', '0', '-start_number_range', '1',
+    '-i', join(sequence, '%05d.png'), '-frames:v', '2', '-vf', 'crop=292:94:90:432',
+    '-f', 'rawvideo', '-pix_fmt', 'gray', 'pipe:1',
+  ], { windowsHide: true })
+  assert.equal(gray.length, 2 * area)
+  const mean = (start: number) => gray.subarray(start, start + area).reduce((sum, x) => sum + x, 0) / area
+  const first = mean(0), second = mean(area)
+  console.log('First pose, mean façade luma', first.toFixed(2), second.toFixed(2), sequence)
+  assert.ok(first > 10 && first < 240, 'Blank or clipped first frame')
+  assert.ok(Math.abs(first - second) < 6, 'Check shadow coverage after the first pose update')
 }

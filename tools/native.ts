@@ -56,7 +56,10 @@ if (command === 'build') {
   if (walk && process.exitCode === 0) {
     pruneDesktopCopies(output)
     // Keep the walk guide, its comparisons and the credits usable offline.
-    for (const path of ['WALK.md', 'docs/clearcoat.webp', 'docs/paving.webp', 'notices', 'art', 'walk/scene/surroundings.json'])
+    for (const path of [
+      'WALK.md', 'docs/clearcoat.webp', 'docs/paving.webp', 'docs/first-pose.webp',
+      'notices', 'art', 'walk/scene/surroundings.json',
+    ])
       cpSync(join(root, path), join(output, path), { recursive: true, filter: (p) => !p.endsWith('__pycache__') })
     cpSync(join(sdk, 'THIRD_PARTY_NOTICES.md'), join(output, 'notices', 'ThreeRT-components.md'))
   }

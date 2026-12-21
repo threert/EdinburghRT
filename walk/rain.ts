@@ -66,6 +66,7 @@ export type RainField = Awaited<ReturnType<typeof rainField>>
 export function shower(field: RainField, camera: T.PerspectiveCamera, fixtures: T.PointLight[]) {
   const time = uniform(0)
   const strength = uniform(0)
+  const pixelWidth = uniform(0)
   const sky = uniform(new T.Color())
   const lamps = fixtures.map(() => uniform(new T.Vector4()))
   const clip = uniform(new T.Vector2())
@@ -93,7 +94,13 @@ export function shower(field: RainField, camera: T.PerspectiveCamera, fixtures: 
       return sum.add(smoothstep(8, 55, d2).oneMinus().mul(lamp.w).div(d2.add(0.48)))
     }, float(0)),
   )
-  const size = depth.mul(0.00135).max(0.002)
+  // Match the horizontal variance of the radial (1-r^2)^1.6 profile
+  // convolved with a pixel box. Its variance is radius^2 / 7.2, the
+  // box adds pixelWidth^2 / 12. Preserve integrated streak brightness.
+  const radius = depth.mul(0.00135).max(0.002)
+  const pixel = depth.mul(pixelWidth)
+  const size = radius.mul(radius).add(pixel.mul(pixel).mul(7.2 / 12)).sqrt()
+  const coverage = varying(radius.div(size))
   const streak = cameraViewMatrix.mul(vec4(-0.014, 0.08, -0.006, 0)).xyz
   const offset = vec3(positionLocal.x.mul(size), 0, 0).add(streak.mul(positionLocal.y).mul(seed.w.add(0.6)))
   material.vertexNode = hidden.select(vec4(2, 2, 2, 1), cameraProjectionMatrix.mul(centre.add(vec4(offset, 0))))
@@ -104,7 +111,7 @@ export function shower(field: RainField, camera: T.PerspectiveCamera, fixtures: 
       Discard()
     })
     const fade = smoothstep(0.7, 2.6, d).mul(smoothstep(9, 15, d).oneMinus())
-    return vec4(r2.oneMinus().pow(1.6).mul(fade).mul(intensity), d, pool, 1)
+    return vec4(r2.oneMinus().pow(1.6).mul(fade).mul(intensity).mul(coverage), d, pool, 1)
   })()
   const mesh = new T.Mesh(geometry, material)
   mesh.frustumCulled = false
@@ -114,6 +121,7 @@ export function shower(field: RainField, camera: T.PerspectiveCamera, fixtures: 
     magFilter: T.NearestFilter,
   })
   const image = texture(target.texture, uv())
+  const viewport = new T.Vector2()
   const pos = new T.Vector3()
   let ready = false
   function draw(renderer: T.WebGPURenderer, state: Moment, environment: T.Color) {
@@ -129,7 +137,9 @@ export function shower(field: RainField, camera: T.PerspectiveCamera, fixtures: 
       light.getWorldPosition(pos)
       lamps[i]!.value.set(pos.x, pos.y, pos.z, light.intensity / 39)
     })
-    target.setSize(innerWidth, innerHeight)
+    renderer.getDrawingBufferSize(viewport)
+    target.setSize(Math.max(1, viewport.x), Math.max(1, viewport.y))
+    pixelWidth.value = 2 / (target.width * Math.abs(camera.projectionMatrix.elements[0]))
     const before = renderer.getRenderTarget()
     renderer.setRenderTarget(target)
     try {

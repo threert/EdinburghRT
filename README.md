@@ -63,15 +63,13 @@ The first run restores the compressed geometry and checks 41 assets. Reserve at 
 
 ## Native hybrid ray tracing
 
-Use a GPU with hardware ray queries, Rust and the [desktop prerequisites](https://github.com/meshy-dev/ThreeRT/blob/8ef984a030f8fae5a97365fc13c35be606239cb6/webgpu/HYBRID.md). We tested the 2026 Model Y on Apple M5 with Metal and on an NVIDIA GeForce RTX 5070 Laptop GPU with Vulkan. The wet-paving comparison uses MetalFX on M5. From this checkout after `npm ci`, use a sibling SDK or set `THREERT_DIR`.
+Use a GPU with hardware ray queries, Rust and the [desktop prerequisites](https://github.com/meshy-dev/ThreeRT/blob/120a8d9a62cdf37006b0670bad74f54657791305/webgpu/HYBRID.md). We tested the 2026 Model Y on Apple M5 with Metal and on an NVIDIA GeForce RTX 5070 Laptop GPU with Vulkan. The wet-paving comparison uses MetalFX on M5. From this checkout after `npm ci`, use a sibling SDK or set `THREERT_DIR`.
 
-These commands combine the desktop asset and reconstruction changes in [ThreeRT #496](https://github.com/meshy-dev/ThreeRT/pull/496) with the clearcoat, motion, Metal shadow and temporal reconstruction fixes in [ThreeRT #497](https://github.com/meshy-dev/ThreeRT/pull/497) in a fresh SDK checkout.
+This SDK revision includes the desktop asset and reconstruction changes in [ThreeRT #496](https://github.com/meshy-dev/ThreeRT/pull/496) and the clearcoat, motion, Metal shadow and temporal reconstruction fixes in [ThreeRT #497](https://github.com/meshy-dev/ThreeRT/pull/497).
 
 ```sh
 git clone --no-checkout https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
-git -C ../ThreeRT fetch origin 2352dff6eab3c341d9513ea1b3509c0f10075fc3 8ef984a030f8fae5a97365fc13c35be606239cb6
-git -C ../ThreeRT checkout --detach 2352dff6eab3c341d9513ea1b3509c0f10075fc3
-git -C ../ThreeRT merge --no-edit 8ef984a030f8fae5a97365fc13c35be606239cb6
+git -C ../ThreeRT checkout --detach 120a8d9a62cdf37006b0670bad74f54657791305
 npm --prefix ../ThreeRT ci
 npm run build
 npm run test:native

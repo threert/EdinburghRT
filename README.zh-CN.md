@@ -65,15 +65,13 @@ npm run dev
 
 ## 原生混合光追
 
-需要支持硬件光线查询的 GPU、Rust 和 [ThreeRT 桌面编译环境](https://github.com/meshy-dev/ThreeRT/blob/8ef984a030f8fae5a97365fc13c35be606239cb6/webgpu/HYBRID.md)。2026 款 Model Y 已在 Apple M5（Metal）和 NVIDIA GeForce RTX 5070 Laptop GPU（Vulkan）上实测。湿路面闪烁对照使用 M5 和 MetalFX。执行 `npm ci` 后，在仓库旁放置以下 ThreeRT 版本，或通过 `THREERT_DIR` 指向已有的 SDK。
+需要支持硬件光线查询的 GPU、Rust 和 [ThreeRT 桌面编译环境](https://github.com/meshy-dev/ThreeRT/blob/120a8d9a62cdf37006b0670bad74f54657791305/webgpu/HYBRID.md)。2026 款 Model Y 已在 Apple M5（Metal）和 NVIDIA GeForce RTX 5070 Laptop GPU（Vulkan）上实测。湿路面闪烁对照使用 M5 和 MetalFX。执行 `npm ci` 后，在仓库旁放置以下 ThreeRT 版本，或通过 `THREERT_DIR` 指向已有的 SDK。
 
-下列命令在新克隆的 SDK 中组合 [ThreeRT #496](https://github.com/meshy-dev/ThreeRT/pull/496) 的场景路径与画面重建修正，以及 [ThreeRT #497](https://github.com/meshy-dev/ThreeRT/pull/497) 的清漆反射、运动、Metal 阴影和时域重建修正。
+这个 SDK 版本已包含 [ThreeRT #496](https://github.com/meshy-dev/ThreeRT/pull/496) 的场景路径与画面重建修正，以及 [ThreeRT #497](https://github.com/meshy-dev/ThreeRT/pull/497) 的清漆反射、运动、Metal 阴影和时域重建修正。
 
 ```sh
 git clone --no-checkout https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
-git -C ../ThreeRT fetch origin 2352dff6eab3c341d9513ea1b3509c0f10075fc3 8ef984a030f8fae5a97365fc13c35be606239cb6
-git -C ../ThreeRT checkout --detach 2352dff6eab3c341d9513ea1b3509c0f10075fc3
-git -C ../ThreeRT merge --no-edit 8ef984a030f8fae5a97365fc13c35be606239cb6
+git -C ../ThreeRT checkout --detach 120a8d9a62cdf37006b0670bad74f54657791305
 npm --prefix ../ThreeRT ci
 npm run build
 npm run test:native

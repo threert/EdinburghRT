@@ -16,9 +16,15 @@
 |:--|:--|
 | ![远处的钟楼和雨中的石板路](docs/high-street.webp) | ![街灯映在电话亭和湿石板上](docs/booth.webp) |
 
+橙色 Aventador LP 700-4 和蓝色 Centenario Roadster 沿高街相向行驶。按 **7 → 4 → H** 看 Aventador 在雨后驶近。按**空格**暂停，再按 **U** 对比车灯在湿石板上的反光。手机上可点 **? → Watch the Aventador** 直接看车。
+
+| [午后的 Aventador](docs/aventador.webp) | [暮色中的 Centenario](docs/centenario.webp) |
+|:--|:--|
+| ![橙色 Aventador 的车身映出教堂](docs/aventador.webp) | ![蓝色 Centenario Roadster 经过亮灯的拱廊](docs/centenario.webp) |
+
 ## 直接体验
 
-- **[网页版](https://edinburgh.threert.app/play/)** 使用 WebGPU 光栅渲染和太阳阴影贴图。首次下载约 200 MB，还需要等待本机编译着色器。手机和平板会先推荐 App，点 **Walk here in the browser** 后才开始下载。也可以进入[经典第一人称版](https://edinburgh.threert.app/classic/)。
+- **[网页版](https://edinburgh.threert.app/play/)** 使用 WebGPU 光栅渲染和太阳阴影贴图。首次下载约 211 MB，还需要等待本机编译着色器。手机和平板会先推荐 App，点 **Walk here in the browser** 后才开始下载。也可以进入[经典第一人称版](https://edinburgh.threert.app/classic/)。
 - **[ThreeRT](https://threert.dev/download/)** 在受支持的设备上使用硬件光追计算阴影、反射和间接光。Android 需要支持 Vulkan 光追的设备（已在 AYN Thor 上测试）。安装后在[首页](https://edinburgh.threert.app/)点「在 ThreeRT 中打开」，或访问 `threert://github.com/threert/EdinburghRT`。[启动清单](threert.json) 指向 v2 第三人称包。旧版客户端可能缺少新加入的运动重建和曝光功能。下方的桌面构建使用完整渲染功能。
 
 ## 操作
@@ -33,6 +39,7 @@
 | 自动漫游、仅播放天气和时间变化 | M、Enter |
 | 暂停时间和车流、连续调整时刻 | 空格、J / K |
 | 街灯、第一盏拱廊灯、全部灯光 | B、0、L |
+| 让 Aventador 驶过、切换车灯 | H、U |
 | 原生桌面程序的光追开关 | F6 |
 
 **手机触控**　拖动左侧 **Move** 摇杆行走，右侧 **Look** 摇杆环看。点 **Run** 切换奔跑，**View** 切换镜头距离。上方的 **Night**、**Weather** 和 **Lights** 分别控制昼夜、天气和灯光。**Tour** 启停自动漫游，**Next** 前往下一站。点 **?** 展开操作说明，左上角会显示光线追踪状态。
@@ -54,22 +61,26 @@ npm ci
 npm run dev
 ```
 
-首次启动会解压几何数据并校验 40 个文件。每份解压后的场景需预留约 615 MiB，原生构建还会复制一份。无需账号、Blender 或 Git LFS。
+首次启动会解压几何数据并校验 42 个文件。每份解压后的场景需预留约 621 MiB，原生构建还会复制一份。无需账号、Blender 或 Git LFS。
 
 ## 原生混合光追
 
-需要支持硬件光线查询的 GPU、Rust 和 [ThreeRT 桌面编译环境](https://github.com/meshy-dev/ThreeRT/blob/b4a25c3cbb7b4b6187e603b474ee161a5e06fee5/webgpu/HYBRID.md)。已在 Apple M5 的 Metal 和 NVIDIA GeForce RTX 5070 Laptop GPU 的 Vulkan 上运行过这个场景。执行 `npm ci` 后，在仓库旁放置以下 ThreeRT 版本，或通过 `THREERT_DIR` 指向已有的 SDK。
+需要支持硬件光线查询的 GPU、Rust 和 [ThreeRT 桌面编译环境](https://github.com/meshy-dev/ThreeRT/blob/4d72d61d5218a7b2b4c00b7fb6d8d46664de3745/webgpu/HYBRID.md)。已在 Apple M5 的 Metal 和 NVIDIA GeForce RTX 5070 Laptop GPU 的 Vulkan 上运行过这个场景。执行 `npm ci` 后，在仓库旁放置以下 ThreeRT 版本，或通过 `THREERT_DIR` 指向已有的 SDK。
+
+下列命令在新克隆的 SDK 中组合 [ThreeRT #496](https://github.com/meshy-dev/ThreeRT/pull/496) 的场景路径与画面重建修正，以及 [ThreeRT #497](https://github.com/meshy-dev/ThreeRT/pull/497) 的清漆反射与运动修正。
 
 ```sh
-git clone https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
-git -C ../ThreeRT checkout b4a25c3cbb7b4b6187e603b474ee161a5e06fee5
+git clone --no-checkout https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
+git -C ../ThreeRT fetch origin 51d467c7b6037a7284b3f24dd4cf6aae078c9503 4d72d61d5218a7b2b4c00b7fb6d8d46664de3745
+git -C ../ThreeRT checkout --detach 51d467c7b6037a7284b3f24dd4cf6aae078c9503
+git -C ../ThreeRT merge --no-edit 4d72d61d5218a7b2b4c00b7fb6d8d46664de3745
 npm --prefix ../ThreeRT ci
 npm run build
 npm run test:native
 npm start
 ```
 
-请保留 `dist-walk/` 下的运行时、场景和授权说明。启动日志应出现 `hardware ray queries: true`。原生配置使用 0.75 渲染比例、Sobol 采样、两次反射反弹、两次漫反射反弹、覆盖修复和时序重建。[漫游指南](WALK.md) 包含固定步长录制和九组全路径追踪对照的复现说明。
+请保留 `dist-walk/` 下的运行时、场景和授权说明。启动日志应出现 `hardware ray queries: true`。[原生配置](threert.json)以 `high` 为基础，反射采样 4 次、漫反射采样 6 次，各反弹一次。采用 Sobol 采样和覆盖修复，最多支持 11 盏带阴影的灯。自动上采样的初始渲染比例为 0.75。设备能提供 GPU 计时时，渲染器可以降低这一比例，以 60 FPS 为目标。[漫游指南](WALK.md) 包含固定步长录制和十一组路径追踪对照的复现说明。
 
 ## 项目结构
 
@@ -91,6 +102,8 @@ npm start
 [对比滑块](https://edinburgh.threert.app/#light)还提供两组原生 ThreeRT 对照。可以在拱廊中单独切换光追，也可以保持光追开启，只切换街灯。
 
 ## 署名
+
+两辆兰博基尼改编自 [Showroom 收录的 SDC Performance 模型](notices/README.md#vehicles)，采用 CC BY 4.0 授权。
 
 白甲、行人和角色动作改编自 [Grab3D 的 CC0 资产](notices/character/README.md)。
 

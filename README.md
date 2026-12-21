@@ -16,9 +16,15 @@ Walk from St Giles’ Cathedral to the arcade, get caught in a shower and follow
 |:--|:--|
 | ![A shower along High Street](docs/high-street.webp) | ![The red kiosk under a lamp](docs/booth.webp) |
 
+On High Street, the orange Aventador LP 700-4 and blue Centenario Roadster pass in opposite directions. Press **7 → 4 → H** to watch the Aventador approach after a shower. Pause with **Space** and toggle **U** to see its headlights on the wet stones. On a phone, tap **? → Watch the Aventador**.
+
+| [Aventador in the afternoon](docs/aventador.webp) | [Centenario at dusk](docs/centenario.webp) |
+|:--|:--|
+| ![Orange Aventador reflecting the cathedral](docs/aventador.webp) | ![Blue Centenario Roadster outside the lit arcade](docs/centenario.webp) |
+
 ## Play
 
-- **[Web](https://edinburgh.threert.app/play/)** uses WebGPU rasterization and a sun shadow map. Allow about 200 MB for the first download and extra time for the device to compile shaders. Phones and tablets first offer the app and download only after **Walk here in the browser**. The [original first-person viewer](https://edinburgh.threert.app/classic/) remains available.
+- **[Web](https://edinburgh.threert.app/play/)** uses WebGPU rasterization and a sun shadow map. Allow about 211 MB for the first download and extra time for the device to compile shaders. Phones and tablets first offer the app and download only after **Walk here in the browser**. The [original first-person viewer](https://edinburgh.threert.app/classic/) remains available.
 - **[ThreeRT](https://threert.dev/download/)** traces shadows, reflections and indirect light on supported hardware. On Android it needs Vulkan ray tracing (tested on the AYN Thor). Select **Open in ThreeRT** on the [landing page](https://edinburgh.threert.app/) or open `threert://github.com/threert/EdinburghRT`. The [manifest](threert.json) points to the third-person v2 package. Older clients may lack newer reconstruction and exposure features. Build the desktop sample below to reproduce the full renderer.
 
 ## Controls
@@ -33,6 +39,7 @@ Walk from St Giles’ Cathedral to the arcade, get caught in a shower and follow
 | Guided walk or weather cycle only | M or Enter |
 | Hold the clock and traffic, adjust the time | Space · J / K |
 | Street lights, arch lamp, all lights | B, 0, L |
+| Bring the Aventador past, toggle headlights | H, U |
 | Ray tracing in the native desktop sample | F6 |
 
 **Touch.** Drag **Move** to walk and **Look** to turn. Tap **Run** to toggle running and **View** to change camera distance. **Night**, **Weather** and **Lights** control the scene. **Tour** starts or stops the guided walk and **Next** jumps to the next stop. **?** opens the full controls. The upper-left chip reports ray tracing.
@@ -52,26 +59,30 @@ npm ci
 npm run dev
 ```
 
-The first run restores the compressed geometry and checks 40 assets. Reserve at least 615 MiB for each restored scene copy. The native build makes its own copy. No account, Blender or Git LFS is required.
+The first run restores the compressed geometry and checks 42 assets. Reserve at least 621 MiB for each restored scene copy. The native build makes its own copy. No account, Blender or Git LFS is required.
 
 ## Native hybrid ray tracing
 
-Use a GPU with hardware ray queries, Rust and the [desktop prerequisites](https://github.com/meshy-dev/ThreeRT/blob/b4a25c3cbb7b4b6187e603b474ee161a5e06fee5/webgpu/HYBRID.md). The walk has been exercised with Metal on Apple M5 and Vulkan on an NVIDIA GeForce RTX 5070 Laptop GPU. From this checkout after `npm ci`, use a sibling SDK or set `THREERT_DIR`.
+Use a GPU with hardware ray queries, Rust and the [desktop prerequisites](https://github.com/meshy-dev/ThreeRT/blob/4d72d61d5218a7b2b4c00b7fb6d8d46664de3745/webgpu/HYBRID.md). The walk has been exercised with Metal on Apple M5 and Vulkan on an NVIDIA GeForce RTX 5070 Laptop GPU. From this checkout after `npm ci`, use a sibling SDK or set `THREERT_DIR`.
+
+These commands combine the desktop asset and reconstruction changes in [ThreeRT #496](https://github.com/meshy-dev/ThreeRT/pull/496) with the clearcoat and motion fixes in [ThreeRT #497](https://github.com/meshy-dev/ThreeRT/pull/497) in a fresh SDK checkout.
 
 ```sh
-git clone https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
-git -C ../ThreeRT checkout b4a25c3cbb7b4b6187e603b474ee161a5e06fee5
+git clone --no-checkout https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
+git -C ../ThreeRT fetch origin 51d467c7b6037a7284b3f24dd4cf6aae078c9503 4d72d61d5218a7b2b4c00b7fb6d8d46664de3745
+git -C ../ThreeRT checkout --detach 51d467c7b6037a7284b3f24dd4cf6aae078c9503
+git -C ../ThreeRT merge --no-edit 4d72d61d5218a7b2b4c00b7fb6d8d46664de3745
 npm --prefix ../ThreeRT ci
 npm run build
 npm run test:native
 npm start
 ```
 
-Keep the executable with its runtime, notices and assets in `dist-walk/`. Look for `hardware ray queries: true`. The native preset uses the performance quality profile with four reflection samples, one reflection and one diffuse bounce, Sobol sampling, coverage repair, up to 11 shadowed lights and temporal reconstruction. The walk renders its view at 0.75 scale. Fewer than four reflection samples break the lamp reflections on the wet paving into blotches. The [walk guide](WALK.md) covers fixed-step recording and the nine paired path-tracing reference views.
+Keep the executable with its runtime, notices and assets in `dist-walk/`. Look for `hardware ray queries: true`. The [native preset](threert.json) uses `high` with four reflection samples, six diffuse samples and one bounce each. It uses Sobol sampling, coverage repair and up to 11 shadowed lights. Automatic upscaling starts at 0.75 scale. With GPU timing available the renderer can lower that scale to target 60 FPS. The [walk guide](WALK.md) covers fixed-step recording and the eleven paired path-tracing reference views.
 
 ## Development
 
-[Shared renderer](walk/start.ts) · [Street](walk/world.ts) · [Weather](walk/forecast.ts) · [Movement](walk/play.ts) · [Characters](notices/character/README.md)
+[Shared renderer](walk/start.ts) · [Street](walk/world.ts) · [Weather](walk/forecast.ts) · [Movement](walk/play.ts) · [Characters](notices/character/README.md) · [Traffic](walk/vehicle.ts)
 
 | Command | Purpose |
 |---|---|
@@ -89,6 +100,8 @@ The [30-second demo](https://edinburgh.threert.app/hybrid/) shows WebView on the
 The [slider](https://edinburgh.threert.app/#light) also lets you isolate two changes within ThreeRT. Switch ray tracing off and on in the passage, or switch the street lamps while ray tracing stays on.
 
 ## Credits
+
+The two Lamborghinis are adapted from [SDC Performance models via Showroom](notices/README.md#vehicles) under CC BY 4.0.
 
 White armour, pedestrians and animations adapted from [Grab3D under CC0](notices/character/README.md).
 

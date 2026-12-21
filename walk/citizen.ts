@@ -61,28 +61,29 @@ export async function pedestrian(role: Citizen, floor: (x: number, y: number) =>
   return rig
 }
 
-export function seat(scene: T.Group) {
+export function seat(scene: T.Group, drop: number) {
   const root = new T.Group()
   scene.quaternion.set(0.5, 0.5, 0.5, 0.5)
   root.add(scene)
   const hips = joint(root, 'Hips')
-  // Anchor the pelvis in the seat, then put feet at the pedals and hands
-  // near the steering wheel. Driver and steering column share cab space.
-  const origin = root.worldToLocal(hips.getWorldPosition(new T.Vector3()))
-  scene.position.set(0.014, 0, 0.916).sub(origin)
+  // Bend the knees over the cushion, drop the heels into the footwell
+  // and reach forward to the rim. Targets are relative to the pelvis.
+  scene.position.copy(root.worldToLocal(hips.getWorldPosition(new T.Vector3()))).negate()
+  reach(root, joint(root, 'Spine02'), joint(root, 'Spine01'), -0.065, 0, 0.46)
   for (const side of ['Left', 'Right']) {
     const sign = side === 'Left' ? 1 : -1
     const bone = (name: string) => joint(root, side + name)
-    reach(root, bone('UpLeg'), bone('Leg'), 0.48, 0.155 * sign, 0.846)
-    reach(root, bone('Leg'), bone('Foot'), 0.58, 0.15 * sign, 0.442)
-    reach(root, bone('Foot'), bone('ToeBase'), 0.72, 0.15 * sign, 0.425)
-    reach(root, bone('Arm'), bone('ForeArm'), 0.111, 0.259 * sign, 1.175)
-    reach(root, bone('ForeArm'), bone('Hand'), 0.358, 0.167 * sign, 1.346)
+    reach(root, bone('UpLeg'), bone('Leg'), 0.401, 0.14 * sign, 0.076)
+    reach(root, bone('Leg'), bone('Foot'), 0.73, 0.145 * sign, -drop)
+    reach(root, bone('Foot'), bone('ToeBase'), 0.82, 0.145 * sign, 0.052 - drop)
+    reach(root, bone('Arm'), bone('ForeArm'), 0.222, 0.243 * sign, 0.266)
+    reach(root, bone('ForeArm'), bone('Hand'), 0.44, 0.172 * sign, 0.339)
   }
+  root.scale.setScalar(0.883)
   return root
 }
 
-export async function seatedDriver(role: Citizen) {
+export async function seatedDriver(role: Citizen, drop: number) {
   const { scene } = await instance(role)
-  return seat(scene)
+  return seat(scene, drop)
 }

@@ -35,12 +35,13 @@ export async function neighbourhood(scene: T.Scene) {
   const lantern = lanterns(lighting.city)
   const crowd = await movingWalkers(lighting.city, street)
   refitPlate(lighting.city)
-  const cars = await traffic(street, lighting.city, lighting.cab.body)
+  const cars = await traffic(street, lighting.city)
   const road = await weatherSurfaces(scene, field)
   const visitor = await playable(street.elevation)
   lighting.city.add(visitor.root)
   function advance(moment: Moment, body: Movement, seconds = moment.seconds) {
-    lighting.update(moment, cars.update(moment, body))
+    cars.update(moment, body)
+    lighting.update(moment)
     dial(moment.hour)
     lantern(moment.street)
     road(moment)
@@ -51,5 +52,5 @@ export async function neighbourhood(scene: T.Scene) {
   function blocked(x: number, y: number, r: number) {
     return cars.obstructed(x, y, r) || (r > 0.2 && crowd.obstructed(x, y, r))
   }
-  return { street, field, lighting, advance, blocked, approach: cars.approach }
+  return { street, field, lighting, advance, blocked, approach: cars.approach, vehicles: cars.vehicles }
 }

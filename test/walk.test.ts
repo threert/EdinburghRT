@@ -17,19 +17,21 @@ const street = survey(
 )
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { PerspectiveCamera } from 'three/webgpu'
+import { Euler, PerspectiveCamera, Vector3 } from 'three/webgpu'
 import { duration, forecast, passage } from '../walk/forecast.ts'
 import { altitude, site, solarVector, streetPower } from '../walk/daylight.ts'
 import { retention } from '../walk/pavement.ts'
 import { rainfall } from '../walk/rainfall.ts'
 import { DataUtils } from 'three/webgpu'
 import { play, locationCount } from '../walk/play.ts'
-import { courier, motor, roadCentre, taxi } from '../walk/traffic.ts'
+import { motor, roadCentre } from '../walk/traffic.ts'
+import { ultraRed, pearlWhite } from '../walk/vehicle.ts'
+import { origin } from '../walk/scene.ts'
 import { court, level, runs } from '../walk/close-grade.ts'
 
 test('the camera anticipates a passing vehicle without stepping into it or popping back out', () => {
   for (const hz of [12, 30, 60]) {
-    const car = motor(street, taxi, -22.12)
+    const car = motor(street, ultraRed, -22.12)
     const game = play(street, new PerspectiveCamera(), car.obstructed, car.approach)
     game.key('Digit7')
     const start = game.lens.distance
@@ -47,8 +49,58 @@ test('the camera anticipates a passing vehicle without stepping into it or poppi
   }
 })
 
+test('calling a car keeps it in the cathedral shot on phones and respects a manual orbit', () => {
+  for (const aspect of [390 / 844, 3 / 4, 1, 4 / 3, 16 / 9]) {
+    const camera = new PerspectiveCamera(49, aspect, 0.085, 790)
+    const drive = motor(street, ultraRed, 0)
+    const game = play(street, camera, drive.obstructed, drive.approach)
+    game.tap('Digit7')
+    game.tap('KeyH')
+    drive.reset(80 - game.sky.state.traffic * ultraRed.cruise)
+    for (let i = 1; i <= 180; i++) {
+      const { body } = game.advance(1 / 30)
+      const p = drive.advance(1 / 30, body)
+      if (i < 120) continue
+      camera.updateMatrixWorld(true)
+      for (const side of [-1, 1]) {
+        const lamp = new Vector3(ultraRed.lamp[0], side * ultraRed.lamp[1], ultraRed.lamp[2])
+          .applyEuler(new Euler(p.roll, p.pitch, p.yaw, 'ZYX'))
+        const point = new Vector3(p.x + lamp.x - origin[0], p.z + lamp.z - origin[2], origin[1] - p.y - lamp.y)
+          .project(camera)
+        assert.ok(Math.abs(point.x) < 1 && Math.abs(point.y) < 1 && point.z < 1)
+      }
+    }
+    game.look(50, 0)
+    const manual = game.lens.angle
+    game.tap('KeyH')
+    assert.equal(game.lens.angle, manual)
+  }
+})
+
+test('freezing an approaching car holds the exact camera until the player takes over', () => {
+  const car = motor(street, ultraRed, -28)
+  const game = play(street, new PerspectiveCamera(49, 16 / 9), car.obstructed, car.approach)
+  game.tap('Digit7')
+  for (let i = 0; i < 24; i++) car.advance(1 / 30, game.advance(1 / 30).body)
+  const before = game.advance(1 / 30)
+  assert.ok(before.view.range < game.lens.distance - 0.3)
+  game.tap('Space')
+  for (const code of ['KeyU', 'KeyI', 'KeyU', 'KeyI']) {
+    game.tap(code)
+    for (let i = 0; i < 30; i++) assert.deepEqual(game.advance(1 / 30).view, before.view)
+  }
+  game.look(90, 0)
+  const manual = game.advance(1 / 30)
+  assert.notEqual(manual.view.yaw, before.view.yaw)
+  assert.ok(game.sky.paused)
+  game.tap('Space')
+  game.key('ArrowLeft')
+  game.tap('Space')
+  assert.ok(game.advance(1 / 30).view.yaw > manual.view.yaw)
+})
+
 test('a stationary traffic clock does not push a distant camera forward', () => {
-  const car = motor(street, taxi, -38)
+  const car = motor(street, ultraRed, -38)
   const game = play(street, new PerspectiveCamera(), car.obstructed, car.approach)
   game.key('Digit7')
   game.key('Space')
@@ -106,7 +158,7 @@ test('the three landmark keys preserve weather and leave both lanes clear', () =
     assert.equal(state.hour, hour)
     assert.ok(state.rain > 0.8)
     assert.ok(view.pitch > 0 && street.clear(view.x, view.y))
-    for (const vehicle of [taxi, courier]) {
+    for (const vehicle of [ultraRed, pearlWhite]) {
       const car = motor(street, vehicle, body.x - vehicle.direction * 22)
       for (let j = 0; j < 180; j++) {
         const at = car.advance(1 / 30, body)
@@ -184,11 +236,37 @@ test('the orbit retracts over the helmet at a wall and recovers on the open side
   assert.ok(retracted > 0 && extended > 0)
 })
 
+test('both chassis follow the surveyed crossfall and pass the scan boundaries without jumping', () => {
+  const away = { x: 0, y: 0 }
+  for (const car of [ultraRed, pearlWhite]) {
+    const drive = motor(street, car, -138 * car.direction)
+    let last = drive.advance(0, away)
+    for (let frame = 0; frame < Math.ceil(276 * 30 / car.cruise); frame++) {
+      const p = drive.advance(1 / 30, away)
+      assert.ok(p.z > 80 && p.z < 91 && Math.abs(p.z - last.z) < 0.06)
+      assert.ok(Math.abs(p.roll) < 0.13 && Math.abs(p.pitch) < 0.1)
+      assert.ok(p.distance > last.distance && p.distance - last.distance < 0.32)
+      last = p
+      // The central stretch has uninterrupted measured setts in both lanes.
+      if (p.x < -116 || p.x > 69) continue
+      for (const axle of [car.front, car.rear]) {
+        for (const side of [-1, 1]) {
+          const spot = new Vector3(axle.x, side * axle.track / 2, 0)
+            .applyEuler(new Euler(p.roll, p.pitch, p.yaw, 'ZYX'))
+          const road = street.elevation(p.x + spot.x, p.y + spot.y)
+          assert.ok(Math.abs(p.z + spot.z - road) < 0.005, car.model + ' at ' + p.x)
+        }
+      }
+    }
+    assert.ok(last.x * car.direction >= 138 - 1e-6)
+  }
+})
+
 test('vehicle clearance during the walk and on the next circuit', () => {
   for (const hz of [10, 30, 60]) {
     const weather = forecast()
     weather.start()
-    const cars = [motor(street, taxi, 80 - weather.state.traffic * taxi.cruise), motor(street, courier, -124)]
+    const cars = [motor(street, ultraRed, 80 - weather.state.traffic * ultraRed.cruise), motor(street, pearlWhite, -124)]
     for (let i = 0; i < 65 * hz; i++) {
       const p = promenade((i + 1) / hz)
       for (const car of cars) {
@@ -201,9 +279,9 @@ test('vehicle clearance during the walk and on the next circuit', () => {
 })
 
 test('a stopped player gets the right of way, a driver moves again once clear', () => {
-  for (const truck of [taxi, courier]) {
-    const sign = truck.direction
-    const car = motor(street, truck, -sign * 25)
+  for (const vehicle of [ultraRed, pearlWhite]) {
+    const sign = vehicle.direction
+    const car = motor(street, vehicle, -sign * 25)
     const player = { x: 0, y: roadCentre(0) + sign * 1.94 }
     for (let i = 0; i < 192; i++) {
       car.advance(1 / 30, player)
@@ -211,7 +289,7 @@ test('a stopped player gets the right of way, a driver moves again once clear', 
     }
     const stopped = car.advance(0.03, player)
     assert.ok(stopped.braking && Math.abs(stopped.x) < 3.6)
-    assert.equal(car.advance(0.2, player).x, stopped.x)
+    assert.deepEqual(car.advance(0.2, player), stopped)
     player.y += sign * 4
     for (let i = 0; i < 120; i++) car.advance(1 / 30, player)
     assert.ok(car.advance(0.01, player).x * sign > 5)

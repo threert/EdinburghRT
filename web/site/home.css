@@ -54,7 +54,7 @@ h2 { font-size: clamp(42px, 5vw, 82px); line-height: 1.07; margin-top: 18px }
 .note a, .warn a, .text-link, .credits a { text-decoration: underline; text-underline-offset: .22em; text-decoration-color: #aaa7 }
 .warn { display: none; color: #ffcf94; margin-top: 7px }
 .missed .miss, .unsupported .no-gpu { display: block }
-.watch { position: absolute; bottom: max(88px, 14vh); right: 0; gap: 15px; font-size: 15px; font-weight: 570; text-shadow: 0 2px 15px #07101b }
+.watch { position: absolute; bottom: 10%; right: 0; gap: 15px; font-size: 15px; font-weight: 570; text-shadow: 0 2px 15px #07101b }
 .play { width: 58px; height: 58px; background: #0a121e59; border: 1px solid #ffffffe0; border-radius: 50%; backdrop-filter: blur(12px); display: grid; place-items: center; transition: transform .2s }
 .play::before { content: ""; margin-left: 4px; width: 0; height: 0; border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-left: 11px solid currentColor }
 .watch:hover .play { transform: scale(1.08) }
@@ -65,7 +65,7 @@ h2 { font-size: clamp(42px, 5vw, 82px); line-height: 1.07; margin-top: 18px }
 #modes button { padding-block: 12px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px }
 #modes button:hover { color: white }
 #modes button[aria-pressed=true] { color: var(--accent); border-color: var(--accent) }
-.compare { --split: 48%; position: relative; overflow: hidden; background: #23282b; aspect-ratio: 16/9; color: white }
+.compare { --split: 52%; position: relative; overflow: hidden; background: #23282b; aspect-ratio: 16/9; color: white }
 .compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain }
 #left { clip-path: inset(0 calc(100% - var(--split)) 0 0) }
 .compare span { position: absolute; top: 4.5%; font: 600 12px/1.3 -apple-system, BlinkMacSystemFont, sans-serif; border-radius: 3px; letter-spacing: .01em; background: #101416c9; padding: 8px 13px; pointer-events: none }
@@ -105,8 +105,9 @@ html:has(dialog[open]) { overflow: hidden }
 }
 @media (max-width: 1160px) {
   .opening { width: 360px; max-width: 47% }
-  .hero .wrap { padding-bottom: 70px }
-  .skyline { object-position: 35% center }
+  .hero { min-height: 0 }
+  .hero .wrap { min-height: clamp(600px, 62vw, 720px); padding-bottom: 70px }
+  .skyline { object-position: 45% center }
   .intro > p { max-width: 40% }
   .launch a { padding-inline: 16px; min-height: 44px; font-size: 13px }
 }
@@ -115,30 +116,37 @@ html:has(dialog[open]) { overflow: hidden }
   .intro { display: block; margin-bottom: 20px }
   .intro > p, .guide p:not(.overline) { max-width: 100%; margin-top: 18px }
   .guide { grid-template-columns: 1fr; gap: 30px }
-  .watch { bottom: 76px }
   .lead { font-size: 15px }
-  .hero .wrap { min-height: 690px }
-  .opening { max-width: 55% }
-  .skyline { object-position: 31% center }
   .launch { gap: 8px }
   footer { flex-wrap: wrap }
   footer span { flex-basis: 100%; order: 3 }
+}
+@media (min-width: 791px) and (max-width: 960px) and (orientation: landscape) {
+  .hero .wrap { min-height: 62vw; padding: 85px 0 42px }
+  .opening { width: 35vw }
+  h1, :lang(zh-Hans) h1 { font-size: 7vw; margin: 12px 0 18px }
+  .launch { margin: 18px 0 10px }
+}
+@media (max-width: 790px), (max-width: 960px) and (orientation: portrait) {
+  /* Keep the visitor and the approaching car in the same crop. */
+  .hero { --photo: min(94vw, 550px) }
+  .hero .wrap { min-height: 0; padding: calc(var(--photo) + 12px) 0 25px; align-items: start; flex-direction: column; gap: 22px }
+  .skyline { object-position: 86% top; height: var(--photo) }
+  .hero::before { background: linear-gradient(#080f16c4,transparent calc(var(--photo) * .31),transparent calc(var(--photo) * .72),var(--ground) var(--photo)) }
+  .opening { width: 100%; max-width: 100% }
+  h1 em { display: inline }
+  .lead { max-width: 34em }
+  .watch { position: static }
 }
 @media (max-width: 670px) {
   .mast { height: 67px }
   nav a:nth-child(n+2) { display: none }
   .brand { font-size: 17px; gap: 7px }
   .brand img { width: 23px }
-  .hero .wrap { min-height: max(91svh,720px); padding: 350px 0 25px; align-items: start; flex-direction: column; justify-content: flex-end; gap: 22px }
-  .hero { min-height: 0 }
-  .skyline { object-position: 44% 0%; height: 69% }
-  .hero::before { background: linear-gradient(#080f16c4,transparent 18%,transparent 41%,#101416c0 59%,var(--ground) 69%) }
-  .opening { width: 100%; max-width: 100% }
   h1, :lang(zh-Hans) h1 { margin: 12px 0 18px; font-size: clamp(42px, 12vw, 71px) }
-  h1 em { display: inline }
   .lead { text-wrap: pretty; max-width: 32em }
   .launch { margin: 18px 0 10px }
-  .watch { position: static; font-size: 14px; gap: 12px }
+  .watch { font-size: 14px; gap: 12px }
   .play { width: 39px; height: 39px }
   .play::before { border-width: 5px 0 5px 9px }
   h2 { font-size: clamp(34px,9vw,54px) }

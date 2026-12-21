@@ -10,16 +10,18 @@ import { deltaAngle, promenade } from './promenade.ts'
 
 const { sin, cos, atan2, min, max, hypot, abs, exp } = Math
 const { smoothstep, clamp, lerp } = MathUtils
+const movementKey = /^(Key[WASDQE]|Arrow)/
 const initial = promenade(0)
 const level = { pitch: -0.099, distance: 3.278, side: 0.413 }
 type Stop = { x: number; y: number; yaw: number; angle: number; pitch?: number; distance?: number; side?: number }
+const cathedral = { x: -42.4, y: 315.97, yaw: 3.427, angle: 0.431, pitch: 0.218, distance: 4.51 }
 const stops: Stop[] = [
   initial,
   { x: -32.64, y: 302.67, yaw: 1.41, angle: 1.383 },
   { x: -21.17, y: 308.19, yaw: 0.057, angle: 0.063 },
   { x: -30.52, y: 323.37, yaw: 0.23, angle: 0.325 },
   { x: 51.88, y: 333.01, yaw: 3.09, angle: 3.13 },
-  { x: -42.4, y: 315.97, yaw: 3.427, angle: 0.431, pitch: 0.218, distance: 4.51 },
+  cathedral,
   { x: -39.82, y: 315.92, yaw: 0.036, angle: 2.816, pitch: 0.083, distance: 4.21 },
   { x: 44.91, y: 311.2, yaw: -0.213, angle: 2.77, pitch: 0.108, distance: 4.268 },
   { x: -45.26, y: 326.58, yaw: Math.PI / 2, angle: Math.PI / 2, pitch: -0.124, distance: 3.54, side: 0.297 },
@@ -58,6 +60,7 @@ export function play(
   let lastSpeed = 0
   let recentre = 0
   let cut = true
+  let holdView = false
   let atLandmark = true
   let cursor: [number, number] | undefined
 
@@ -91,6 +94,7 @@ export function play(
     cut = true
   }
   function takeControl() {
+    holdView = false
     if (tour < 0) return
     atLandmark = false
     tour = -1
@@ -141,15 +145,27 @@ export function play(
       return
     }
     if (code === 'Enter') takeControl()
+    // The westbound lane falls outside the cathedral shot in portrait.
+    // Reframe only when calling a car from the untouched landmark view.
+    if (code === 'KeyH' && atLandmark && stops[stage] === cathedral && camera.aspect < 16 / 9) {
+      lens.angle = lerp(-0.09, cathedral.angle, smoothstep(camera.aspect, 0.4, 16 / 9))
+      cut = true
+    }
     // HUD and companion buttons also work during the guided walk. Picking
     // a camera, a film preset or precise clock controls still exits it.
     if (code === 'KeyX' || code === 'KeyN' || code === 'KeyL') keepConditions = true
     if (code === 'Enter' || /^Digit[1-6]$/.test(code)) keepConditions = false
     if (sky.key(code)) {
+      // Freeze the camera with a stationary player. Otherwise the camera
+      // arm springs back as soon as a passing car stops approaching.
+      if (code === 'Space' || code === 'KeyP') {
+        holdView = sky.paused && !cut && speed === 0 && recentre <= 0 &&
+          abs(lens.distance - targetRange) < 0.001 && ![...keys].some((key) => movementKey.test(key))
+      }
       if (/^(Digit[1-6]|Key[JKT]|BracketLeft|BracketRight)$/.test(code)) takeControl()
       return
     }
-    if (/^(Key[WASDQE]|Arrow)/.test(code)) takeControl()
+    if (movementKey.test(code)) takeControl()
     if (/^(Key[QE]|Arrow)/.test(code)) atLandmark = false
   }
   function look(dx: number, dy: number) {
@@ -284,6 +300,8 @@ export function play(
     // pushes the eye behind the wall when the player turns in a corner.
     const steps = Math.ceil(distance / 0.047)
     let available = distance
+    // Start retracting before a wide car reaches the shoulder camera.
+    const lookAhead = 1.18
     let predicted = distance
     for (let i = 1; i <= steps; i++) {
       const d = (distance * i) / steps
@@ -295,9 +313,9 @@ export function play(
       }
       if (approach && !sky.paused) {
         const time = approach(cx, cy, 0.167)
-        if (time < 1.06) {
+        if (time < lookAhead) {
           const clear = (distance * (i - 1)) / steps
-          predicted = min(predicted, lerp(clear, distance, smoothstep(time, 0.13, 1.06)))
+          predicted = min(predicted, lerp(clear, distance, smoothstep(time, 0.13, lookAhead)))
         }
       }
     }
@@ -348,7 +366,7 @@ export function play(
       }
     }
     const s = sky.advance(dt)
-    if (tour >= 0 && sky.paused && !cut) {
+    if ((tour >= 0 || holdView) && sky.paused && !cut) {
       body.continuous = true
       return { s, body, view: place(0), tour, restart: false }
     }

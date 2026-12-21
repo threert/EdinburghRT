@@ -12,19 +12,19 @@
   <meta property="og:title" content="EdinburghRT · After the Rain">
   <meta property="og:description" content="A visitor in white armour. Edinburgh’s Old Town from afternoon to nightfall. Play the walk in your browser or with native ray tracing in ThreeRT.">
   <meta property="og:url" content="https://edinburgh.threert.app/">
-  <meta property="og:image" content="https://edinburgh.threert.app/card.jpg">
+  <meta property="og:image" content="https://edinburgh.threert.app/card.jpg?v=2d62ffbd2a7a">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="A visitor in white armour in front of St Giles’ Cathedral on the wet Royal Mile">
-  <meta property="og:video" content="https://edinburgh.threert.app/media/threert-hybridrenderer.mp4">
+  <meta property="og:image:alt" content="A red Tesla Model Y approaches a visitor in white armour outside St Giles’ Cathedral">
+  <meta property="og:video" content="https://edinburgh.threert.app/media/threert-hybridrenderer.mp4?v=e9c775a0c59d">
   <meta property="og:video:type" content="video/mp4">
   <meta property="og:video:width" content="1280">
   <meta property="og:video:height" content="720">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@ThreeRT3D">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/home.css">
-  <script src="/home.js" defer></script>
+  <link rel="stylesheet" href="/home.css?v=performance">
+  <script src="/home.js?v=performance" defer></script>
 </head>
 <body>
   <header class="mast wrap">
@@ -38,7 +38,7 @@
   </header>
   <main>
     <section class="hero" aria-labelledby="title">
-      <img class="skyline" src="/media/after-rain.webp" srcset="/media/after-rain-1280.webp 1280w, /media/after-rain.webp 2560w" sizes="(max-aspect-ratio:1/1) 140vh,100vw" width="2560" height="1440" fetchpriority="high" alt="A white-armoured visitor on the cobbles as the sun drops behind St Giles’ Cathedral">
+      <img class="skyline" src="/media/after-rain.webp?v=performance" srcset="/media/after-rain-1280.webp?v=performance 1280w, /media/after-rain.webp?v=performance 2560w" sizes="(max-aspect-ratio:1/1) 140vh,100vw" width="2560" height="1440" fetchpriority="high" alt="A white-armoured visitor and a red Tesla Model Y on wet cobbles outside St Giles’ Cathedral">
       <div class="wrap">
         <div class="opening">
           <p class="overline" data-zh="爱丁堡 · 皇家一英里">Edinburgh &nbsp; / &nbsp; Royal Mile</p>
@@ -48,7 +48,7 @@
             <a href="/play/" class="solid" data-zh="网页漫游">Play in browser</a>
             <a href="threert://github.com/threert/EdinburghRT" data-zh="在 ThreeRT 中打开 ↗">Open in ThreeRT ↗</a>
           </div>
-          <p class="note"><span data-zh="网页需 WebGPU，首次约 200 MB。">WebGPU · about 200 MB on first play.</span> <a href="https://threert.dev/download/" data-zh="下载 ThreeRT">Get ThreeRT</a></p>
+          <p class="note"><span data-zh="网页需 WebGPU，首次约 220 MB。">WebGPU · about 220 MB on first play.</span> <a href="https://threert.dev/download/" data-zh="下载 ThreeRT">Get ThreeRT</a></p>
           <p class="warn no-gpu" data-zh="此浏览器没有启用 WebGPU。请换用支持 WebGPU 的浏览器，或在 ThreeRT 中打开。">WebGPU is unavailable here. Use a supported browser or open in ThreeRT.</p>
           <p class="warn miss"><span data-zh="没有打开？">Didn’t open?</span> <a href="https://threert.dev/download/" data-zh="安装 ThreeRT 后重试">Install ThreeRT and try again.</a></p>
         </div>
@@ -63,23 +63,23 @@
           <p class="overline" data-zh="实机画面 · 同一机位">Captured in the same scene</p>
           <h2 data-zh="光落在何处">Where the light falls</h2>
         </div>
-        <p data-zh="拖动分界线，观察白甲的暗部、出租车尾灯在路面的倒影和店铺洒在石板上的暖光。">Drag the divider. Watch the shadows on the white armour, the taxi’s red reflections and the warm shop light on the wet stones.</p>
+        <p data-zh="拖动分界线，看看白甲上的阴影、红色 Model Y 的尾灯倒影和白色 Model Y 照亮的湿石板。">Drag the divider to see the shadows on the armour, the red car’s tail lights and the white car’s beams on the wet stones.</p>
       </div>
       <div id="modes" role="group" aria-label="Comparison">
-        <button type="button" aria-pressed="true" data-zh="网页与原生">WebView &amp; native</button>
+        <button type="button" aria-pressed="true" data-zh="网页与原生">WebGPU &amp; native</button>
         <button type="button" aria-pressed="false" data-zh="原生光追开关">Native ray tracing</button>
         <button type="button" aria-pressed="false" data-zh="夜间点灯">Street lamps</button>
       </div>
       <figure>
         <div class="compare">
-          <img id="right" src="/media/native.webp?v=night" width="1600" height="900" alt="ThreeRT HybridRenderer">
-          <img id="left" src="/media/webview.webp?v=night" width="1600" height="900" alt="WebView">
-          <span id="before">WebView</span>
+          <img id="right" src="/media/native.webp?v=performance" width="1600" height="900" alt="ThreeRT HybridRenderer">
+          <img id="left" src="/media/webview.webp?v=performance" width="1600" height="900" alt="WebGPU">
+          <span id="before">WebGPU</span>
           <span id="after">ThreeRT HybridRenderer</span>
           <div class="rail"><b aria-hidden="true">‹ &nbsp; ›</b></div>
-          <input type="range" min="0" max="100" value="48" aria-label="Image comparison divider" aria-describedby="caption">
+          <input type="range" min="0" max="100" value="52" aria-label="Image comparison divider" aria-describedby="caption">
         </div>
-        <figcaption id="caption" aria-live="polite">WebView and native ThreeRT HybridRenderer use the same camera, pose and lights. Exposure and temporal reconstruction also differ.</figcaption>
+        <figcaption id="caption" aria-live="polite">The browser and ThreeRT HybridRenderer use the same camera, pose and lights. Exposure and temporal reconstruction also differ.</figcaption>
       </figure>
     </section>
     <section class="wrap route" id="walk">
@@ -112,11 +112,12 @@
           <dt>7 · 8 · 9</dt><dd data-zh="教堂 · 高街 · 小巷入口附近">Cathedral · High Street · beside the close</dd>
           <dt>Tab / R</dt><dd data-zh="下一地点 / 回到起点">Next stop / return to the start</dd>
           <dt>Space / L</dt><dd data-zh="暂停时间 / 开关灯">Pause time / switch the lights</dd>
+          <dt>H / U</dt><dd data-zh="让红色 Model Y 驶过 / 切换车灯">Bring the red Model Y past / toggle headlights</dd>
           <dt>J / K</dt><dd data-zh="向前或向后调整时刻">Move time back / forward</dd>
         </dl>
         <details>
           <summary data-zh="手机触控">Touch controls</summary>
-          <p data-zh="拖动 Move 摇杆行走，Look 摇杆环看。点 Run 切换奔跑，View 切换镜头距离。Night、Weather、Lights 控制昼夜、天气和灯光。Tour 启停导览，Next 前往下一站。点 ? 查看全部操作。">Drag Move to walk and Look to turn. Tap Run to toggle running or View to change camera distance. Use Night, Weather and Lights to change the scene. Tour starts or stops the guided walk. Next visits the next stop. Tap ? for all controls.</p>
+          <p data-zh="拖动 Move 摇杆行走，Look 摇杆环看。点 Run 切换奔跑，View 切换镜头距离。Night、Weather、Lights 控制昼夜、天气和灯光。Tour 启停导览，Next 前往下一站。在 ? 菜单点 Watch the red Model Y 可直接看车。">Drag Move to walk and Look to turn. Tap Run to toggle running or View to change camera distance. Use Night, Weather and Lights to change the scene. Tour starts or stops the guided walk. Next visits the next stop. Choose Watch the red Model Y from the ? menu to see the car approach.</p>
         </details>
         <details>
           <summary data-zh="掌机和手柄">Handhelds and controllers</summary>
@@ -134,6 +135,7 @@
         <p><a href="https://polyhaven.com/license">Poly Haven</a> provides the original texture scans and skies under CC0 (<a href="https://github.com/threert/EdinburghRT/blob/main/notices/materials.json">material manifest</a>). The upstream lettering uses fonts under the SIL Open Font License (<a href="https://github.com/threert/EdinburghRT/tree/main/notices/fonts">notices</a>).</p>
         <p>Rendered with <a href="https://github.com/meshy-dev/ThreeRT">ThreeRT</a> by Meshy LLC and <a href="https://github.com/mrdoob/three.js">Three.js</a> by the three.js authors, both MIT.</p>
         <p>These credits identify the sources and do not imply endorsement. <a href="https://github.com/threert/EdinburghRT/blob/main/notices/README.md">Full credits and notices</a>.</p>
+        <p><a href="https://sketchfab.com/3d-models/2026-tesla-model-y-performance-8a0bc252f9da4015a02a7bd99efd4847">2026 Tesla Model Y Performance</a> by <b>BloxBloger</b>, via jamesalmeida and <a href="https://github.com/jeantimex/showroom/blob/01f8102d1adf60e7a439faffd8c977b3a3d07807/ASSETS.md">jeantimex/showroom</a>. Public licence <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>. We adapted the finishes and lighting, fitted plates and drivers, and animated the wheels. See the <a href="https://github.com/threert/EdinburghRT/blob/main/notices/README.md#vehicles">vehicle credits</a>.</p>
         <p>Armour, pedestrians and movement adapted from <a href="https://grab3d.com/license/">Grab3D</a> under CC0. See the <a href="https://github.com/threert/EdinburghRT/blob/main/notices/character/README.md">character inventory</a>.</p>
       </div>
     </details>
@@ -145,11 +147,11 @@
   </footer>
   <dialog id="film" lang="en" aria-label="ThreeRT HybridRenderer">
     <button type="button" id="close" aria-label="Close film">×</button>
-    <video lang="en" controls playsinline preload="none" poster="/media/film-poster.webp?v=30s" src="/media/threert-hybridrenderer.mp4" aria-label="WebView and ThreeRT HybridRenderer">
-      <track kind="captions" label="English" srclang="en" src="/media/threert-hybridrenderer.vtt">
-      <a href="/media/threert-hybridrenderer.mp4">Watch ThreeRT HybridRenderer</a>
+    <video lang="en" controls playsinline preload="none" poster="/media/film-poster.webp?v=performance" src="/media/threert-hybridrenderer.mp4?v=e9c775a0c59d" aria-label="WebView and ThreeRT HybridRenderer">
+      <track kind="captions" label="English" srclang="en" src="/media/threert-hybridrenderer.vtt?v=3853f32a7071">
+      <a href="/media/threert-hybridrenderer.mp4?v=e9c775a0c59d">Watch ThreeRT HybridRenderer</a>
     </video>
-    <a id="download" lang="en" href="/media/threert-hybridrenderer.mp4" download="ThreeRT-HybridRenderer.mp4">Download MP4 ↓</a>
+    <a id="download" lang="en" href="/media/threert-hybridrenderer.mp4?v=e9c775a0c59d" download="ThreeRT-HybridRenderer.mp4">Download MP4 ↓</a>
   </dialog>
 </body>
 </html>

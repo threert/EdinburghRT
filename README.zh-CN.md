@@ -16,9 +16,15 @@
 |:--|:--|
 | ![远处的钟楼和雨中的石板路](docs/high-street.webp) | ![街灯映在电话亭和湿石板上](docs/booth.webp) |
 
+两辆 2026 款特斯拉 Model Y Performance 沿高街相向行驶。红车向西，白车向东。按 **7 → 4 → H** 看红车在雨后驶近。按 **空格** 暂停，再按 **U** 对比车灯在湿石板上的反光。手机上可点 **? → Watch the red Model Y** 直接看车。
+
+| [午后的红色 Model Y](docs/ultra-red.webp) | [暮色中的珍珠白](docs/pearl-white.webp) |
+|:--|:--|
+| ![红色 Model Y 的车身映出教堂](docs/ultra-red.webp) | ![白色 Model Y 经过亮灯的拱廊](docs/pearl-white.webp) |
+
 ## 直接体验
 
-- **[网页版](https://edinburgh.threert.app/play/)** 使用 WebGPU 光栅渲染和太阳阴影贴图。首次下载约 200 MB，还需要等待本机编译着色器。手机和平板会先推荐 App，点 **Walk here in the browser** 后才开始下载。也可以进入[经典第一人称版](https://edinburgh.threert.app/classic/)。
+- **[网页版](https://edinburgh.threert.app/play/)** 使用 WebGPU 光栅渲染和太阳阴影贴图。首次下载约 220 MB，还需要等待本机编译着色器。手机和平板会先推荐 App，点 **Walk here in the browser** 后才开始下载。也可以进入[经典第一人称版](https://edinburgh.threert.app/classic/)。
 - **[ThreeRT](https://threert.dev/download/)** 在受支持的设备上使用硬件光追计算阴影、反射和间接光。Android 需要支持 Vulkan 光追的设备（已在 AYN Thor 上测试）。安装后在[首页](https://edinburgh.threert.app/)点「在 ThreeRT 中打开」，或访问 `threert://github.com/threert/EdinburghRT`。[启动清单](threert.json) 指向 v2 第三人称包。旧版客户端可能缺少新加入的运动重建和曝光功能。下方的桌面构建使用完整渲染功能。
 
 ## 操作
@@ -33,6 +39,7 @@
 | 自动漫游、仅播放天气和时间变化 | M、Enter |
 | 暂停时间和车流、连续调整时刻 | 空格、J / K |
 | 街灯、第一盏拱廊灯、全部灯光 | B、0、L |
+| 让红色 Model Y 驶过、切换车灯 | H、U |
 | 原生桌面程序的光追开关 | F6 |
 
 **手机触控**　拖动左侧 **Move** 摇杆行走，右侧 **Look** 摇杆环看。点 **Run** 切换奔跑，**View** 切换镜头距离。上方的 **Night**、**Weather** 和 **Lights** 分别控制昼夜、天气和灯光。**Tour** 启停自动漫游，**Next** 前往下一站。点 **?** 展开操作说明，左上角会显示光线追踪状态。
@@ -54,22 +61,24 @@ npm ci
 npm run dev
 ```
 
-首次启动会解压几何数据并校验 40 个文件。每份解压后的场景需预留约 615 MiB，原生构建还会复制一份。无需账号、Blender 或 Git LFS。
+首次启动会解压几何数据并校验 41 个文件。每份解压后的场景需预留约 633 MiB，原生构建还会复制一份。无需账号、Blender 或 Git LFS。
 
 ## 原生混合光追
 
-需要支持硬件光线查询的 GPU、Rust 和 [ThreeRT 桌面编译环境](https://github.com/meshy-dev/ThreeRT/blob/b4a25c3cbb7b4b6187e603b474ee161a5e06fee5/webgpu/HYBRID.md)。已在 Apple M5 的 Metal 和 NVIDIA GeForce RTX 5070 Laptop GPU 的 Vulkan 上运行过这个场景。执行 `npm ci` 后，在仓库旁放置以下 ThreeRT 版本，或通过 `THREERT_DIR` 指向已有的 SDK。
+需要支持硬件光线查询的 GPU、Rust 和 [ThreeRT 桌面编译环境](https://github.com/meshy-dev/ThreeRT/blob/120a8d9a62cdf37006b0670bad74f54657791305/webgpu/HYBRID.md)。2026 款 Model Y 已在 Apple M5（Metal）和 NVIDIA GeForce RTX 5070 Laptop GPU（Vulkan）上实测。湿路面闪烁对照使用 M5 和 MetalFX。执行 `npm ci` 后，在仓库旁放置以下 ThreeRT 版本，或通过 `THREERT_DIR` 指向已有的 SDK。
+
+这个 SDK 版本已包含 [ThreeRT #496](https://github.com/meshy-dev/ThreeRT/pull/496) 的场景路径与画面重建修正，以及 [ThreeRT #497](https://github.com/meshy-dev/ThreeRT/pull/497) 的清漆反射、运动、Metal 阴影和时域重建修正。
 
 ```sh
-git clone https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
-git -C ../ThreeRT checkout b4a25c3cbb7b4b6187e603b474ee161a5e06fee5
+git clone --no-checkout https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
+git -C ../ThreeRT checkout --detach 120a8d9a62cdf37006b0670bad74f54657791305
 npm --prefix ../ThreeRT ci
 npm run build
 npm run test:native
 npm start
 ```
 
-请保留 `dist-walk/` 下的运行时、场景和授权说明。启动日志应出现 `hardware ray queries: true`。原生配置使用 0.75 渲染比例、Sobol 采样、两次反射反弹、两次漫反射反弹、覆盖修复和时序重建。[漫游指南](WALK.md) 包含固定步长录制和九组全路径追踪对照的复现说明。
+请保留 `dist-walk/` 下的运行时、场景和授权说明。启动日志应出现 `hardware ray queries: true`。[原生配置](threert.json)以 `high` 为基础，反射采样 4 次、漫反射采样 6 次，各反弹一次。采用 Sobol 采样和覆盖修复，最多支持 11 盏带阴影的灯。自动上采样的初始渲染比例为 0.75。设备能提供 GPU 计时时，渲染器可以降低这一比例，以 60 FPS 为目标。[漫游指南](WALK.md) 包含固定步长录制和十一组路径追踪对照的复现说明。
 
 ## 项目结构
 
@@ -79,6 +88,7 @@ npm start
 |---|---|
 | `npm test` | 类型检查、恢复资源和运行 CPU 测试 |
 | `npm run test:native` | 在硬件光追下验证行走、阵雨、入夜和点灯 |
+| `npm run walk:paving` | [测量固定机位和慢转镜头时的路面闪烁](WALK.md#check-the-wet-paving)，需先构建原生版并安装 FFmpeg |
 | `npm run web` | 构建首页、第三人称和经典版到 `web/dist/` |
 | `npm run web:package` | 同时使用 SDK 构建原生包并校验 |
 | `npm run deploy` | 有 Cloudflare 权限的维护者可以核对已有资源，上传新增文件，发布 [Worker](web/worker.ts) 和静态站点 |
@@ -86,14 +96,16 @@ npm start
 | `npm run classic:build` · `npm run classic:start` | 构建并运行 `dist/` 下的经典桌面版 |
 | `npm run classic:test` · `npm run gallery` | 经典版的原生测试和五个机位的截图 |
 
-[30 秒画质演示](https://edinburgh.threert.app/hybrid/)的分屏左侧为 WebView，右侧为原生 ThreeRT HybridRenderer。全屏镜头均来自原生 ThreeRT。两端使用相同的机位、人物动作和光照输入，曝光与时序重建也有差异。录制按每帧 1/30 秒推进模拟，交互性能需要另行测量。
+[30 秒画质演示](https://edinburgh.threert.app/hybrid/)从红色 Model Y 行驶的近景开始。全屏镜头均来自原生 ThreeRT。分屏左侧为 WebView，右侧为 ThreeRT HybridRenderer。两端使用相同的机位、人物动作和光照输入，每帧推进 1/30 秒。曝光与时序重建方式有所不同。交互帧率需在试玩时另行测量。
 
 [对比滑块](https://edinburgh.threert.app/#light)还提供两组原生 ThreeRT 对照。可以在拱廊中单独切换光追，也可以保持光追开启，只切换街灯。
 
 ## 署名
 
+两辆车均采用 [Showroom 的 2026 款 Model Y Performance](https://github.com/jeantimex/showroom/blob/01f8102d1adf60e7a439faffd8c977b3a3d07807/ASSETS.md)，原作者为 BloxBloger。该模型公开许可为 CC BY-NC 4.0，项目另获授权。详见[车型来源与授权](notices/README.md#vehicles)。
+
 白甲、行人和角色动作改编自 [Grab3D 的 CC0 资产](notices/character/README.md)。
 
 [ThreeRT 原仓库](https://github.com/meshy-dev/ThreeRT) · [Three.js](https://github.com/mrdoob/three.js) · [w1379 的场景原作](https://github.com/w1379/Edinburgh-Through-the-Lens)
 
-原作的场景与模型采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。本项目调整了场景范围、材质、灯光、行走方式和相机位置。地图数据 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)。Contains Scottish Government data © Crown copyright. Contains OS data © Crown copyright and database right. [完整来源和授权说明](notices/README.md)。
+原版爱丁堡街景采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。本项目调整了场景范围、材质、灯光、行走方式和相机位置。地图数据 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)。Contains Scottish Government data © Crown copyright. Contains OS data © Crown copyright and database right. [完整来源和授权说明](notices/README.md)。

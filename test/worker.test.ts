@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import worker, { objectKey, type Bucket, type Env } from '../web/worker.ts'
 import manifest from '../geometry/manifest.json' with { type: 'json' }
+import walk from '../walk/geometry/manifest.json' with { type: 'json' }
 import film from '../web/film.json' with { type: 'json' }
 
 const root = join(import.meta.dirname, '..')
@@ -198,6 +199,20 @@ test('existing and new clients load the same release atomically, classic stays p
   assert.match(r.headers.get('etag')!, /^"[0-9a-f]{64}"$/)
 })
 
+test('the browser and native walk share one compressed Model Y and its decoded checksum', async () => {
+  const name = 'model-y-performance.bin'
+  assert.equal('model-3.bin' in walk || 'model-y.bin' in walk, false)
+  const data = new Uint8Array(readFileSync(join(root, 'walk', 'geometry', name + '.br')))
+  const { env: e } = env({ ['scene/' + name]: { data, type: 'application/octet-stream', encoding: 'br' } })
+  for (const base of ['/scene/', '/threert/v2/scene/']) {
+    const response = await worker.fetch(new Request('https://x' + base + name), e)
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('content-encoding'), 'br')
+    assert.equal(response.headers.get('etag'), `"${walk[name].sha256}"`)
+    assert.deepEqual(new Uint8Array(await response.arrayBuffer()), data)
+  }
+})
+
 test('the English film, captions and deployed range metadata agree', () => {
   const dir = join(root, 'web', 'site')
   const video = readFileSync(join(dir, film.path))
@@ -205,7 +220,8 @@ test('the English film, captions and deployed range metadata agree', () => {
   assert.equal(createHash('sha256').update(video).digest('hex'), film.sha256)
   assert.ok(video.length < 25_000_000)
   assert.ok(video.indexOf('moov') > 0 && video.indexOf('moov') < video.indexOf('mdat'))
-  const captions = readFileSync(join(dir, film.path.replace(/\.mp4$/, '.vtt')), 'utf8')
+  const captionPath = film.path.replace(/\.mp4$/, '.vtt')
+  const captions = readFileSync(join(dir, captionPath), 'utf8')
   assert.match(captions, /^WEBVTT/)
   assert.doesNotMatch(captions, /\p{Script=Han}/u)
   assert.match(captions, /WebView/)
@@ -220,15 +236,18 @@ test('the English film, captions and deployed range metadata agree', () => {
   assert.equal(end, '00:00:30.000')
   const home = readFileSync(join(dir, 'index.html'), 'utf8')
   const reel = readFileSync(join(dir, 'hybrid', 'index.html'), 'utf8')
+  const clip = film.path + '?v=' + film.sha256.slice(0, 12)
+  const track = captionPath + '?v=' + createHash('sha256').update(captions).digest('hex').slice(0, 12)
   for (const html of [home, reel]) {
-    assert.ok(html.includes('src="' + film.path + '"'))
-    assert.ok(html.includes('src="' + film.path.replace(/\.mp4$/, '.vtt') + '"'))
+    assert.ok(html.includes('src="' + clip + '"'))
+    assert.ok(html.includes('src="' + track + '"'))
+    assert.ok(html.includes('<a href="' + clip + '"'))
+    assert.ok(html.includes('property="og:video" content="https://edinburgh.threert.app' + clip + '"'))
     assert.match(html, /<track kind="captions"[^>]*srclang="en"/)
   }
-  assert.ok(home.includes('download="ThreeRT-HybridRenderer.mp4"'))
+  assert.ok(home.includes('href="' + clip + '" download="ThreeRT-HybridRenderer.mp4"'))
   assert.ok(reel.includes('<title>ThreeRT HybridRenderer</title>'))
   assert.ok(reel.includes('property="og:title" content="ThreeRT HybridRenderer"'))
-  assert.ok(reel.includes('property="og:video" content="https://edinburgh.threert.app' + film.path + '"'))
 })
 
 test('previous film links retain range requests and resolve the current captions', async () => {
@@ -251,7 +270,7 @@ test('previous film links retain range requests and resolve the current captions
 test('a static host that ignores Range still supports video scrubbing across chunks', async () => {
   const e = env({}).env
   const input = '0123456789'
-  const url = 'https://x' + film.path
+  const url = 'https://x' + film.path + '?v=' + film.sha256.slice(0, 12)
   e.ASSETS.fetch = async (req) => new Response(req.method === 'HEAD' ? null : new ReadableStream({
     start(controller) {
       for (const part of ['012', '3456', '789']) controller.enqueue(new TextEncoder().encode(part))

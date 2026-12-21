@@ -1,11 +1,12 @@
 import { cpSync, existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { spawnSync, type SpawnSyncOptions } from 'node:child_process'
+import { pruneDesktopCopies } from './walk-cache.ts'
 
 const root = join(import.meta.dirname, '..')
 const [action = '', ...args] = process.argv.slice(2)
 const walk = action.startsWith('walk-')
-const project = join(root, walk ? 'walk' : 'viewer')
+const project = walk ? root : join(root, 'viewer')
 const command = walk ? action.slice(5) : action
 const output = join(root, walk ? 'dist-walk' : 'dist')
 function run(program: string, argv: string[], options: SpawnSyncOptions) {
@@ -34,32 +35,31 @@ if (command === 'build') {
       'hybrid',
       '--project',
       project,
-      '--entry',
-      walk ? 'walk.ts' : 'main.ts',
-      '--assets',
-      'scene',
       '--out',
       output,
-      '--effects',
-      'world',
-      '--quality',
-      walk ? 'performance' : 'balanced',
-      '--render-scale',
-      '0.75',
-      '--ray-sampling',
-      'sobol',
-      '--denoiser',
-      'temporal',
+      // The walk and its packaged version share one rendering profile.
       ...(walk
-        ? ['--coverage-repair', '--shadow-lights', '11', '--reflection-samples', '4', '--bounces', '1', '--diffuse-bounces', '1']
-        : []),
-      ...(args.includes('--js-only') ? ['--js-only'] : []),
+        ? []
+        : [
+            '--entry', 'main.ts',
+            '--assets', 'scene',
+            '--effects', 'world',
+            '--quality', 'medium',
+            '--render-scale', '0.75',
+            '--ray-sampling', 'sobol',
+            '--denoiser', 'temporal',
+          ]),
+      ...args.filter((flag) => ['--js-only', '--with-dlss', '--with-fsr'].includes(flag)),
     ],
     { cwd: sdk },
   )
   if (walk && process.exitCode === 0) {
-    // Preserve the credits and their relative source links beside a portable desktop build.
-    for (const path of ['WALK.md', 'notices', 'art', 'walk/scene/surroundings.json'])
+    pruneDesktopCopies(output)
+    // Keep the walk guide, its comparisons and the credits usable offline.
+    for (const path of [
+      'WALK.md', 'docs/clearcoat.webp', 'docs/paving.webp', 'docs/first-pose.webp',
+      'notices', 'art', 'walk/scene/surroundings.json',
+    ])
       cpSync(join(root, path), join(output, path), { recursive: true, filter: (p) => !p.endsWith('__pycache__') })
     cpSync(join(sdk, 'THIRD_PARTY_NOTICES.md'), join(output, 'notices', 'ThreeRT-components.md'))
   }

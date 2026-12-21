@@ -18,6 +18,14 @@ Edinburgh Walk adapts the surveyed street plate and window recesses, adds furnis
 
 The High Street extension uses the same sources for its road centreline, elevations and building outlines. The stonework, shop fronts, signs, street furniture and working clock are artistic reconstructions. The shop names are fictional. [The sign generator](../art/city/lettering.py) uses [Cinzel](fonts/Carved-OFL.txt) and EB Garamond in [roman](fonts/Roman-OFL.txt) and [italic](fonts/Italic-OFL.txt).
 
+## Vehicles
+
+The red and pearl white cars use the [2026 Tesla Model Y Performance](https://sketchfab.com/3d-models/2026-tesla-model-y-performance-8a0bc252f9da4015a02a7bd99efd4847) by [BloxBloger](https://sketchfab.com/BloxBloger), published under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) ([full terms](CC-BY-NC-4.0.txt)). The [intermediate rig](https://github.com/jamesalmeida/tesla-infotainment/tree/f090a05eec1aaaed684cc6c140c8e139f4fe0f48/public/car-models) separates the closures and axles.
+
+Yong Su’s [Showroom](https://github.com/jeantimex/showroom/blob/01f8102d1adf60e7a439faffd8c977b3a3d07807/ASSETS.md) provides the [model](https://github.com/jeantimex/showroom/blob/01f8102d1adf60e7a439faffd8c977b3a3d07807/public/models/model-y.glb), [baked visibility](https://github.com/jeantimex/showroom/blob/01f8102d1adf60e7a439faffd8c977b3a3d07807/public/models/model-y.ao), [panel refinement](https://github.com/jeantimex/showroom/blob/01f8102d1adf60e7a439faffd8c977b3a3d07807/vehicles/tesla/model-y/panel-normals.js) and [finishes](https://github.com/jeantimex/showroom/blob/01f8102d1adf60e7a439faffd8c977b3a3d07807/vehicles/tesla/model-y/index.js). The [MIT notice](Showroom-MIT.txt) covers the software. The public vehicle licence is noncommercial. EdinburghRT uses the vehicle with separate project permission. No additional permission is granted to downstream users.
+
+EdinburghRT [repackages the refined mesh](../art/cars/import.mjs) for two independent cars in motion. Changes include vertex shading, street lighting, clearcoat, glazing, projector and tail lamp profiles, the Performance badge, fictional registrations, steering, wheel motion and seated drivers. The gallery and videos show these adaptations. Names and marks belong to their respective owners. No endorsement is implied.
+
 ## People and movement
 
 [Character credits and source inventory](character/README.md) covers the Grab3D characters, materials and motion clips used for the walking experience.

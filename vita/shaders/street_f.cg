@@ -1,0 +1,5 @@
+uniform sampler2D uMap;
+float4 main(float2 uv : TEXCOORD0, float4 color : TEXCOORD1, float4 haze : TEXCOORD2) : COLOR {
+    half3 diffuse = tex2D(uMap,uv).rgb*half3(color.rgb);
+    return float4(lerp(diffuse,half3(haze.rgb),half(color.a)),1.);
+}

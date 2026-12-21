@@ -1,0 +1,39 @@
+// Body-space +X is the nose, +Y to port. Each wheel carries its own
+// displacement from the hub. The same field stores the open-canopy delta.
+void main(float3 aPos, float3 aNormal, float3 aDelta, float2 aSurface, float4 aColor,
+          uniform float4x4 uMvp, uniform float4x4 uFrame,
+          uniform float4 uEye, uniform float4 uLight, uniform float4 uAmbient,
+          uniform float4 uKey, uniform float4 uHaze,
+          out float4 clip : POSITION, out float4 lit : COLOR0) {
+    float4 motion=uFrame[3];
+    float3 delta=aDelta*(1./8192.);
+    float3 local=aPos*(1./8192.)+delta*motion.z;
+    local.xz+=delta.xz*motion.x+delta.zx*motion.y*float2(1.,-1.);
+    float3 p=mul(uFrame,float4(local,0.)).xyz;
+    clip=mul(uMvp,float4(p,1.));
+    float3 n=normalize(mul(uFrame,float4(aNormal,0.)).xyz);
+    float3 V=normalize(uEye.xyz-p);
+    float3 L=normalize(uLight.xyz-uLight.w*p);
+    float nv=abs(dot(n,V));
+    float angle=saturate(dot(n,L)*.84+.16);
+    float spec=saturate(dot(n,normalize(L+V)));
+    spec*=spec; spec*=spec; spec*=spec; spec*=spec;
+    float edge=(1.-nv)*(1.-nv);
+    float3 base=aColor.rgb;
+    float kind=aSurface.y;
+    float3 cloth=float3(uFrame[0].w,uFrame[1].w,uFrame[2].w);
+    base=lerp(base,cloth*base,saturate(kind*8.-7.));
+    float head=saturate(1.-abs(.72-kind)*7.);
+    float brake=saturate(1.-abs(.48-kind)*7.);
+    float amber=saturate(1.-abs(.25-kind)*7.);
+    float3 glow=float3(1.4,1.14,.83)*head*uAmbient.w+
+                float3(.92,.055,.034)*brake*uKey.w+
+                float3(.47,.238,.08)*amber;
+    float3 indirect=uAmbient.rgb*(.88+.16*n.z);
+    float3 paint=(indirect+uKey.rgb*angle)*base;
+    float3 reflection=(edge*.37+.17*saturate(n.z+.15))*uHaze.rgb;
+    paint+=aSurface.x*(spec*spec*uKey.rgb+reflection);
+    paint*=.71+.29*saturate(p.z*2.+motion.w);
+    float fog=1.-exp2(-1.53*max(clip.w-7.,0.)*uHaze.w);
+    lit=float4(lerp(paint+glow,uHaze.rgb,fog),aColor.a);
+}

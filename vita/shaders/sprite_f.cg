@@ -1,0 +1,4 @@
+float4 main(float2 p : TEXCOORD0, float4 tint : COLOR0) : COLOR {
+    half edge=saturate(1.-dot(p,p));
+    return float4(tint.rgb,tint.a*edge*edge);
+}

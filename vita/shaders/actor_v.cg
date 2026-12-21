@@ -1,0 +1,40 @@
+// Two cyclic phases with a crossfade between idle / walk / run.
+// Each phase was sampled on the source skeleton before vertex compression.
+void main(float3 aPos, float3 aNormal, float3 bPos, float3 bNormal,
+          float3 cPos, float3 cNormal, float3 dPos, float3 dNormal,
+          float2 aUv, float4 aPaint, uniform float4x4 uMvp, uniform float4 uWeights,
+          uniform float4 uRoot, uniform float4 uEye, uniform float4 uLight,
+          uniform float4 uAmbient, uniform float4 uKey,
+          out float4 clip : POSITION, out float2 uv : TEXCOORD0,
+          out float4 lit : TEXCOORD1, out float4 gloss : TEXCOORD2) {
+    float3 p=(aPos*uWeights.x+bPos*uWeights.y+cPos*uWeights.z+dPos*uWeights.w)/8192.0;
+    float3 n=normalize(aNormal*uWeights.x+bNormal*uWeights.y+cNormal*uWeights.z+dNormal*uWeights.w);
+    float2 head=aPaint.a*uEye.w*float2(1.0,-1.0);
+    p.xy+=(p.yx-float2(0.0,0.055))*head;
+    n.xy+=n.yx*head;
+    float2 cs=uRoot.xy;
+    p.xy=float2(dot(p.xy,cs*float2(1,-1)),dot(p.yx,cs));
+    n.xy=float2(dot(n.xy,cs*float2(1,-1)),dot(n.yx,cs));
+    p*=uRoot.z;
+    clip=mul(uMvp,float4(p,1.0));
+    uv=aUv.xy*(1.0/8192.0);
+    float3 V=normalize(uEye.xyz-p);
+    float3 L=normalize(uLight.xyz-p*uLight.w);
+    float nv=saturate(dot(n,V));
+    float edge=(1.0-nv)*(1.0-nv);
+    float angle=saturate(dot(n,L)*.88+.12);
+    float3 h=normalize(V+L);
+    float spec=saturate(dot(n,h));
+    spec*=spec; spec*=spec; spec*=spec; spec*=spec;
+    float ground=.76+.24*saturate(p.z*1.74);
+    float3 indirect=uAmbient.rgb*(.91+.16*n.z);
+    float3 direct=uKey.rgb*angle;
+    float3 pigment=lerp(float3(1.,1.,1.),aPaint.rgb,saturate(-uAmbient.w));
+    lit=float4((indirect+direct)*ground*pigment,edge);
+    // Reflect the sky above the helmet horizon. Scene illumination and
+    // the original material mask control the response under the arcade.
+    float height=saturate((2.0*n.z*nv-V.z)*2.7+0.38);
+    float sky=height*height*(3.0-2.0*height)*saturate(uAmbient.w);
+    float3 environment=uAmbient.rgb*(float3(.14,.24,.34)*sky+edge*.64);
+    gloss=float4(spec*spec*uKey.rgb+environment,uAmbient.w);
+}

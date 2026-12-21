@@ -1,0 +1,12 @@
+uniform sampler2D uMap;
+float4 main(float2 uv : TEXCOORD0, float3 dir : TEXCOORD1, float4 sky : TEXCOORD2,
+            float4 light : TEXCOORD3, float4 glow : TEXCOORD4) : COLOR {
+    half3 cloud = tex2D(uMap,uv).rgb;
+    half3 rgb = lerp(cloud*1.23+.019,half3(.93,.93,.93),half(sky.a))*sky.rgb;
+    float3 delta = normalize(dir)-light.xyz;
+    float d = dot(delta,delta);
+    half halo = 1./(1.+d*48.);
+    rgb += half3(glow.rgb)*halo*(.36+.68*halo);
+    rgb += half3(1.,.96,.83)*saturate((.000042-d)*33000.)*glow.a;
+    return float4(rgb,0.);
+}

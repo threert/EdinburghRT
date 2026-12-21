@@ -1,0 +1,10 @@
+// Cast a decimated, animated silhouette in ground atlas coordinates.
+void main(float3 aPos,float3 bPos,float3 cPos,float3 dPos,
+          uniform float4 uWeights,uniform float4 uPlane,uniform float4 uWarp,
+          out float4 clip : POSITION,out float4 shade : COLOR0) {
+    float3 p=(aPos*uWeights.x+bPos*uWeights.y+cPos*uWeights.z+dPos*uWeights.w)*uPlane.w;
+    float2 v=float2(dot(p.xy,uWarp.xy*float2(1.,-1.)),dot(p.yx,uWarp.xy));
+    v+=p.z*uWarp.zw;
+    clip=float4(uPlane.xy+v*float2(1.,-1.),0.,1.);
+    shade=float4(uPlane.z,0.,0.,1.);
+}

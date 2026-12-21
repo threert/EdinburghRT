@@ -1,0 +1,15 @@
+void main(float3 aPos, float2 aUv, uniform float4x4 uMvp, uniform float4x4 uTone,
+          out float4 clip : POSITION, out float2 uv : TEXCOORD0, out float3 dir : TEXCOORD1,
+          out float4 sky : TEXCOORD2, out float4 light : TEXCOORD3, out float4 glow : TEXCOORD4) {
+    float4 p = mul(uMvp, float4(aPos, 1.));
+    clip = p.xyww;
+    uv = aUv;
+    dir = aPos;
+    float band = saturate(1.-abs(aPos.z)*1.87);
+    // Match the horizon to distant masonry as the cloud layer closes.
+    float mist = uTone[0].w*band;
+    float horizon = lerp(band*band*band,band,mist);
+    sky = float4(lerp(uTone[0].xyz,uTone[1].xyz,horizon),mist);
+    light = uTone[2];
+    glow = float4(uTone[3].rgb,uTone[1].w);
+}

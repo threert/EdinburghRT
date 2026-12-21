@@ -25,3 +25,6 @@ __pycache__/
 /.threert/
 /walk/.vite/
 /walk/node_modules/
+
+/.pocket-build/
+/.ruff_cache/

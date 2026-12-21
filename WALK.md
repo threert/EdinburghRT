@@ -83,6 +83,16 @@ npm run walk:record -- close 1280x720 24
 
 The 18-second `traffic` recording holds the Model Y while its headlights switch off and back on at seconds 1–3. At seconds 14–16, compare both cars with indirect reflections on, off and on again. The script checks that the camera, player pose, time, traffic and other light settings stay fixed during each comparison.
 
+## Check the wet paving
+
+Pause the approaching Model Y with **Space**. Watch the stone joints in front of its tyres, then pan slowly across the street. The `traffic` replay also holds the scene still around 1 s and 14 s. Use the PNG frames for comparisons so the video encoder cannot hide small changes.
+
+![The same Model Y and wet paving with the original and revised MetalFX inputs. The lower images show where the brightness changes between frames.](docs/paving.webp)
+
+Both columns use the same Tesla build and camera on Apple M5. Only the native reconstruction mask changes. At narrow edges, jitter can sample a different surface on each frame. Letting MetalFX use depth and motion there keeps the joints sharp. A sudden local light change still discards old lighting.
+
+The upper row shows frame 75 of a fixed view. Below it, brighter pixels mean more variation. Each pixel shows the mean absolute change in 8-bit luma across frames 40–79, multiplied by 12 for visibility. Across the foreground strip (x 32–1247, y 662–712 at 1280 × 720), the unscaled value fell from 3.23 to 0.52 by day and from 2.35 to 0.45 at dusk.
+
 ## Compare light transport
 
 Build the SDK's path sample in release mode. Set `THREERT_PATH_HOST` to its executable if using a custom build directory. The native Hybrid app must already be built.
@@ -119,4 +129,5 @@ The paired test uses the intersection of the two shading paths. A continuous wet
 - **7 → 4 → H** 让红色 Model Y 开灯驶来。靠近教堂时按空格暂停，转动视角观察车漆上的街景。按 **U** 切换车灯，在原生版用 **I** 单独切换间接反射。恢复时间后可看到反向行驶的白色 Model 3。手机上点 **? → Watch the Model Y** 进入看车视角，同一菜单可切换车灯和原生反射。[车型来源与授权](notices/README.md#vehicles)
 - 可玩版使用一套白甲角色和四套市民模型，街区有 16 名步行者和两名驾驶员。角色由成品 GLB 导入，授权和来源见[资产说明](notices/character/README.md)。
 - 用 `traffic` 录制 18 秒双车回放。在第 1、2、3 秒对比车灯开启、关闭和恢复的效果，在第 14、15、16 秒对比两车交会时的间接反射。
+- 按空格暂停后观察轮胎前的石缝，再缓慢转动镜头。[路面闪烁对照图](docs/paving.webp)使用同一辆 Model Y 和同一机位。下排标出相邻帧的亮度变化，越暗越稳定。
 - 上面的 `mile` 命令用按键回放录制 24 秒街景。第 17 秒和第 19 秒可对照关灯和开灯。视频按固定步长录制，交互帧率需在原生窗口内单独测量。

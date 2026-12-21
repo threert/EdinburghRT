@@ -200,7 +200,7 @@ test('existing and new clients load the same release atomically, classic stays p
 })
 
 test('the browser and native walk share the same compressed cars and decoded checksums', async () => {
-  for (const name of ['aventador.bin', 'centenario.bin'] as const) {
+  for (const name of ['model-y.bin', 'model-3.bin'] as const) {
     const data = new Uint8Array(readFileSync(join(root, 'walk', 'geometry', name + '.br')))
     const { env: e } = env({ ['scene/' + name]: { data, type: 'application/octet-stream', encoding: 'br' } })
     for (const base of ['/scene/', '/threert/v2/scene/']) {

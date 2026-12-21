@@ -5,17 +5,19 @@ import { seatedDriver } from './citizen.ts'
 
 // Local +X drives forward, +Y is left, +Z is up. Axle offsets are measured
 // from the centre of the body, not the midpoint between the two axles.
-export const aventador = {
-  model: 'aventador', direction: -1, cruise: 9.25, halfLength: 2.39, halfWidth: 1.15,
-  front: { x: 1.262, track: 1.713 }, rear: { x: -1.457, track: 1.749 },
-  lamp: [2.128, 0.719, 0.591], driver: 'man-in-t-shirt', seat: [0.147, 0.406, 0.397],
+export const modelY = {
+  model: 'model-y', direction: -1, cruise: 9.25, halfLength: 2.385, halfWidth: 1.063,
+  front: { x: 1.501, track: 1.636 }, rear: { x: -1.389, track: 1.636 },
+  lamp: [2.21, 0.671, 0.75], projectorIntensity: 10,
+  driver: 'man-in-t-shirt', seat: [0.01, 0.373, 0.697], footDrop: 0.205,
 } as const
-export const centenario = {
-  model: 'centenario', direction: 1, cruise: 7.12, halfLength: 2.5, halfWidth: 1.14,
-  front: { x: 1.23, track: 1.716 }, rear: { x: -1.462, track: 1.696 },
-  lamp: [2.195, 0.768, 0.508], driver: 'teacher', seat: [-0.199, 0.356, 0.416],
+export const model3 = {
+  model: 'model-3', direction: 1, cruise: 7.12, halfLength: 2.357, halfWidth: 1.094,
+  front: { x: 1.56, track: 1.663 }, rear: { x: -1.3, track: 1.663 },
+  lamp: [2.119, 0.63, 0.654], projectorIntensity: 18,
+  driver: 'teacher', seat: [0.17, 0.419, 0.54], footDrop: 0.029,
 } as const
-export type Vehicle = typeof aventador | typeof centenario
+export type Vehicle = typeof modelY | typeof model3
 export type VehiclePose = {
   x: number
   y: number
@@ -31,7 +33,7 @@ export type VehiclePose = {
 
 export async function loadCar(spec: Vehicle) {
   const { scene } = await new GLTFLoader().parseAsync(await read(`${spec.model}.bin`), '')
-  const driver = await seatedDriver(spec.driver)
+  const driver = await seatedDriver(spec.driver, spec.footDrop)
   driver.position.fromArray(spec.seat)
   const car = rigCar(spec, scene)
   car.root.add(driver)
@@ -70,8 +72,8 @@ export function rigCar(spec: Vehicle, scene: T.Group) {
   }
   const projector = emitter('projector', 0xe1efff)
   const tail = emitter('tail', 0xff1305)
-  const running = spec.model === 'aventador' && emitter('running', 0xe3f3ff)
-  const stop = spec.model === 'aventador' && emitter('stop', 0xff1305)
+  const running = emitter('running', 0xe3f3ff)
+  const stop = emitter('stop', 0xff1305)
 
   // Start the dipped beams just clear of the outer lens. The left beam
   // covers the kerb. Both targets and finite sources turn with the car.
@@ -96,10 +98,10 @@ export function rigCar(spec: Vehicle, scene: T.Group) {
       hub.rotation.set((pose.distance - side * pose.turn) / radius, steer, 0, 'YXZ')
     }
     for (const light of headlights) light.intensity = beams ? 278 : 0
-    projector.emissiveIntensity = beams ? (running ? 26 : 8) : 0
-    if (running) running.emissiveIntensity = beams ? 4.6 : 0
+    projector.emissiveIntensity = beams ? spec.projectorIntensity : 0
+    running.emissiveIntensity = beams ? 3.6 : 0
     tail.emissiveIntensity = pose.braking ? 9 : beams ? 3.5 : 0
-    if (stop) stop.emissiveIntensity = pose.braking ? 8 : 0
+    stop.emissiveIntensity = pose.braking ? 8 : 0
   }
   return { root, spec, headlights, update }
 }

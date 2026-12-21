@@ -61,29 +61,29 @@ export async function pedestrian(role: Citizen, floor: (x: number, y: number) =>
   return rig
 }
 
-export function seat(scene: T.Group) {
+export function seat(scene: T.Group, drop: number) {
   const root = new T.Group()
   scene.quaternion.set(0.5, 0.5, 0.5, 0.5)
   root.add(scene)
   const hips = joint(root, 'Hips')
-  // A low sports seat keeps the knees above the hips and the legs extended
-  // into the footwell. Coordinates here are relative to the pelvis.
+  // Bend the knees over the cushion, drop the heels into the footwell
+  // and reach forward to the rim. Targets are relative to the pelvis.
   scene.position.copy(root.worldToLocal(hips.getWorldPosition(new T.Vector3()))).negate()
   reach(root, joint(root, 'Spine02'), joint(root, 'Spine01'), -0.065, 0, 0.46)
   for (const side of ['Left', 'Right']) {
     const sign = side === 'Left' ? 1 : -1
     const bone = (name: string) => joint(root, side + name)
-    reach(root, bone('UpLeg'), bone('Leg'), 0.412, 0.14 * sign, 0.101)
-    reach(root, bone('Leg'), bone('Foot'), 0.739, 0.145 * sign, -0.092)
-    reach(root, bone('Foot'), bone('ToeBase'), 0.816, 0.145 * sign, -0.044)
+    reach(root, bone('UpLeg'), bone('Leg'), 0.401, 0.14 * sign, 0.076)
+    reach(root, bone('Leg'), bone('Foot'), 0.73, 0.145 * sign, -drop)
+    reach(root, bone('Foot'), bone('ToeBase'), 0.82, 0.145 * sign, 0.052 - drop)
     reach(root, bone('Arm'), bone('ForeArm'), 0.222, 0.243 * sign, 0.266)
-    reach(root, bone('ForeArm'), bone('Hand'), 0.442, 0.162 * sign, 0.408)
+    reach(root, bone('ForeArm'), bone('Hand'), 0.44, 0.172 * sign, 0.302)
   }
-  root.scale.setScalar(0.84)
+  root.scale.setScalar(0.94)
   return root
 }
 
-export async function seatedDriver(role: Citizen) {
+export async function seatedDriver(role: Citizen, drop: number) {
   const { scene } = await instance(role)
-  return seat(scene)
+  return seat(scene, drop)
 }

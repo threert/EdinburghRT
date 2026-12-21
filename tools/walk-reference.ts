@@ -21,18 +21,18 @@ export type Look = {
 }
 export const looks: Look[] = [
   {
-    name: 'aventador',
+    name: 'model-y',
     position: [-25.45, 312.896, 0],
-    orbit: [0.65, 4.45, 1.16, 0.61],
+    orbit: [0.65, 4.6, 1.34, 0.8],
     hour: 16.44,
     seconds: 12.14,
     wet: 0.89,
     traffic: 11.4,
   },
   {
-    name: 'centenario',
+    name: 'model-3',
     position: [-25.45, 316.776, 0],
-    orbit: [2.492, 4.49, 1.16, 0.61],
+    orbit: [2.492, 4.55, 1.29, 0.72],
     hour: 16.44,
     seconds: 14,
     wet: 0.89,

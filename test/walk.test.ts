@@ -25,13 +25,13 @@ import { rainfall } from '../walk/rainfall.ts'
 import { DataUtils } from 'three/webgpu'
 import { play, locationCount } from '../walk/play.ts'
 import { motor, roadCentre } from '../walk/traffic.ts'
-import { aventador, centenario } from '../walk/vehicle.ts'
+import { modelY, model3 } from '../walk/vehicle.ts'
 import { origin } from '../walk/scene.ts'
 import { court, level, runs } from '../walk/close-grade.ts'
 
 test('the camera anticipates a passing vehicle without stepping into it or popping back out', () => {
   for (const hz of [12, 30, 60]) {
-    const car = motor(street, aventador, -22.12)
+    const car = motor(street, modelY, -22.12)
     const game = play(street, new PerspectiveCamera(), car.obstructed, car.approach)
     game.key('Digit7')
     const start = game.lens.distance
@@ -52,18 +52,18 @@ test('the camera anticipates a passing vehicle without stepping into it or poppi
 test('calling a car keeps it in the cathedral shot on phones and respects a manual orbit', () => {
   for (const aspect of [390 / 844, 3 / 4, 1, 4 / 3, 16 / 9]) {
     const camera = new PerspectiveCamera(49, aspect, 0.085, 790)
-    const drive = motor(street, aventador, 0)
+    const drive = motor(street, modelY, 0)
     const game = play(street, camera, drive.obstructed, drive.approach)
     game.tap('Digit7')
     game.tap('KeyH')
-    drive.reset(80 - game.sky.state.traffic * aventador.cruise)
+    drive.reset(80 - game.sky.state.traffic * modelY.cruise)
     for (let i = 1; i <= 180; i++) {
       const { body } = game.advance(1 / 30)
       const p = drive.advance(1 / 30, body)
       if (i < 120) continue
       camera.updateMatrixWorld(true)
       for (const side of [-1, 1]) {
-        const lamp = new Vector3(aventador.lamp[0], side * aventador.lamp[1], aventador.lamp[2])
+        const lamp = new Vector3(modelY.lamp[0], side * modelY.lamp[1], modelY.lamp[2])
           .applyEuler(new Euler(p.roll, p.pitch, p.yaw, 'ZYX'))
         const point = new Vector3(p.x + lamp.x - origin[0], p.z + lamp.z - origin[2], origin[1] - p.y - lamp.y)
           .project(camera)
@@ -78,7 +78,7 @@ test('calling a car keeps it in the cathedral shot on phones and respects a manu
 })
 
 test('freezing an approaching car holds the exact camera until the player takes over', () => {
-  const car = motor(street, aventador, -28)
+  const car = motor(street, modelY, -28)
   const game = play(street, new PerspectiveCamera(49, 16 / 9), car.obstructed, car.approach)
   game.tap('Digit7')
   for (let i = 0; i < 24; i++) car.advance(1 / 30, game.advance(1 / 30).body)
@@ -100,7 +100,7 @@ test('freezing an approaching car holds the exact camera until the player takes 
 })
 
 test('a stationary traffic clock does not push a distant camera forward', () => {
-  const car = motor(street, aventador, -38)
+  const car = motor(street, modelY, -38)
   const game = play(street, new PerspectiveCamera(), car.obstructed, car.approach)
   game.key('Digit7')
   game.key('Space')
@@ -158,7 +158,7 @@ test('the three landmark keys preserve weather and leave both lanes clear', () =
     assert.equal(state.hour, hour)
     assert.ok(state.rain > 0.8)
     assert.ok(view.pitch > 0 && street.clear(view.x, view.y))
-    for (const vehicle of [aventador, centenario]) {
+    for (const vehicle of [modelY, model3]) {
       const car = motor(street, vehicle, body.x - vehicle.direction * 22)
       for (let j = 0; j < 180; j++) {
         const at = car.advance(1 / 30, body)
@@ -238,7 +238,7 @@ test('the orbit retracts over the helmet at a wall and recovers on the open side
 
 test('both chassis follow the surveyed crossfall and pass the scan boundaries without jumping', () => {
   const away = { x: 0, y: 0 }
-  for (const car of [aventador, centenario]) {
+  for (const car of [modelY, model3]) {
     const drive = motor(street, car, -138 * car.direction)
     let last = drive.advance(0, away)
     for (let frame = 0; frame < Math.ceil(276 * 30 / car.cruise); frame++) {
@@ -266,7 +266,7 @@ test('vehicle clearance during the walk and on the next circuit', () => {
   for (const hz of [10, 30, 60]) {
     const weather = forecast()
     weather.start()
-    const cars = [motor(street, aventador, 80 - weather.state.traffic * aventador.cruise), motor(street, centenario, -124)]
+    const cars = [motor(street, modelY, 80 - weather.state.traffic * modelY.cruise), motor(street, model3, -124)]
     for (let i = 0; i < 65 * hz; i++) {
       const p = promenade((i + 1) / hz)
       for (const car of cars) {
@@ -279,7 +279,7 @@ test('vehicle clearance during the walk and on the next circuit', () => {
 })
 
 test('a stopped player gets the right of way, a driver moves again once clear', () => {
-  for (const vehicle of [aventador, centenario]) {
+  for (const vehicle of [modelY, model3]) {
     const sign = vehicle.direction
     const car = motor(street, vehicle, -sign * 25)
     const player = { x: 0, y: roadCentre(0) + sign * 1.94 }

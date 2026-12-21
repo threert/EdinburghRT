@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import * as T from 'three/webgpu'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { aventador, centenario, rigCar, type Vehicle } from '../walk/vehicle.ts'
+import { modelY, model3, rigCar, type Vehicle } from '../walk/vehicle.ts'
 import { motor } from '../walk/traffic.ts'
 
 async function fixture(spec: Vehicle) {
@@ -23,19 +23,21 @@ async function fixture(spec: Vehicle) {
 }
 
 const parked = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, distance: 0, turn: 0, curvature: 0, braking: false }
-for (const spec of [aventador, centenario]) {
+for (const spec of [modelY, model3]) {
   test(spec.model + ' fits the collision bounds and carries its own finishes and attribution', async () => {
     const { root, materials, parts, asset } = await fixture(spec)
-    assert.match(asset.copyright ?? '', /SDC PERFORMANCE.*CC BY 4\.0.*sketchfab\.com.*showroom/i)
+    assert.match(asset.copyright ?? '', /Tesla.*CC BY 4\.0.*sketchfab\.com.*EdinburghRT/i)
+    assert.match(asset.copyright ?? '', spec === modelY ? /763468712.*BaiLiping/ : /Ameer Studio/)
     const box = new T.Box3().setFromObject(root, true)
-    assert.ok(Math.abs(box.min.z) < 0.001 && box.max.z > 1.1 && box.max.z < 1.2)
+    assert.ok(Math.abs(box.min.z) < 0.001)
+    assert.ok(Math.abs(box.max.z - (spec === modelY ? 1.624 : 1.409)) < 0.002)
     for (const end of [box.min, box.max]) {
       assert.ok(Math.abs(Math.abs(end.x) - spec.halfLength) < 0.025)
       assert.ok(Math.abs(Math.abs(end.y) - spec.halfWidth) < 0.01)
     }
     const paint = materials.get('paint')
     assert.ok(paint instanceof T.MeshPhysicalMaterial && paint.clearcoat > 0 && paint.vertexColors)
-    for (const name of ['window', 'lens']) {
+    for (const name of ['window', 'roof', 'lens', 'ruby']) {
       const glass = materials.get(name)!
       assert.ok(glass.transparent && !glass.depthWrite && glass.userData.threeRTThinReflection)
       assert.ok(!parts.some((part) => part.material === glass && part.castShadow))
@@ -47,8 +49,9 @@ for (const spec of [aventador, centenario]) {
 
   test(spec.model + ' has visible front and rear plates and unobstructed low beams', async () => {
     const { parts, headlights } = await fixture(spec)
+    const [front, rear] = spec === modelY ? [0.51, 0.823] : [0.428, 0.732]
     for (const sign of [-1, 1]) {
-      const eye = new T.Vector3(3 * sign, 0, sign > 0 ? 0.308 : 0.609)
+      const eye = new T.Vector3(3 * sign, 0, sign > 0 ? front : rear)
       const ray = new T.Raycaster(eye, new T.Vector3(-sign, 0, 0))
       assert.equal(ray.intersectObjects(parts, false)[0]?.object.name, 'body-plates')
     }
@@ -127,16 +130,16 @@ for (const spec of [aventador, centenario]) {
         assert.ok(direction.y > 0.98 && direction.z < -0.05 && spot.distance > 10 && spot.castShadow)
         assert.equal(spot.intensity > 0, beams)
       }
-      for (const name of ['projector', 'tail', ...(spec === aventador ? ['running'] : [])]) {
+      for (const name of ['projector', 'tail', 'running']) {
         assert.equal(materials.get(name)!.emissiveIntensity > 0, beams)
       }
-      if (spec === aventador) assert.equal(materials.get('stop')!.emissiveIntensity, 0)
+      assert.equal(materials.get('stop')!.emissiveIntensity, 0)
       const tail = materials.get('tail')!
       const idle = tail.emissiveIntensity
       update({ ...pose, braking: true }, beams)
       assert.ok(tail.emissiveIntensity > idle)
-      if (spec === aventador) assert.ok(materials.get('stop')!.emissiveIntensity > 0)
-      assert.equal(materials.get('projector')!.emissiveIntensity > 0, beams)
+      assert.ok(materials.get('stop')!.emissiveIntensity > 0)
+      assert.equal(materials.get('projector')!.emissiveIntensity, beams ? spec.projectorIntensity : 0)
     }
   })
 }

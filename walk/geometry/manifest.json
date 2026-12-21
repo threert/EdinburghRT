@@ -1,15 +1,7 @@
 {
-  "aventador.bin": {
-    "bytes": 4106508,
-    "sha256": "5d72409a49cc5af1b856bbd2faa556ee91b08c025a00af37bae520009586ad1e"
-  },
   "business-woman.bin": {
     "bytes": 2260216,
     "sha256": "57491cfeef4c348b2dab9c2a00e9618dde8d89ff30c874ffa856ec733ad3c6c0"
-  },
-  "centenario.bin": {
-    "bytes": 3648316,
-    "sha256": "257857fefaa5dfc5feaff8d25fa96b1fb6a1240c5032b287c2115f2b9f66a227"
   },
   "fisherman.bin": {
     "bytes": 2341740,
@@ -22,6 +14,14 @@
   "man-in-t-shirt.bin": {
     "bytes": 2112324,
     "sha256": "0182cb8d5f553c592f7ee7183884aa8363bfbde9d4ea02189b7f437b6eb0a675"
+  },
+  "model-3.bin": {
+    "bytes": 2792564,
+    "sha256": "87b0da7c050911df14da58ff149d57714692131405e60e9f5d522255a11c8e51"
+  },
+  "model-y.bin": {
+    "bytes": 5186684,
+    "sha256": "98396bc050f10549acf1f8c6922f8dd93e81824b4e5ab5a4e0e7f8c0eec17e0b"
   },
   "shelter.bin": {
     "bytes": 2129920,

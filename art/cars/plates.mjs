@@ -9,9 +9,9 @@ const glyphs = {
   1: [2, 6, 2, 2, 7], 2: [7, 1, 7, 4, 7], 4: [5, 5, 7, 1, 1], 7: [7, 1, 2, 2, 2],
 }
 
-export function plates(roadster) {
+export function plates(modelY) {
   const geometries = []
-  const text = roadster ? 'SF24RGT' : 'SL17KBD'
+  const text = modelY ? 'SL17KBD' : 'SF24RGT'
   const dark = 0x111317
   function mount(forward, up, tilt, scale = 1) {
     const rear = forward < 0
@@ -37,12 +37,12 @@ export function plates(roadster) {
       }
     }
   }
-  if (roadster) {
-    mount(2.481, 0.279, 0.035, 0.94)
-    mount(-2.357, 0.599, -0.14, 0.9)
+  if (modelY) {
+    mount(2.382, 0.51, -0.08)
+    mount(-2.337, 0.823, 0)
   } else {
-    mount(2.362, 0.322, 0.214)
-    mount(-2.254, 0.613, -0.21)
+    mount(2.354, 0.428, 0.05)
+    mount(-2.303, 0.732, -0.24)
   }
   const finish = new MeshStandardMaterial({ name: 'plates', roughness: 0.41, vertexColors: true })
   return { part: 'body', finish, geometries }

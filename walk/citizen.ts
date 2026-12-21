@@ -77,9 +77,9 @@ export function seat(scene: T.Group, drop: number) {
     reach(root, bone('Leg'), bone('Foot'), 0.73, 0.145 * sign, -drop)
     reach(root, bone('Foot'), bone('ToeBase'), 0.82, 0.145 * sign, 0.052 - drop)
     reach(root, bone('Arm'), bone('ForeArm'), 0.222, 0.243 * sign, 0.266)
-    reach(root, bone('ForeArm'), bone('Hand'), 0.44, 0.172 * sign, 0.302)
+    reach(root, bone('ForeArm'), bone('Hand'), 0.44, 0.172 * sign, 0.339)
   }
-  root.scale.setScalar(0.94)
+  root.scale.setScalar(0.883)
   return root
 }
 

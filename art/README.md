@@ -4,23 +4,25 @@ The normal build reads the checked-in, compressed data. It needs no Python, art 
 
 ## Traffic
 
-The [Model Y and Model 3](../notices/README.md#vehicles) use pinned source files. From the project root, run `npm ci` and the following commands to rebuild them. Only this offline step needs Python, NumPy and Embree.
+Both cars use one [2026 Model Y Performance](../notices/README.md#vehicles) from [Showroom](https://github.com/jeantimex/showroom/blob/01f8102d1adf60e7a439faffd8c977b3a3d07807/ASSETS.md). The [asset terms](../notices/CC-BY-NC-4.0.txt) are separate from the MIT software licence. To reproduce the checked-in file, run these commands from the project root. Keep the source folder under the project so the pinned panel code resolves the same copy of Three.js as the importer.
 
 ```sh
+npm ci
 npm run walk:scene
-models=../source/tesla
+source_url=https://raw.githubusercontent.com/jeantimex/showroom/01f8102d1adf60e7a439faffd8c977b3a3d07807
+models=out/showroom
 mkdir -p "$models"
-curl -fL https://raw.githubusercontent.com/BaiLiping/bailiping.github.io/c3b48249fecb5855107dd465dd99e0713269f95d/tesla-model-y-2023/model-y.glb -o "$models/model-y.glb"
-curl -fL https://raw.githubusercontent.com/jamesalmeida/tesla-infotainment/f090a05eec1aaaed684cc6c140c8e139f4fe0f48/public/car-models/tesla-model-3-2018.glb -o "$models/model-3.glb"
-npx --yes @gltf-transform/cli@4.5.1 copy "$models/model-y.glb" "$models/model-y-raw.glb"
-python3 -m venv "$models/bake"
-"$models/bake/bin/python" -m pip install numpy==2.0.2 embreex==4.4.0.post1
-PYTHON="$models/bake/bin/python" node art/cars/import.mjs "$models"
+curl -fL "$source_url/public/models/model-y.glb" -o "$models/model-y.glb"
+curl -fL "$source_url/public/models/model-y.ao" -o "$models/model-y.ao"
+curl -fL "$source_url/vehicles/tesla/model-y/panel-normals.js" -o "$models/panel-normals.mjs"
+node art/cars/import.mjs "$models"
 node art/character/pack.mjs
 npm test
 ```
 
-The Model Y download has SHA-256 `b35db04ae457ec178ff8983983a0da6620443c9e85e83171c79f3b6cd47202f0`. The copy step decodes its Draco geometry. The importer checks the SHA-256 of this decoded file and the Model 3 download, simplifies the meshes, groups parts by finish and wheel, and bakes occlusion into the opaque vertex colours. The output is a self-contained GLB in metres, +Y up and +Z forward. The walk reads the four hub centres, separate lamp finishes and clearcoat directly from each GLB. The wheels roll at the radius given by their hub height.
+The importer checks all three SHA-256 digests before loading the refinement code. It decodes the packed vertices, aligns the body to +Z in metres and runs Showroom’s curved-panel pass. The 444,376 visibility values follow the exact mesh traversal order, including glass. Only after matching them does it split the axles into four hubs and sharpen the spoke edges. The finished geometry preserves all 828,908 refined triangles, plus the two sets of plate lettering.
+
+The browser and ThreeRT each read a single self-contained GLB. The two instances share vertex and index buffers, with separate paint, lamps, drivers and wheel transforms. No network requests to Showroom, texture transcoder or Python runtime are required to play.
 
 ## Playable character and pedestrians
 

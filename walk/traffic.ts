@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import type { District } from './district.ts'
-import { modelY, model3, loadCar, type Vehicle, type VehiclePose } from './vehicle.ts'
+import { ultraRed, pearlWhite, loadCars, type Vehicle, type VehiclePose } from './vehicle.ts'
 import type { Moment } from './relight.ts'
 import type { Movement } from './locomotion.ts'
 
@@ -133,25 +133,25 @@ export function motor(street: Pick<District, 'elevation'>, vehicle: Vehicle, sta
 }
 
 export async function traffic(street: District, city: T.Group) {
-  const west = motor(street, modelY, -22.12)
-  const east = motor(street, model3, -124)
-  const [suv, saloon] = await Promise.all([loadCar(modelY), loadCar(model3)])
-  city.add(suv.root, saloon.root)
+  const west = motor(street, ultraRed, -22.12)
+  const east = motor(street, pearlWhite, -124)
+  const [red, white] = await loadCars()
+  city.add(red.root, white.root)
   let previous = -1,
     signal = -1
   function update(s: Moment, player: Point) {
     const dt = s.seconds - previous
     if (dt < 0 || dt > 0.25 || previous < 0) {
-      west.reset(80 - s.traffic * modelY.cruise)
+      west.reset(80 - s.traffic * ultraRed.cruise)
       east.reset(-124)
     } else if (Math.abs(s.traffic - ((signal + dt) % 18)) > 0.0001) {
-      west.reset(80 - s.traffic * modelY.cruise)
+      west.reset(80 - s.traffic * ultraRed.cruise)
     }
     signal = s.traffic
     previous = s.seconds
     const elapsed = dt > 0.25 ? 0 : Math.max(dt, 0)
-    suv.update(west.advance(elapsed, player), s.headlights)
-    saloon.update(east.advance(elapsed, player), s.headlights)
+    red.update(west.advance(elapsed, player), s.headlights)
+    white.update(east.advance(elapsed, player), s.headlights)
   }
   function approach(x: number, y: number, r: number) {
     return Math.min(west.approach(x, y, r), east.approach(x, y, r))
@@ -159,5 +159,5 @@ export async function traffic(street: District, city: T.Group) {
   function obstructed(x: number, y: number, r: number) {
     return west.obstructed(x, y, r) || east.obstructed(x, y, r)
   }
-  return { update, approach, obstructed, vehicles: [suv, saloon] }
+  return { update, approach, obstructed, vehicles: [red, white] }
 }

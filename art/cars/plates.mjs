@@ -1,49 +1,51 @@
-// Keep the walk's two fictional registrations. Bake the faces and lettering
-// into one vertex-coloured mesh per car, with no font or image dependency.
-import { BoxGeometry, Color, MeshStandardMaterial, PlaneGeometry, Uint8BufferAttribute } from 'three'
+// Project the two fictional registrations onto Showroom's curved number plates.
+// Outlines in a 5 x 8 grid. No canvas or font lookup at runtime.
+import { Mesh, MeshStandardMaterial, Raycaster, Shape, ShapeGeometry, Vector2, Vector3 } from 'three'
 
 const glyphs = {
-  B: [6, 5, 6, 5, 6], D: [6, 5, 5, 5, 6], F: [7, 4, 6, 4, 4],
-  G: [7, 4, 5, 5, 7], K: [5, 5, 6, 5, 5], L: [4, 4, 4, 4, 7],
-  R: [6, 5, 6, 5, 5], S: [7, 4, 7, 1, 7], T: [7, 2, 2, 2, 2],
-  1: [2, 6, 2, 2, 7], 2: [7, 1, 7, 4, 7], 4: [5, 5, 7, 1, 1], 7: [7, 1, 2, 2, 2],
+  S: '01 10 40 51 53 44 14 17 47 46 56 57 48 18 07 04 13 43 41 11 12 02',
+  L: '00 50 51 11 18 08',
+  1: '10 40 41 31 38 28 16 15 26 21 11',
+  7: '10 20 56 58 08 06 16 17 47 46',
+  K: '00 10 13 24 40 50 25 58 38 14 18 08',
+  B: '00 40 51 53 44 55 57 48 08/11 13 43 41/14 17 47 44',
+  D: '00 30 52 56 38 08/11 17 37 46 42 31',
+  F: '00 10 14 44 45 15 17 57 58 08',
+  2: '00 50 51 11 12 55 57 48 18 07 06 16 17 47 45 02',
+  4: '30 40 42 52 53 43 48 38 03 02 32/13 36 33',
+  R: '00 10 13 23 40 50 33 43 54 57 48 08/14 17 47 44',
+  G: '10 40 51 54 24 23 43 41 11 17 47 46 56 57 48 18 07 01',
+  T: '20 30 37 57 58 08 07 27',
+}
+function outline(path, x) {
+  return path.split(' ').map(([a, b]) => new Vector2(x + (Number(a) - 2.5) * 0.0082, (Number(b) - 4) * 0.0086))
 }
 
-export function plates(modelY) {
-  const geometries = []
-  const text = modelY ? 'SL17KBD' : 'SF24RGT'
-  const dark = 0x111317
-  function mount(forward, up, tilt, scale = 1) {
-    const rear = forward < 0
-    function place(g, hex) {
-      const c = new Color(hex)
-      const n = g.attributes.position.count
-      const colors = new Uint8BufferAttribute(new Uint8Array(n * 4), 4, true)
-      for (let j = 0; j < n; j++) colors.setXYZW(j, c.r, c.g, c.b, 1)
-      g.setAttribute('color', colors)
-      g.deleteAttribute('uv')
-      g.scale(scale, scale, 1).rotateX(tilt).rotateY(rear ? Math.PI : 0).translate(0, up, forward)
-      geometries.push(g)
+export function lettering(plate, registration) {
+  const shapes = Array.from(registration, (letter, i) => {
+    const x = (i - 3) * 0.055 + (i > 3 ? 0.008 : -0.008)
+    const [outer, ...holes] = glyphs[letter].split('/').map((path) => outline(path, x))
+    const shape = new Shape(outer)
+    shape.holes = holes.map((hole) => new Shape(hole))
+    return shape
+  })
+  const finish = new MeshStandardMaterial({ name: 'ink', color: 0x101116, roughness: 0.49 })
+  const panels = new Mesh(plate)
+  const faces = [1, -1].map((side) => {
+    const g = new ShapeGeometry(shapes)
+    const p = g.attributes.position
+    const ray = new Raycaster(new Vector3(), new Vector3(0, 0, -side))
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i) * side + (side > 0 ? -0.003 : -0.001)
+      const y = p.getY(i) + (side > 0 ? 0.544 : 0.53)
+      ray.ray.origin.set(x, y, 3 * side)
+      const hit = ray.intersectObject(panels)[0]
+      if (!hit) throw Error('Letter outside mounting surface')
+      p.setXYZ(i, x, y, hit.point.z + 0.0014 * side)
     }
-    place(new BoxGeometry(0.46, 0.102, 0.026).translate(0, 0, -0.014), dark)
-    place(new PlaneGeometry(0.45, 0.092), rear ? 0xe7b524 : 0xe4e5d8)
-    for (const [i, letter] of Array.from(text).entries()) {
-      const x = (i - 3) * 0.056 + (i >= 4 ? 0.009 : -0.009)
-      for (const [row, bits] of glyphs[letter].entries()) {
-        for (let j = 0; j < 3; j++) {
-          if (bits & (4 >> j))
-            place(new PlaneGeometry(0.0125, 0.013).translate(x + (j - 1) * 0.0124, (2 - row) * 0.0129, 0.001), dark)
-        }
-      }
-    }
-  }
-  if (modelY) {
-    mount(2.382, 0.51, -0.08)
-    mount(-2.337, 0.823, 0)
-  } else {
-    mount(2.354, 0.428, 0.05)
-    mount(-2.303, 0.732, -0.24)
-  }
-  const finish = new MeshStandardMaterial({ name: 'plates', roughness: 0.41, vertexColors: true })
-  return { part: 'body', finish, geometries }
+    // Mirroring X also reverses the winding on the rear plate.
+    g.computeVertexNormals()
+    return g
+  })
+  return { finish, geometries: faces }
 }

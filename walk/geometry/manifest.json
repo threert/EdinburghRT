@@ -15,13 +15,9 @@
     "bytes": 2112324,
     "sha256": "0182cb8d5f553c592f7ee7183884aa8363bfbde9d4ea02189b7f437b6eb0a675"
   },
-  "model-3.bin": {
-    "bytes": 2792564,
-    "sha256": "87b0da7c050911df14da58ff149d57714692131405e60e9f5d522255a11c8e51"
-  },
-  "model-y.bin": {
-    "bytes": 5186684,
-    "sha256": "98396bc050f10549acf1f8c6922f8dd93e81824b4e5ab5a4e0e7f8c0eec17e0b"
+  "model-y-performance.bin": {
+    "bytes": 20647412,
+    "sha256": "c46d4142ca9b4407a861088e8c828f6aebeb040b6a59246bcadb4bb85a6d2aa4"
   },
   "shelter.bin": {
     "bytes": 2129920,

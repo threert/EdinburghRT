@@ -18,7 +18,7 @@ export const recordings: Record<string, Recording> = {
       [1.46, 'KeyU'],
       [2.54, 'KeyU'],
       [3.07, 'Space'],
-      // Look towards the Tron Kirk. Call it back as the Model 3 arrives.
+      // Look towards the Tron Kirk. Call it back as the white Model Y arrives.
       [5.16, 'Digit8'],
       [5.28, 'Digit5'],
       [6.32, 'KeyH'],

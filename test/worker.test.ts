@@ -199,17 +199,17 @@ test('existing and new clients load the same release atomically, classic stays p
   assert.match(r.headers.get('etag')!, /^"[0-9a-f]{64}"$/)
 })
 
-test('the browser and native walk share the same compressed cars and decoded checksums', async () => {
-  for (const name of ['model-y.bin', 'model-3.bin'] as const) {
-    const data = new Uint8Array(readFileSync(join(root, 'walk', 'geometry', name + '.br')))
-    const { env: e } = env({ ['scene/' + name]: { data, type: 'application/octet-stream', encoding: 'br' } })
-    for (const base of ['/scene/', '/threert/v2/scene/']) {
-      const response = await worker.fetch(new Request('https://x' + base + name), e)
-      assert.equal(response.status, 200)
-      assert.equal(response.headers.get('content-encoding'), 'br')
-      assert.equal(response.headers.get('etag'), `"${walk[name].sha256}"`)
-      assert.deepEqual(new Uint8Array(await response.arrayBuffer()), data)
-    }
+test('the browser and native walk share one compressed Model Y and its decoded checksum', async () => {
+  const name = 'model-y-performance.bin'
+  assert.equal('model-3.bin' in walk || 'model-y.bin' in walk, false)
+  const data = new Uint8Array(readFileSync(join(root, 'walk', 'geometry', name + '.br')))
+  const { env: e } = env({ ['scene/' + name]: { data, type: 'application/octet-stream', encoding: 'br' } })
+  for (const base of ['/scene/', '/threert/v2/scene/']) {
+    const response = await worker.fetch(new Request('https://x' + base + name), e)
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('content-encoding'), 'br')
+    assert.equal(response.headers.get('etag'), `"${walk[name].sha256}"`)
+    assert.deepEqual(new Uint8Array(await response.arrayBuffer()), data)
   }
 })
 

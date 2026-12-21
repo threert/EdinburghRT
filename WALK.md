@@ -94,6 +94,12 @@ npm run walk:reference -- --resolved mile crown
 npm run walk:reference -- --resolved aventador centenario
 ```
 
+![Aventador and Centenario with environment reflections on the clearcoat, traced reflections and a 96-sample path reference](docs/clearcoat.webp)
+
+Look at the lower doors and side intakes. With environment lighting on the clearcoat (left), the bright sky appears even where the street blocks it. The traced coat (centre) picks up the darker paving and shop fronts visible in the path reference (right). The comparison uses the same incoming reflection sample for the base and clearcoat layers. Each keeps its own material response.
+
+To reproduce the centre and right columns, set `THREERT_REFERENCE_SIZE=768x432` and run the last command. For the left column, use the same executable with the JavaScript from [ThreeRT 51d467c](https://github.com/meshy-dev/ThreeRT/commit/51d467c7b6037a7284b3f24dd4cf6aae078c9503) by pointing `THREERT_DIR` to a separate checkout. Run `node tools/check-walk.ts --resolved aventador centenario` and save the PNGs before changing SDKs.
+
 The two vehicle views, `aventador` and `centenario`, frame the paint, wheels and glazing from the front quarter. The nine street views are `arch-off`, `arch-on`, `stroll`, `sunset`, `windows`, `display`, `mile`, `crown` and `close`. The last three cover the distant belfry at dusk, the backlit cathedral and the lanterns along the lower passage. The output under `out/walk-reference/` contains ungraded comparisons with a fixed exposure and common AgX tone mapping. Both renderers use the same scene state, pose, camera and environment. Hybrid inherits the lighting settings from `threert.json` and disables upscaling for a fixed pixel grid. The script checks the input records, mesh counts and geometry totals. The path run uses four bounces and disables the denoiser. The default is 96 samples at 640 × 360. Use `THREERT_REFERENCE_SPP=192` and `THREERT_REFERENCE_SIZE=896x504` for a larger comparison.
 
 The paired test uses the intersection of the two shading paths. A continuous wet film and shared normal maps replace the live puddle cutouts and procedural rain normals on both sides. View the moving raindrops, ripples, local exposure and camera handling in the native recording. The route and inspection cameras live in the project. The renderer only receives geometry, materials, lights, camera matrices and generic render settings.

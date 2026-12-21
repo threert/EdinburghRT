@@ -1,6 +1,7 @@
 import { cpSync, existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { spawnSync, type SpawnSyncOptions } from 'node:child_process'
+import { pruneDesktopCopies } from './walk-cache.ts'
 
 const root = join(import.meta.dirname, '..')
 const [action = '', ...args] = process.argv.slice(2)
@@ -53,6 +54,7 @@ if (command === 'build') {
     { cwd: sdk },
   )
   if (walk && process.exitCode === 0) {
+    pruneDesktopCopies(output)
     // Keep the walk guide, its comparison and the credits usable offline.
     for (const path of ['WALK.md', 'docs/clearcoat.webp', 'notices', 'art', 'walk/scene/surroundings.json'])
       cpSync(join(root, path), join(output, path), { recursive: true, filter: (p) => !p.endsWith('__pycache__') })

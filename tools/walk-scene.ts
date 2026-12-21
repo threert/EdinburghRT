@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { brotliDecompressSync } from 'node:zlib'
 import shared from '../geometry/manifest.json' with { type: 'json' }
 import manifest from '../walk/geometry/manifest.json' with { type: 'json' }
+import { setAsideUnlisted } from './walk-cache.ts'
 
 const root = join(import.meta.dirname, '..')
 const data = join(root, 'walk', 'geometry')
@@ -38,6 +39,8 @@ for (const [name, { bytes, sha256 }] of Object.entries(manifest)) {
   renameSync(file + '.part', file)
   restored++
 }
+const backup = setAsideUnlisted(root)
+if (backup) console.log('Moved unlisted scene binaries to ' + backup)
 console.log(
   'Walk assets ready. Verified ' +
     Object.keys(manifest).length +

@@ -11,7 +11,7 @@ const film = $('#film')
 const video = film.querySelector('video')
 const shots = [
   {
-    files: ['webview.webp?v=tesla', 'native.webp?v=tesla'],
+    files: ['webview.webp?v=performance', 'native.webp?v=performance'],
     en: ['WebGPU', 'ThreeRT HybridRenderer', 'The browser and ThreeRT HybridRenderer use the same camera, pose and lights. Exposure and temporal reconstruction also differ.'],
     zh: ['WebGPU', 'ThreeRT HybridRenderer', 'WebGPU 与原生 ThreeRT HybridRenderer 使用相同的机位、人物姿态和灯光输入。两端的曝光和时序重建也有差异。'],
   },

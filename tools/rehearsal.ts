@@ -7,6 +7,28 @@ type Recording = { seconds: number; keys: Keyframe[] }
 // override any camera, lighting, animation or history state between shots.
 export const recordings: Record<string, Recording> = {
   passage: { seconds: duration, keys: [[0, 'KeyM']] },
+  traffic: {
+    seconds: 18,
+    keys: [
+      // Hold the westbound car in front of the cathedral and switch its beams.
+      [0, 'Digit7'],
+      [0, 'Digit4'],
+      [0.25, 'KeyU'],
+      [0.67, 'Space'],
+      [1.46, 'KeyU'],
+      [2.54, 'KeyU'],
+      [3.13, 'Space'],
+      // Look towards the Tron Kirk. Call it back as the Roadster arrives.
+      [5.16, 'Digit8'],
+      [5.28, 'Digit5'],
+      [6.46, 'KeyH'],
+      [8, 'ArrowLeft', 0.155],
+      [13.4, 'Space'],
+      [14.46, 'KeyI'],
+      [15.56, 'KeyI'],
+      [16.54, 'Space'],
+    ],
+  },
   close: {
     seconds: 16,
     keys: [

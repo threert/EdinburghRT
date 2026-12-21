@@ -71,6 +71,17 @@ if (scene === 'mile') {
   assert.deepEqual({ ...states[17], street: states[19].street, frame: states[19].frame }, states[19])
   assert.ok(poses[22].body.x > 40)
 }
+if (scene === 'traffic') {
+  assert.ok(poses[1].view.pitch > 0.1 && poses[14].view.yaw > 2.5)
+  assert.ok(states[14].street > 0 && states[14].headlights)
+  for (const [start, key] of [[1, 'headlights'], [14, 'reflections']] as const) {
+    const fixed = states[start]
+    for (let i = 0; i < 3; i++) {
+      assert.deepEqual(states[start + i], { ...fixed, frame: (start + i) * fps, [key]: i !== 1 })
+    }
+  }
+  assert.ok(states[17].seconds > states[16].seconds)
+}
 if (scene === 'shelter') {
   assert.ok(states[5].rain > 0.8 && states[15].lamp && !states[17].lamp && states[19].lamp)
   assert.ok(states[19].gi && !states[21].gi && states[23].gi)

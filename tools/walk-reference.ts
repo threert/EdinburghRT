@@ -16,8 +16,29 @@ export type Look = {
   seconds: number
   lamp?: boolean
   wet?: number
+  traffic?: number
+  drive?: number
 }
 export const looks: Look[] = [
+  {
+    name: 'aventador',
+    position: [-25.45, 312.896, 0],
+    orbit: [0.65, 4.45, 1.16, 0.61],
+    hour: 16.44,
+    seconds: 12.14,
+    wet: 0.89,
+    traffic: 11.4,
+  },
+  {
+    name: 'centenario',
+    position: [-25.45, 316.776, 0],
+    orbit: [2.492, 4.49, 1.16, 0.61],
+    hour: 16.44,
+    seconds: 14,
+    wet: 0.89,
+    traffic: 11.4,
+    drive: 13.841,
+  },
   ...[false, true].map(
     (lamp) =>
       ({
@@ -143,6 +164,16 @@ export async function picture(look: Look) {
     wet: look.wet ?? 0,
     lamp: look.lamp ?? street > 0.3,
     cover: 0.07,
+  }
+  if (look.traffic !== undefined) {
+    // Stand on the footway, leaving the lane and camera target clear.
+    body.x = -40
+    body.y = 310
+    state.traffic = look.traffic
+    const travel = look.drive ?? 0
+    for (let t = 0; t < travel; t += 0.25)
+      world.advance({ ...state, seconds: seconds - travel + t, traffic: (state.traffic + t) % 18 }, body)
+    state.traffic = (state.traffic + travel) % 18
   }
   world.advance(state, body)
   // Freeze visibility as well as transforms. The path compiler can visit

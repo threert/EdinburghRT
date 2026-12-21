@@ -16,15 +16,15 @@
 |:--|:--|
 | ![远处的钟楼和雨中的石板路](docs/high-street.webp) | ![街灯映在电话亭和湿石板上](docs/booth.webp) |
 
-橙色 Aventador LP 700-4 和蓝色 Centenario Roadster 沿高街相向行驶。按 **7 → 4 → H** 看 Aventador 在雨后驶近。按**空格**暂停，再按 **U** 对比车灯在湿石板上的反光。手机上可点 **? → Watch the Aventador** 直接看车。
+红色特斯拉 Model Y 和珍珠白 Model 3 沿高街相向行驶。按 **7 → 4 → H** 看 Model Y 在雨后驶近。按**空格**暂停，再按 **U** 对比车灯在湿石板上的反光。手机上可点 **? → Watch the Model Y** 直接看车。
 
-| [午后的 Aventador](docs/aventador.webp) | [暮色中的 Centenario](docs/centenario.webp) |
+| [午后的 Model Y](docs/model-y.webp) | [暮色中的 Model 3](docs/model-3.webp) |
 |:--|:--|
-| ![橙色 Aventador 的车身映出教堂](docs/aventador.webp) | ![蓝色 Centenario Roadster 经过亮灯的拱廊](docs/centenario.webp) |
+| ![红色 Model Y 的车身映出教堂](docs/model-y.webp) | ![白色 Model 3 经过亮灯的拱廊](docs/model-3.webp) |
 
 ## 直接体验
 
-- **[网页版](https://edinburgh.threert.app/play/)** 使用 WebGPU 光栅渲染和太阳阴影贴图。首次下载约 211 MB，还需要等待本机编译着色器。手机和平板会先推荐 App，点 **Walk here in the browser** 后才开始下载。也可以进入[经典第一人称版](https://edinburgh.threert.app/classic/)。
+- **[网页版](https://edinburgh.threert.app/play/)** 使用 WebGPU 光栅渲染和太阳阴影贴图。首次下载约 210 MB，还需要等待本机编译着色器。手机和平板会先推荐 App，点 **Walk here in the browser** 后才开始下载。也可以进入[经典第一人称版](https://edinburgh.threert.app/classic/)。
 - **[ThreeRT](https://threert.dev/download/)** 在受支持的设备上使用硬件光追计算阴影、反射和间接光。Android 需要支持 Vulkan 光追的设备（已在 AYN Thor 上测试）。安装后在[首页](https://edinburgh.threert.app/)点「在 ThreeRT 中打开」，或访问 `threert://github.com/threert/EdinburghRT`。[启动清单](threert.json) 指向 v2 第三人称包。旧版客户端可能缺少新加入的运动重建和曝光功能。下方的桌面构建使用完整渲染功能。
 
 ## 操作
@@ -39,7 +39,7 @@
 | 自动漫游、仅播放天气和时间变化 | M、Enter |
 | 暂停时间和车流、连续调整时刻 | 空格、J / K |
 | 街灯、第一盏拱廊灯、全部灯光 | B、0、L |
-| 让 Aventador 驶过、切换车灯 | H、U |
+| 让 Model Y 驶过、切换车灯 | H、U |
 | 原生桌面程序的光追开关 | F6 |
 
 **手机触控**　拖动左侧 **Move** 摇杆行走，右侧 **Look** 摇杆环看。点 **Run** 切换奔跑，**View** 切换镜头距离。上方的 **Night**、**Weather** 和 **Lights** 分别控制昼夜、天气和灯光。**Tour** 启停自动漫游，**Next** 前往下一站。点 **?** 展开操作说明，左上角会显示光线追踪状态。
@@ -65,15 +65,15 @@ npm run dev
 
 ## 原生混合光追
 
-需要支持硬件光线查询的 GPU、Rust 和 [ThreeRT 桌面编译环境](https://github.com/meshy-dev/ThreeRT/blob/4d72d61d5218a7b2b4c00b7fb6d8d46664de3745/webgpu/HYBRID.md)。已在 Apple M5 的 Metal 和 NVIDIA GeForce RTX 5070 Laptop GPU 的 Vulkan 上运行过这个场景。执行 `npm ci` 后，在仓库旁放置以下 ThreeRT 版本，或通过 `THREERT_DIR` 指向已有的 SDK。
+需要支持硬件光线查询的 GPU、Rust 和 [ThreeRT 桌面编译环境](https://github.com/meshy-dev/ThreeRT/blob/bbed46b408bf84f8bbf799d92c7ab9aa2760feaf/webgpu/HYBRID.md)。本次车型和湿路面改动在 Apple M5 上用 Metal 验证。早期版本也曾在 NVIDIA GeForce RTX 5070 Laptop GPU 上用 Vulkan 运行。执行 `npm ci` 后，在仓库旁放置以下 ThreeRT 版本，或通过 `THREERT_DIR` 指向已有的 SDK。
 
-下列命令在新克隆的 SDK 中组合 [ThreeRT #496](https://github.com/meshy-dev/ThreeRT/pull/496) 的场景路径与画面重建修正，以及 [ThreeRT #497](https://github.com/meshy-dev/ThreeRT/pull/497) 的清漆反射与运动修正。
+下列命令在新克隆的 SDK 中组合 [ThreeRT #496](https://github.com/meshy-dev/ThreeRT/pull/496) 的场景路径与画面重建修正，以及 [ThreeRT #497](https://github.com/meshy-dev/ThreeRT/pull/497) 的清漆反射、运动和时域重建修正。
 
 ```sh
 git clone --no-checkout https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
-git -C ../ThreeRT fetch origin 51d467c7b6037a7284b3f24dd4cf6aae078c9503 4d72d61d5218a7b2b4c00b7fb6d8d46664de3745
+git -C ../ThreeRT fetch origin 51d467c7b6037a7284b3f24dd4cf6aae078c9503 bbed46b408bf84f8bbf799d92c7ab9aa2760feaf
 git -C ../ThreeRT checkout --detach 51d467c7b6037a7284b3f24dd4cf6aae078c9503
-git -C ../ThreeRT merge --no-edit 4d72d61d5218a7b2b4c00b7fb6d8d46664de3745
+git -C ../ThreeRT merge --no-edit bbed46b408bf84f8bbf799d92c7ab9aa2760feaf
 npm --prefix ../ThreeRT ci
 npm run build
 npm run test:native
@@ -103,7 +103,7 @@ npm start
 
 ## 署名
 
-两辆兰博基尼改编自 [Showroom 收录的 SDC Performance 模型](notices/README.md#vehicles)，采用 CC BY 4.0 授权。
+两辆特斯拉使用 763468712、BaiLiping 和 Ameer Studio 提供的 CC BY 4.0 模型，车漆与环境遮蔽烘焙改编自 [Showroom](https://github.com/jeantimex/showroom)。详见[车型来源与授权](notices/README.md#vehicles)。
 
 白甲、行人和角色动作改编自 [Grab3D 的 CC0 资产](notices/character/README.md)。
 

@@ -16,15 +16,15 @@ Walk from St Giles’ Cathedral to the arcade, get caught in a shower and follow
 |:--|:--|
 | ![A shower along High Street](docs/high-street.webp) | ![The red kiosk under a lamp](docs/booth.webp) |
 
-On High Street, the orange Aventador LP 700-4 and blue Centenario Roadster pass in opposite directions. Press **7 → 4 → H** to watch the Aventador approach after a shower. Pause with **Space** and toggle **U** to see its headlights on the wet stones. On a phone, tap **? → Watch the Aventador**.
+On High Street, a red Tesla Model Y and a pearl white Model 3 pass in opposite directions. Press **7 → 4 → H** to watch the Model Y approach after a shower. Pause with **Space** and toggle **U** to see its headlights on the wet stones. On a phone, tap **? → Watch the Model Y**.
 
-| [Aventador in the afternoon](docs/aventador.webp) | [Centenario at dusk](docs/centenario.webp) |
+| [Model Y in the afternoon](docs/model-y.webp) | [Model 3 at dusk](docs/model-3.webp) |
 |:--|:--|
-| ![Orange Aventador reflecting the cathedral](docs/aventador.webp) | ![Blue Centenario Roadster outside the lit arcade](docs/centenario.webp) |
+| ![Red Tesla Model Y outside the cathedral](docs/model-y.webp) | ![White Tesla Model 3 outside the lit arcade](docs/model-3.webp) |
 
 ## Play
 
-- **[Web](https://edinburgh.threert.app/play/)** uses WebGPU rasterization and a sun shadow map. Allow about 211 MB for the first download and extra time for the device to compile shaders. Phones and tablets first offer the app and download only after **Walk here in the browser**. The [original first-person viewer](https://edinburgh.threert.app/classic/) remains available.
+- **[Web](https://edinburgh.threert.app/play/)** uses WebGPU rasterization and a sun shadow map. Allow about 210 MB for the first download and extra time for the device to compile shaders. Phones and tablets first offer the app and download only after **Walk here in the browser**. The [original first-person viewer](https://edinburgh.threert.app/classic/) remains available.
 - **[ThreeRT](https://threert.dev/download/)** traces shadows, reflections and indirect light on supported hardware. On Android it needs Vulkan ray tracing (tested on the AYN Thor). Select **Open in ThreeRT** on the [landing page](https://edinburgh.threert.app/) or open `threert://github.com/threert/EdinburghRT`. The [manifest](threert.json) points to the third-person v2 package. Older clients may lack newer reconstruction and exposure features. Build the desktop sample below to reproduce the full renderer.
 
 ## Controls
@@ -39,7 +39,7 @@ On High Street, the orange Aventador LP 700-4 and blue Centenario Roadster pass 
 | Guided walk or weather cycle only | M or Enter |
 | Hold the clock and traffic, adjust the time | Space · J / K |
 | Street lights, arch lamp, all lights | B, 0, L |
-| Bring the Aventador past, toggle headlights | H, U |
+| Bring the Model Y past, toggle headlights | H, U |
 | Ray tracing in the native desktop sample | F6 |
 
 **Touch.** Drag **Move** to walk and **Look** to turn. Tap **Run** to toggle running and **View** to change camera distance. **Night**, **Weather** and **Lights** control the scene. **Tour** starts or stops the guided walk and **Next** jumps to the next stop. **?** opens the full controls. The upper-left chip reports ray tracing.
@@ -63,15 +63,15 @@ The first run restores the compressed geometry and checks 42 assets. Reserve at 
 
 ## Native hybrid ray tracing
 
-Use a GPU with hardware ray queries, Rust and the [desktop prerequisites](https://github.com/meshy-dev/ThreeRT/blob/4d72d61d5218a7b2b4c00b7fb6d8d46664de3745/webgpu/HYBRID.md). The walk has been exercised with Metal on Apple M5 and Vulkan on an NVIDIA GeForce RTX 5070 Laptop GPU. From this checkout after `npm ci`, use a sibling SDK or set `THREERT_DIR`.
+Use a GPU with hardware ray queries, Rust and the [desktop prerequisites](https://github.com/meshy-dev/ThreeRT/blob/bbed46b408bf84f8bbf799d92c7ab9aa2760feaf/webgpu/HYBRID.md). The vehicle and wet-paving changes were tested with Metal on Apple M5. Earlier versions of the walk also ran on an NVIDIA GeForce RTX 5070 Laptop GPU with Vulkan. From this checkout after `npm ci`, use a sibling SDK or set `THREERT_DIR`.
 
-These commands combine the desktop asset and reconstruction changes in [ThreeRT #496](https://github.com/meshy-dev/ThreeRT/pull/496) with the clearcoat and motion fixes in [ThreeRT #497](https://github.com/meshy-dev/ThreeRT/pull/497) in a fresh SDK checkout.
+These commands combine the desktop asset and reconstruction changes in [ThreeRT #496](https://github.com/meshy-dev/ThreeRT/pull/496) with the clearcoat, motion and temporal reconstruction fixes in [ThreeRT #497](https://github.com/meshy-dev/ThreeRT/pull/497) in a fresh SDK checkout.
 
 ```sh
 git clone --no-checkout https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
-git -C ../ThreeRT fetch origin 51d467c7b6037a7284b3f24dd4cf6aae078c9503 4d72d61d5218a7b2b4c00b7fb6d8d46664de3745
+git -C ../ThreeRT fetch origin 51d467c7b6037a7284b3f24dd4cf6aae078c9503 bbed46b408bf84f8bbf799d92c7ab9aa2760feaf
 git -C ../ThreeRT checkout --detach 51d467c7b6037a7284b3f24dd4cf6aae078c9503
-git -C ../ThreeRT merge --no-edit 4d72d61d5218a7b2b4c00b7fb6d8d46664de3745
+git -C ../ThreeRT merge --no-edit bbed46b408bf84f8bbf799d92c7ab9aa2760feaf
 npm --prefix ../ThreeRT ci
 npm run build
 npm run test:native
@@ -101,7 +101,7 @@ The [slider](https://edinburgh.threert.app/#light) also lets you isolate two cha
 
 ## Credits
 
-The two Lamborghinis are adapted from [SDC Performance models via Showroom](notices/README.md#vehicles) under CC BY 4.0.
+The [vehicle credits](notices/README.md#vehicles) cover the CC BY 4.0 models by 763468712, BaiLiping and Ameer Studio, and the paint and occlusion work adapted from [Showroom](https://github.com/jeantimex/showroom).
 
 White armour, pedestrians and animations adapted from [Grab3D under CC0](notices/character/README.md).
 

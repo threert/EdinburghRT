@@ -10,7 +10,9 @@
   "assets": "walk/scene",
   "renderer": "hybrid",
   "hybrid": {
-    "quality": "performance",
+    "quality": "high",
+    "upscaler": "auto",
+    "targetFps": 60,
     "effects": "world",
     "raySampling": "sobol",
     "denoiser": "temporal",

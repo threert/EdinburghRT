@@ -5,7 +5,7 @@ import { spawnSync, type SpawnSyncOptions } from 'node:child_process'
 const root = join(import.meta.dirname, '..')
 const [action = '', ...args] = process.argv.slice(2)
 const walk = action.startsWith('walk-')
-const project = join(root, walk ? 'walk' : 'viewer')
+const project = walk ? root : join(root, 'viewer')
 const command = walk ? action.slice(5) : action
 const output = join(root, walk ? 'dist-walk' : 'dist')
 function run(program: string, argv: string[], options: SpawnSyncOptions) {
@@ -34,26 +34,21 @@ if (command === 'build') {
       'hybrid',
       '--project',
       project,
-      '--entry',
-      walk ? 'walk.ts' : 'main.ts',
-      '--assets',
-      'scene',
       '--out',
       output,
-      '--effects',
-      'world',
-      '--quality',
-      walk ? 'performance' : 'balanced',
-      '--render-scale',
-      '0.75',
-      '--ray-sampling',
-      'sobol',
-      '--denoiser',
-      'temporal',
+      // The walk and its packaged version share one rendering profile.
       ...(walk
-        ? ['--coverage-repair', '--shadow-lights', '11', '--reflection-samples', '4', '--bounces', '1', '--diffuse-bounces', '1']
-        : []),
-      ...(args.includes('--js-only') ? ['--js-only'] : []),
+        ? []
+        : [
+            '--entry', 'main.ts',
+            '--assets', 'scene',
+            '--effects', 'world',
+            '--quality', 'medium',
+            '--render-scale', '0.75',
+            '--ray-sampling', 'sobol',
+            '--denoiser', 'temporal',
+          ]),
+      ...args.filter((flag) => ['--js-only', '--with-dlss', '--with-fsr'].includes(flag)),
     ],
     { cwd: sdk },
   )

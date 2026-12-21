@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import worker, { objectKey, type Bucket, type Env } from '../web/worker.ts'
 import manifest from '../geometry/manifest.json' with { type: 'json' }
+import walk from '../walk/geometry/manifest.json' with { type: 'json' }
 import film from '../web/film.json' with { type: 'json' }
 
 const root = join(import.meta.dirname, '..')
@@ -196,6 +197,20 @@ test('existing and new clients load the same release atomically, classic stays p
   const e = env({ 'scene/space-marine.bin': { data: new Uint8Array([0]) } }).env
   const r = await worker.fetch(new Request('https://x/threert/v2/scene/space-marine.bin'), e)
   assert.match(r.headers.get('etag')!, /^"[0-9a-f]{64}"$/)
+})
+
+test('the browser and native walk share the same compressed cars and decoded checksums', async () => {
+  for (const name of ['aventador.bin', 'centenario.bin'] as const) {
+    const data = new Uint8Array(readFileSync(join(root, 'walk', 'geometry', name + '.br')))
+    const { env: e } = env({ ['scene/' + name]: { data, type: 'application/octet-stream', encoding: 'br' } })
+    for (const base of ['/scene/', '/threert/v2/scene/']) {
+      const response = await worker.fetch(new Request('https://x' + base + name), e)
+      assert.equal(response.status, 200)
+      assert.equal(response.headers.get('content-encoding'), 'br')
+      assert.equal(response.headers.get('etag'), `"${walk[name].sha256}"`)
+      assert.deepEqual(new Uint8Array(await response.arrayBuffer()), data)
+    }
+  }
 })
 
 test('the English film, captions and deployed range metadata agree', () => {

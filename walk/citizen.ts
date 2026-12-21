@@ -66,19 +66,20 @@ export function seat(scene: T.Group) {
   scene.quaternion.set(0.5, 0.5, 0.5, 0.5)
   root.add(scene)
   const hips = joint(root, 'Hips')
-  // Anchor the pelvis in the seat, then put feet at the pedals and hands
-  // near the steering wheel. Driver and steering column share cab space.
-  const origin = root.worldToLocal(hips.getWorldPosition(new T.Vector3()))
-  scene.position.set(0.014, 0, 0.916).sub(origin)
+  // A low sports seat keeps the knees above the hips and the legs extended
+  // into the footwell. Coordinates here are relative to the pelvis.
+  scene.position.copy(root.worldToLocal(hips.getWorldPosition(new T.Vector3()))).negate()
+  reach(root, joint(root, 'Spine02'), joint(root, 'Spine01'), -0.065, 0, 0.46)
   for (const side of ['Left', 'Right']) {
     const sign = side === 'Left' ? 1 : -1
     const bone = (name: string) => joint(root, side + name)
-    reach(root, bone('UpLeg'), bone('Leg'), 0.48, 0.155 * sign, 0.846)
-    reach(root, bone('Leg'), bone('Foot'), 0.58, 0.15 * sign, 0.442)
-    reach(root, bone('Foot'), bone('ToeBase'), 0.72, 0.15 * sign, 0.425)
-    reach(root, bone('Arm'), bone('ForeArm'), 0.111, 0.259 * sign, 1.175)
-    reach(root, bone('ForeArm'), bone('Hand'), 0.358, 0.167 * sign, 1.346)
+    reach(root, bone('UpLeg'), bone('Leg'), 0.412, 0.14 * sign, 0.101)
+    reach(root, bone('Leg'), bone('Foot'), 0.739, 0.145 * sign, -0.092)
+    reach(root, bone('Foot'), bone('ToeBase'), 0.816, 0.145 * sign, -0.044)
+    reach(root, bone('Arm'), bone('ForeArm'), 0.222, 0.243 * sign, 0.266)
+    reach(root, bone('ForeArm'), bone('Hand'), 0.442, 0.162 * sign, 0.408)
   }
+  root.scale.setScalar(0.84)
   return root
 }
 

@@ -8,8 +8,6 @@ import { skyline } from '../walk/skyline.ts'
 import { dressPlinth, lanterns } from '../walk/street-furniture.ts'
 import { bin, furnished, lamps, pavementSigns, phone } from '../walk/forecourt.ts'
 import { setts } from '../walk/setts.ts'
-import { parts } from '../walk/cab.ts'
-import { dippedPair } from '../walk/headlamps.ts'
 import { Stonework } from '../walk/millwork.ts'
 import { sconces } from '../walk/close.ts'
 import { court, level, runs, courtSamples } from '../walk/close-grade.ts'
@@ -117,38 +115,6 @@ test('collision covers the kiosk, boards and lanterns in the pedestrian area', (
   assert.ok(!furnished(-57.1, 328.6))
 })
 
-test('both headlamp pairs and their projected beams follow the vehicles and switch together', () => {
-  for (const van of [false, true]) {
-    const root = new T.Group(),
-      shell = parts()
-    const pair = dippedPair(root, shell, new T.MeshStandardMaterial(), new T.MeshStandardMaterial(), van)
-    const fixtures = shell.finish()
-    root.add(fixtures)
-    root.rotation.z = Math.PI / 2
-    root.position.set(-3, 1, 7)
-    root.updateMatrixWorld(true)
-    assert.equal(pair.lights.length, 2)
-    assert.ok(pair.lights[1]!.angle > pair.lights[0]!.angle)
-    for (const on of [true, false, true]) {
-      pair.power(on)
-      for (const spot of pair.lights) {
-        const direction = spot.target
-          .getWorldPosition(new T.Vector3())
-          .sub(spot.getWorldPosition(new T.Vector3()))
-          .normalize()
-        assert.ok(direction.y > 0.98 && direction.z < -0.05 && spot.distance > 10 && spot.castShadow)
-        assert.equal(spot.intensity > 0, on)
-      }
-      const emitters = fixtures.children.flatMap((m) =>
-        m instanceof T.Mesh && m.material.emissive.getHex() !== 0 ? [m.material] : [],
-      )
-      assert.equal(emitters.length, 2)
-      assert.ok(emitters.every((m) => m.emissiveIntensity > 0 === on))
-    }
-    const glass = fixtures.children.find((m) => m instanceof T.Mesh && m.material.transparent)
-    assert.ok(glass instanceof T.Mesh && !glass.castShadow && glass.material.userData.threeRTThinReflection)
-  }
-})
 test('street bays are pierced, with real reveals in front of reflective glass and curtained recesses', async () => {
   const city = await street()
   const along = new T.Vector3(20.77, 0.12, 0).normalize()

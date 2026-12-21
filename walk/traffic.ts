@@ -1,9 +1,8 @@
 import * as T from 'three/webgpu'
 import type { District } from './district.ts'
-import type { VehiclePose } from './cab.ts'
+import { aventador, centenario, loadCar, type Vehicle, type VehiclePose } from './vehicle.ts'
 import type { Moment } from './relight.ts'
 import type { Movement } from './locomotion.ts'
-import { deliveryVan, driver } from './van.ts'
 
 // Centre of the two lanes, interpolated between pairs of surveyed kerbs.
 const centre: [[number, number], ...[number, number][]] = [
@@ -31,19 +30,38 @@ export function roadCentre(x: number) {
   return T.MathUtils.lerp(a, b, (x - l) / (r - l))
 }
 
-type Driver = { direction: number; cruise: number; halfLength: number; wheelbase: number; radius: number }
-export const taxi = { direction: -1, cruise: 9.25, halfLength: 2.33, wheelbase: 2.86, radius: 0.348 }
-export const courier = { direction: 1, cruise: 7.12, halfLength: 2.41, wheelbase: 3.01, radius: 0.35 }
 type Point = Pick<Movement, 'x' | 'y'>
-export function motor(street: Pick<District, 'elevation'>, vehicle: Driver, start: number) {
-  const { direction: sign, cruise, halfLength, wheelbase, radius } = vehicle
+export function motor(street: Pick<District, 'elevation'>, vehicle: Vehicle, start: number) {
+  const { direction: sign, cruise, halfLength, halfWidth, front, rear } = vehicle
+  const wheelbase = front.x - rear.x
   const lane = (x: number) => roadCentre(x) + sign * 1.94
   let x = start,
-    speed = cruise,
-    spin = 0
-  function wheels(x: number) {
-    const y = lane(x)
-    return [street.elevation(x, y - sign * 0.804), street.elevation(x, y + sign * 0.804)] as const
+    speed: number = cruise,
+    distance = 0,
+    turn = 0
+  // A wheelbase to either side spreads steering across the measured
+  // kerb segments. Signed curvature reverses in the opposite lane.
+  function curvature(at: number) {
+    const ahead = lane(at + wheelbase) - lane(at)
+    const behind = lane(at) - lane(at - wheelbase)
+    return sign * (Math.atan(ahead / wheelbase) - Math.atan(behind / wheelbase)) / wheelbase
+  }
+  // The ends of the survey have holes down to the base slab. Continue the
+  // last good cross-section along the grade of the adjacent straight.
+  function paving(at: number, y: number) {
+    if (at >= -120 && at <= 130) return street.elevation(at, y)
+    const offset = y - lane(at)
+    const level = (u: number) => street.elevation(u, lane(u) + offset)
+    const edge = at < 0 ? -120 : 130
+    const start = at < 0 ? -120 : 121
+    return level(edge) + (at - edge) * (level(start + 5) - level(start)) / 5
+  }
+  function wheels(axle: Vehicle['front'] | Vehicle['rear'], cos: number, sin: number) {
+    const u = x + axle.x * cos, v = lane(x) + axle.x * sin
+    const dx = axle.track * sin / 2, dy = axle.track * cos / 2
+    const right = paving(u + dx, v - dy)
+    const left = paving(u - dx, v + dy)
+    return [right, left] as const
   }
   function advance(dt: number, player: Point) {
     // Give way before the player reaches the centre line. Integrate in
@@ -51,32 +69,41 @@ export function motor(street: Pick<District, 'elevation'>, vehicle: Driver, star
     const n = Math.max(1, Math.ceil(dt / 0.022))
     const step = dt / n
     let braking = false
+    let travel = 0
     for (let j = 0; j < n; j++) {
       const d = sign * (player.x - x)
-      const inLane = Math.abs(player.y - lane(player.x)) < 1.58 && d > 0
+      const inLane = Math.abs(player.y - lane(player.x)) < halfWidth + 0.48 && d > 0
       const gap = Math.max(0, d - halfLength - 0.98)
       const limit = inLane ? Math.min(cruise, Math.sqrt(2 * 4.63 * gap)) : cruise
       braking = limit < speed - 0.018 || speed < 0.03
       speed = Math.min(speed + 2.96 * step, Math.max(speed - 6.93 * step, limit))
       const delta = Math.min(speed * step, inLane ? gap : Infinity)
       if (delta < speed * step) speed = 0
-      spin += delta / radius
+      travel += delta
       x += sign * delta
       if (sign * x > 139) x -= sign * 278
     }
-    const front = x + sign * wheelbase * 0.5,
-      rear = x - sign * wheelbase * 0.5
-    const [fr, fl] = wheels(front),
-      [rr, rl] = wheels(rear)
+    const xf = x + sign * front.x,
+      xr = x + sign * rear.x
+    const yaw = Math.atan2(lane(xf) - lane(xr), sign * wheelbase)
+    const cos = Math.cos(yaw), sin = Math.sin(yaw)
+    const [fr, fl] = wheels(front, cos, sin), [rr, rl] = wheels(rear, cos, sin)
+    const pitch = Math.atan((rr + rl - fr - fl) / (wheelbase * 2))
+    // Convert the X increment to rolling distance along the sloping lane.
+    const arc = travel / (Math.abs(cos) * Math.cos(pitch))
+    distance += arc
+    turn += arc * curvature(x - sign * travel / 2)
     return {
       x,
       y: lane(x),
-      z: (fr + fl + rr + rl) / 4,
-      spin,
+      z: T.MathUtils.lerp((rr + rl) / 2, (fr + fl) / 2, -rear.x / wheelbase),
+      distance,
+      turn,
+      curvature: curvature(x),
       braking,
-      yaw: Math.atan2(lane(front) - lane(rear), sign * wheelbase),
-      pitch: Math.atan((rr + rl - fr - fl) / (wheelbase * 2)),
-      roll: Math.atan((fl + rl - fr - rr) / 3.216),
+      yaw,
+      pitch,
+      roll: Math.atan(((fl - fr) / front.track + (rl - rr) / rear.track) / 2),
     } satisfies VehiclePose
   }
   function obstructed(px: number, py: number, r: number) {
@@ -85,7 +112,7 @@ export function motor(street: Pick<District, 'elevation'>, vehicle: Driver, star
     const theta = Math.atan2(lane(x + 1.5) - lane(x - 1.5), 3)
     const c = Math.cos(theta),
       s = Math.sin(theta)
-    return Math.abs(c * u + s * v) < halfLength + r && Math.abs(c * v - s * u) < 0.991 + r
+    return Math.abs(c * u + s * v) < halfLength + r && Math.abs(c * v - s * u) < halfWidth + r
   }
   // Estimate when the front bumper will reach a sample on the camera arm.
   // Follow the lane through bends. Physical collisions still use the current
@@ -93,44 +120,44 @@ export function motor(street: Pick<District, 'elevation'>, vehicle: Driver, star
   function approach(px: number, py: number, r: number) {
     const ahead = sign * (px - x)
     if (speed < 0.01 || ahead < -halfLength - r || ahead > halfLength + r + speed * 1.2) return Infinity
-    if (Math.abs(py - lane(px)) > 0.991 + r + 0.04) return Infinity
+    if (Math.abs(py - lane(px)) > halfWidth + r + 0.04) return Infinity
     return Math.max(0, ahead - halfLength - r) / speed
   }
   function reset(at: number) {
     x = at
     speed = cruise
-    spin = 0
+    distance = 0
+    turn = 0
   }
   return { advance, obstructed, approach, reset }
 }
 
-export async function traffic(street: District, city: T.Group, cab: T.Group) {
-  const car = motor(street, taxi, -22.12)
-  const van = motor(street, courier, -124)
-  const coach = await deliveryVan()
-  cab.add(await driver('man-in-t-shirt'))
-  city.add(coach.root)
+export async function traffic(street: District, city: T.Group) {
+  const west = motor(street, aventador, -22.12)
+  const east = motor(street, centenario, -124)
+  const [coupe, roadster] = await Promise.all([loadCar(aventador), loadCar(centenario)])
+  city.add(coupe.root, roadster.root)
   let previous = -1,
     signal = -1
   function update(s: Moment, player: Point) {
     const dt = s.seconds - previous
     if (dt < 0 || dt > 0.25 || previous < 0) {
-      car.reset(80 - s.traffic * taxi.cruise)
-      van.reset(-124)
+      west.reset(80 - s.traffic * aventador.cruise)
+      east.reset(-124)
     } else if (Math.abs(s.traffic - ((signal + dt) % 18)) > 0.0001) {
-      car.reset(80 - s.traffic * taxi.cruise)
+      west.reset(80 - s.traffic * aventador.cruise)
     }
     signal = s.traffic
     previous = s.seconds
     const elapsed = dt > 0.25 ? 0 : Math.max(dt, 0)
-    coach.update(van.advance(elapsed, player), s.headlights)
-    return car.advance(elapsed, player)
+    coupe.update(west.advance(elapsed, player), s.headlights)
+    roadster.update(east.advance(elapsed, player), s.headlights)
   }
   function approach(x: number, y: number, r: number) {
-    return Math.min(car.approach(x, y, r), van.approach(x, y, r))
+    return Math.min(west.approach(x, y, r), east.approach(x, y, r))
   }
   function obstructed(x: number, y: number, r: number) {
-    return car.obstructed(x, y, r) || van.obstructed(x, y, r)
+    return west.obstructed(x, y, r) || east.obstructed(x, y, r)
   }
-  return { update, approach, obstructed }
+  return { update, approach, obstructed, vehicles: [coupe, roadster] }
 }

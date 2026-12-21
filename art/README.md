@@ -1,6 +1,27 @@
 # Rebuilding the walking assets
 
-The normal build reads the checked-in, compressed data. It needs no Python, art services or credentials. [Credits and asset licences](../notices/character/README.md) accompany the art.
+The normal build reads the checked-in, compressed data. It needs no Python, art services or credentials. [Credits and asset licences](../notices/README.md) accompany the art.
+
+## Traffic
+
+The two [SDC Performance cars](../notices/README.md#vehicles) use fixed Showroom inputs. After `npm ci`, run these commands at the repository root to reproduce the packed assets.
+
+```sh
+npm run walk:scene
+models=../source/showroom
+mkdir -p "$models"
+revision=426d97169c698a9a3f41b9e3319602c6e0c52811
+for name in aventador-lp700 roadster; do
+  for ext in glb ao; do
+    curl -fL "https://raw.githubusercontent.com/jeantimex/showroom/$revision/public/models/$name.$ext" -o "$models/$name.$ext"
+  done
+done
+node art/cars/import.mjs "$models"
+node art/character/pack.mjs
+npm test
+```
+
+The importer verifies all four SHA-256 digests. It uses the meshoptimizer modules bundled with Three.js offline and exports self-contained GLBs in metres, +Y up and +Z forward. Wheel pivot heights give the rolling radii. The four hub names, separate lamp finishes and paint extensions are read directly by the walk. No Showroom scripts, environment maps or external textures are needed at runtime.
 
 ## Playable character and pedestrians
 

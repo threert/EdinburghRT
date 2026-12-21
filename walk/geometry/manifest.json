@@ -1,7 +1,15 @@
 {
+  "aventador.bin": {
+    "bytes": 4106508,
+    "sha256": "5d72409a49cc5af1b856bbd2faa556ee91b08c025a00af37bae520009586ad1e"
+  },
   "business-woman.bin": {
     "bytes": 2260216,
     "sha256": "57491cfeef4c348b2dab9c2a00e9618dde8d89ff30c874ffa856ec733ad3c6c0"
+  },
+  "centenario.bin": {
+    "bytes": 3648316,
+    "sha256": "257857fefaa5dfc5feaff8d25fa96b1fb6a1240c5032b287c2115f2b9f66a227"
   },
   "fisherman.bin": {
     "bytes": 2341740,

@@ -69,7 +69,8 @@ const moreKeyboard: Control[] = [
   { keys: ['X'], label: 'next weather' },
   { keys: ['L'], label: 'all lights' },
   { keys: ['B'], label: 'street lights' },
-  { keys: ['H'], label: 'bring a car past' },
+  { keys: ['H'], label: 'call the Aventador' },
+  { keys: ['U'], label: 'switch headlights' },
   { keys: ['Esc'], label: 'free the mouse' },
 ]
 const moreTouch: Control[] = [
@@ -121,6 +122,15 @@ export function mountHints(renderer: unknown, game: ReturnType<typeof play>, sti
       { label: 'Recenter', run: () => game.tap('KeyC') },
       { label: 'Back to start', run: () => game.tap('KeyR') },
       { label: 'Freeze / resume time', run: () => game.tap('Space') },
+      {
+        label: 'Watch the Aventador',
+        run() {
+          game.tap('Digit7')
+          game.tap('KeyH')
+        },
+      },
+      { label: 'Switch headlights', run: () => game.tap('KeyU') },
+      ...(native ? [{ label: 'Switch reflections', run: () => game.tap('KeyI') }] : []),
     ],
     links: [
       { label: 'EdinburghRT', href: '/' },

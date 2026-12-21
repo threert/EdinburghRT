@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { SkinnedMesh, Vector3, type Group } from 'three/webgpu'
+import { Box3, SkinnedMesh, Vector3, type Group } from 'three/webgpu'
 import { unpack } from './rig.ts'
 import { seat, walkingRig } from '../walk/citizen.ts'
+import { aventador, centenario } from '../walk/vehicle.ts'
 import { cast } from '../walk/footpath.ts'
 import { umbrella } from '../walk/umbrella.ts'
 
@@ -67,17 +68,22 @@ test('every pavement model retains the full rig, PBR inputs and private pose sta
   }
 })
 
-test('drivers are seated in cab coordinates with hands at the steering wheel and feet at the pedals', async () => {
-  for (const name of ['teacher', 'man-in-t-shirt']) {
-    const { scene } = await unpack(name)
+test('drivers sit inside each cockpit with their hands at the wheel and feet in the footwell', async () => {
+  for (const car of [aventador, centenario]) {
+    const { scene } = await unpack(car.driver)
     const rig = seat(scene)
-    assert.ok(point(rig, 'Hips').distanceTo(new Vector3(0.014, 0, 0.916)) < 1e-5)
-    assert.ok(point(rig, 'Head').z > 1.35 && point(rig, 'Head').z < 1.58)
+    rig.position.fromArray(car.seat)
+    rig.updateMatrixWorld(true)
+    const bounds = new Box3().setFromObject(rig, true)
+    assert.ok(bounds.min.z > 0.175 && bounds.max.z < 1.13)
+    assert.ok(point(rig, 'Hips').distanceTo(rig.position) < 1e-5)
+    assert.ok(point(rig, 'Head').z > 0.8 && point(rig, 'Head').z < 0.94)
+    const steering = car === aventador ? new Vector3(0.56, 0.4, 0.74) : new Vector3(0.145, 0.356, 0.73)
     for (const side of ['Left', 'Right']) {
       const hand = point(rig, side + 'Hand')
-      assert.ok(hand.distanceTo(new Vector3(0.384, side === 'Left' ? 0.17 : -0.17, 1.319)) < 0.1)
-      const foot = point(rig, side + 'Foot')
-      assert.ok(foot.x > 0.43 && foot.x < 0.67 && foot.z < 0.6)
+      assert.ok(hand.distanceTo(steering.clone().add(new Vector3(0, side === 'Left' ? 0.15 : -0.15, 0))) < 0.09)
+      const foot = point(rig, side + 'Foot').sub(rig.position)
+      assert.ok(foot.x > 0.51 && foot.x < 0.64 && foot.z < 0 && foot.z > -0.12)
     }
   }
 })

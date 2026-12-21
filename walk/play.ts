@@ -10,6 +10,7 @@ import { deltaAngle, promenade } from './promenade.ts'
 
 const { sin, cos, atan2, min, max, hypot, abs, exp } = Math
 const { smoothstep, clamp, lerp } = MathUtils
+const movementKey = /^(Key[WASDQE]|Arrow)/
 const initial = promenade(0)
 const level = { pitch: -0.099, distance: 3.278, side: 0.413 }
 type Stop = { x: number; y: number; yaw: number; angle: number; pitch?: number; distance?: number; side?: number }
@@ -59,6 +60,7 @@ export function play(
   let lastSpeed = 0
   let recentre = 0
   let cut = true
+  let holdView = false
   let atLandmark = true
   let cursor: [number, number] | undefined
 
@@ -92,6 +94,7 @@ export function play(
     cut = true
   }
   function takeControl() {
+    holdView = false
     if (tour < 0) return
     atLandmark = false
     tour = -1
@@ -153,10 +156,16 @@ export function play(
     if (code === 'KeyX' || code === 'KeyN' || code === 'KeyL') keepConditions = true
     if (code === 'Enter' || /^Digit[1-6]$/.test(code)) keepConditions = false
     if (sky.key(code)) {
+      // Freeze the camera with a stationary player. Otherwise the camera
+      // arm springs back as soon as a passing car stops approaching.
+      if (code === 'Space' || code === 'KeyP') {
+        holdView = sky.paused && !cut && speed === 0 && recentre <= 0 &&
+          abs(lens.distance - targetRange) < 0.001 && ![...keys].some((key) => movementKey.test(key))
+      }
       if (/^(Digit[1-6]|Key[JKT]|BracketLeft|BracketRight)$/.test(code)) takeControl()
       return
     }
-    if (/^(Key[WASDQE]|Arrow)/.test(code)) takeControl()
+    if (movementKey.test(code)) takeControl()
     if (/^(Key[QE]|Arrow)/.test(code)) atLandmark = false
   }
   function look(dx: number, dy: number) {
@@ -357,7 +366,7 @@ export function play(
       }
     }
     const s = sky.advance(dt)
-    if (tour >= 0 && sky.paused && !cut) {
+    if ((tour >= 0 || holdView) && sky.paused && !cut) {
       body.continuous = true
       return { s, body, view: place(0), tour, restart: false }
     }

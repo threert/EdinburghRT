@@ -77,6 +77,28 @@ test('calling a car keeps it in the cathedral shot on phones and respects a manu
   }
 })
 
+test('freezing an approaching car holds the exact camera until the player takes over', () => {
+  const car = motor(street, aventador, -28)
+  const game = play(street, new PerspectiveCamera(49, 16 / 9), car.obstructed, car.approach)
+  game.tap('Digit7')
+  for (let i = 0; i < 24; i++) car.advance(1 / 30, game.advance(1 / 30).body)
+  const before = game.advance(1 / 30)
+  assert.ok(before.view.range < game.lens.distance - 0.3)
+  game.tap('Space')
+  for (const code of ['KeyU', 'KeyI', 'KeyU', 'KeyI']) {
+    game.tap(code)
+    for (let i = 0; i < 30; i++) assert.deepEqual(game.advance(1 / 30).view, before.view)
+  }
+  game.look(90, 0)
+  const manual = game.advance(1 / 30)
+  assert.notEqual(manual.view.yaw, before.view.yaw)
+  assert.ok(game.sky.paused)
+  game.tap('Space')
+  game.key('ArrowLeft')
+  game.tap('Space')
+  assert.ok(game.advance(1 / 30).view.yaw > manual.view.yaw)
+})
+
 test('a stationary traffic clock does not push a distant camera forward', () => {
   const car = motor(street, aventador, -38)
   const game = play(street, new PerspectiveCamera(), car.obstructed, car.approach)

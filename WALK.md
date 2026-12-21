@@ -81,7 +81,7 @@ npm run walk:record -- close 1280x720 24
 
 `passage` follows the walk. `shelter` isolates weather, lamp and indirect-light switches under the arch. `controls` covers walking, sprinting, orbit, zoom and changing location from the shoulder-height start. `mile` visits the three landmarks over 24 seconds. At 17 and 19 seconds compare the street lights off and on with the same camera and frozen simulation. `close` follows the descent to the first landing and orbits the armour as the lanterns come on. The recorder rejects raster fallback, missing geometry and pending textures.
 
-The 18-second `traffic` recording holds the Aventador while its headlights switch off and back on at seconds 1–3. At seconds 14–16, compare both cars with indirect reflections on, off and on again. The script checks that time, traffic and the other light settings stay fixed during each comparison.
+The 18-second `traffic` recording holds the Aventador while its headlights switch off and back on at seconds 1–3. At seconds 14–16, compare both cars with indirect reflections on, off and on again. The script checks that the camera, player pose, time, traffic and other light settings stay fixed during each comparison.
 
 ## Compare light transport
 

@@ -77,6 +77,7 @@ if (scene === 'traffic') {
   for (const [start, key] of [[1, 'headlights'], [14, 'reflections']] as const) {
     const fixed = states[start]
     for (let i = 0; i < 3; i++) {
+      assert.deepEqual(poses[start + i], poses[start], 'Camera or player moved during ' + key + ' comparison')
       assert.deepEqual(states[start + i], { ...fixed, frame: (start + i) * fps, [key]: i !== 1 })
     }
   }

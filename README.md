@@ -25,7 +25,7 @@ Two 2026 Tesla Model Y Performance cars meet on High Street. Ultra Red heads wes
 ## Play
 
 - **[Web](https://edinburgh.threert.app/play/)** uses WebGPU rasterization and a sun shadow map. Allow about 220 MB for the first download and extra time for the device to compile shaders. Phones and tablets first offer the app and download only after **Walk here in the browser**. The [original first-person viewer](https://edinburgh.threert.app/classic/) remains available.
-- **[ThreeRT](https://threert.dev/download/)** traces shadows, reflections and indirect light on supported hardware. On Android it needs Vulkan ray tracing (tested on the AYN Thor). Select **Open in ThreeRT** on the [landing page](https://edinburgh.threert.app/) or open `threert://github.com/threert/EdinburghRT`. The [manifest](threert.json) points to the third-person v2 package. Older clients may lack newer reconstruction and exposure features. Build the desktop sample below to reproduce the full renderer.
+- **[ThreeRT](https://threert.dev/download/)** traces shadows, reflections and indirect light on supported hardware. On Android it needs Vulkan ray tracing (tested on the AYN Thor). Select **Open in ThreeRT** on the [landing page](https://edinburgh.threert.app/) or open `threert://github.com/threert/EdinburghRT`. The [manifest](threert.json) points to the third-person v2 package. Build 5 restores the ray tracing switch on older clients. If you have build 4, open it once online to refresh the plan. The scene files stay cached. Updated players also provide newer motion reconstruction, dynamic resolution and car paint reflections.
 
 ## Controls
 
@@ -63,13 +63,15 @@ The first run restores the compressed geometry and checks 41 assets. Reserve at 
 
 ## Native hybrid ray tracing
 
-Use a GPU with hardware ray queries, Rust and the [desktop prerequisites](https://github.com/meshy-dev/ThreeRT/blob/120a8d9a62cdf37006b0670bad74f54657791305/webgpu/HYBRID.md). We tested the 2026 Model Y on Apple M5 with Metal and on an NVIDIA GeForce RTX 5070 Laptop GPU with Vulkan. The wet-paving comparison uses MetalFX on M5. From this checkout after `npm ci`, use a sibling SDK or set `THREERT_DIR`.
+Use a GPU with hardware ray queries, Rust and the [desktop prerequisites](https://github.com/meshy-dev/ThreeRT/blob/52c3aa50367d64b1503154ce77438366d120dec0/webgpu/HYBRID.md). We tested the 2026 Model Y on Apple M5 with Metal and on an NVIDIA GeForce RTX 5070 Laptop GPU with Vulkan. The wet-paving comparison uses MetalFX on M5. From this checkout after `npm ci`, use a sibling SDK or set `THREERT_DIR`.
 
 This SDK revision includes the desktop asset and reconstruction changes in [ThreeRT #496](https://github.com/meshy-dev/ThreeRT/pull/496) and the clearcoat, motion, Metal shadow and temporal reconstruction fixes in [ThreeRT #497](https://github.com/meshy-dev/ThreeRT/pull/497).
 
+[ThreeRT #503](https://github.com/meshy-dev/ThreeRT/pull/503) expands lighting presets into settings older players understand. Packaging checks the full base profile and the separate 60 FPS target. It stops before uploading if the publishing SDK produces an incompatible profile.
+
 ```sh
 git clone --no-checkout https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
-git -C ../ThreeRT checkout --detach 120a8d9a62cdf37006b0670bad74f54657791305
+git -C ../ThreeRT checkout --detach 52c3aa50367d64b1503154ce77438366d120dec0
 npm --prefix ../ThreeRT ci
 npm run build
 npm run test:native

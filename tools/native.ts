@@ -53,8 +53,8 @@ if (command === 'build') {
     { cwd: sdk },
   )
   if (walk && process.exitCode === 0) {
-    // Preserve the credits and their relative source links beside a portable desktop build.
-    for (const path of ['WALK.md', 'notices', 'art', 'walk/scene/surroundings.json'])
+    // Keep the walk guide, its comparison and the credits usable offline.
+    for (const path of ['WALK.md', 'docs/clearcoat.webp', 'notices', 'art', 'walk/scene/surroundings.json'])
       cpSync(join(root, path), join(output, path), { recursive: true, filter: (p) => !p.endsWith('__pycache__') })
     cpSync(join(sdk, 'THIRD_PARTY_NOTICES.md'), join(output, 'notices', 'ThreeRT-components.md'))
   }

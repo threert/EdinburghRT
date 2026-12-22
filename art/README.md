@@ -4,25 +4,21 @@ The normal build reads the checked-in, compressed data. It needs no Python, art 
 
 ## Traffic
 
-Both cars use one [2026 Model Y Performance](../notices/README.md#vehicles) from [Showroom](https://github.com/jeantimex/showroom/blob/01f8102d1adf60e7a439faffd8c977b3a3d07807/ASSETS.md). The [asset terms](../notices/CC-BY-NC-4.0.txt) are separate from the MIT software licence. To reproduce the checked-in file, run these commands from the project root. Keep the source folder under the project so the pinned panel code resolves the same copy of Three.js as the importer.
+Both cars use the [2026 Tesla Model Y Performance](https://sketchfab.com/3d-models/2026-tesla-model-y-performance-8a0bc252f9da4015a02a7bd99efd4847) by [BloxBloger](https://sketchfab.com/BloxBloger) under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) for noncommercial use. See the [changes to the model](../notices/README.md#vehicles) and the [MIT notice for the processing code](../notices/Showroom-MIT.txt). To reproduce the checked-in file, run these commands from the project root. Keep the source folder under the project so the pinned panel code resolves the same copy of Three.js as the importer.
 
 ```sh
 npm ci
 npm run walk:scene
-source_url=https://raw.githubusercontent.com/jeantimex/showroom/01f8102d1adf60e7a439faffd8c977b3a3d07807
-models=out/showroom
-mkdir -p "$models"
-curl -fL "$source_url/public/models/model-y.glb" -o "$models/model-y.glb"
-curl -fL "$source_url/public/models/model-y.ao" -o "$models/model-y.ao"
-curl -fL "$source_url/vehicles/tesla/model-y/panel-normals.js" -o "$models/panel-normals.mjs"
+models=out/model-y
+sh art/cars/fetch.sh "$models"
 node art/cars/import.mjs "$models"
 node art/character/pack.mjs
 npm test
 ```
 
-The importer checks all three SHA-256 digests before loading the refinement code. It decodes the packed vertices, aligns the body to +Z in metres and runs Showroom’s curved-panel pass. The 444,376 visibility values follow the exact mesh traversal order, including glass. Only after matching them does it split the axles into four hubs and sharpen the spoke edges. The finished geometry preserves all 828,908 refined triangles, plus the two sets of plate lettering.
+The importer checks all three SHA-256 digests before loading the refinement code. It decodes the packed vertices, aligns the body to +Z in metres and refines curved panel normals. The 444,376 visibility values follow the exact mesh traversal order, including glass. Only after matching them does it split the axles into four hubs and sharpen the spoke edges. The finished geometry preserves all 828,908 refined triangles, plus the two sets of plate lettering.
 
-The browser and ThreeRT each read a single self-contained GLB. The two instances share vertex and index buffers, with separate paint, lamps, drivers and wheel transforms. No network requests to Showroom, texture transcoder or Python runtime are required to play.
+The browser and ThreeRT each read a single self-contained GLB. The two instances share vertex and index buffers, with separate paint, lamps, drivers and wheel transforms. Playback needs no external model service, texture transcoder or Python runtime.
 
 ## Playable character and pedestrians
 

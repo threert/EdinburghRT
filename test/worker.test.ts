@@ -200,8 +200,8 @@ test('existing and new clients load the same release atomically, classic stays p
 })
 
 test('the browser and native walk share one compressed Model Y and its decoded checksum', async () => {
-  const name = 'model-y-performance.bin'
-  assert.equal('model-3.bin' in walk || 'model-y.bin' in walk, false)
+  const name = 'model-y-performance-v2.bin'
+  assert.equal('model-3.bin' in walk || 'model-y.bin' in walk || 'model-y-performance.bin' in walk, false)
   const data = new Uint8Array(readFileSync(join(root, 'walk', 'geometry', name + '.br')))
   const { env: e } = env({ ['scene/' + name]: { data, type: 'application/octet-stream', encoding: 'br' } })
   for (const base of ['/scene/', '/threert/v2/scene/']) {
@@ -230,6 +230,27 @@ test('shared walk and film links expose the current preview before JavaScript ru
     assert.ok(head.includes('name="twitter:card" content="summary_large_image"'), route)
     const alt = /property="og:image:alt" content="([^"]+)"/.exec(head)?.[1]
     assert.ok(alt && head.includes('name="twitter:image:alt" content="' + alt + '"'), route)
+  }
+})
+
+test('Model Y credits point to the artist, original work and noncommercial terms', () => {
+  const original = 'https://sketchfab.com/3d-models/2026-tesla-model-y-performance-8a0bc252f9da4015a02a7bd99efd4847'
+  const licence = 'https://creativecommons.org/licenses/by-nc/4.0/'
+  const read = (file: string) => readFileSync(join(root, file), 'utf8')
+  const notes = read('notices/README.md').split('## Vehicles')[1]!.split('## People')[0]!
+  const movie = readFileSync(join(root, 'web/site', film.path))
+  const moov = movie.readUInt32BE(0)
+  assert.equal(movie.toString('ascii', moov + 4, moov + 8), 'moov')
+  const header = movie.toString('utf8', moov, moov + movie.readUInt32BE(moov))
+  for (const source of [read('README.md'), read('README.zh-CN.md'), notes, read('web/site/index.html'), header]) {
+    assert.ok(source.includes(original))
+    assert.ok(source.includes('BloxBloger'))
+    assert.ok(source.includes(licence))
+    assert.doesNotMatch(source, /showroom|separate (?:project )?permission for this use|另获授权/i)
+  }
+  for (const page of ['web/site/hybrid/index.html', 'walk/index.html']) {
+    const html = read(page)
+    assert.ok(html.includes('Model Y by BloxBloger') && html.includes('/#credits'))
   }
 })
 

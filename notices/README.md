@@ -20,11 +20,11 @@ The High Street extension uses the same sources for its road centreline, elevati
 
 ## Vehicles
 
-The red and pearl white cars use the [2026 Tesla Model Y Performance](https://sketchfab.com/3d-models/2026-tesla-model-y-performance-8a0bc252f9da4015a02a7bd99efd4847) by [BloxBloger](https://sketchfab.com/BloxBloger), published under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) ([full terms](CC-BY-NC-4.0.txt)). The [intermediate rig](https://github.com/jamesalmeida/tesla-infotainment/tree/f090a05eec1aaaed684cc6c140c8e139f4fe0f48/public/car-models) separates the closures and axles.
+**[2026 Tesla Model Y Performance](https://sketchfab.com/3d-models/2026-tesla-model-y-performance-8a0bc252f9da4015a02a7bd99efd4847)** by **[BloxBloger](https://sketchfab.com/BloxBloger)**. The model is available under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) ([full terms](CC-BY-NC-4.0.txt)) for noncommercial use only. For commercial use, obtain permission from the rights holder.
 
-Yong Su’s [Showroom](https://github.com/jeantimex/showroom/blob/01f8102d1adf60e7a439faffd8c977b3a3d07807/ASSETS.md) provides the [model](https://github.com/jeantimex/showroom/blob/01f8102d1adf60e7a439faffd8c977b3a3d07807/public/models/model-y.glb), [baked visibility](https://github.com/jeantimex/showroom/blob/01f8102d1adf60e7a439faffd8c977b3a3d07807/public/models/model-y.ao), [panel refinement](https://github.com/jeantimex/showroom/blob/01f8102d1adf60e7a439faffd8c977b3a3d07807/vehicles/tesla/model-y/panel-normals.js) and [finishes](https://github.com/jeantimex/showroom/blob/01f8102d1adf60e7a439faffd8c977b3a3d07807/vehicles/tesla/model-y/index.js). The [MIT notice](Showroom-MIT.txt) covers the software. The public vehicle licence is noncommercial. EdinburghRT uses the vehicle with separate project permission. No additional permission is granted to downstream users.
+The [intermediate export](https://github.com/jamesalmeida/tesla-infotainment/tree/f090a05eec1aaaed684cc6c140c8e139f4fe0f48/public/car-models) by jamesalmeida compressed the model and separated the doors. Further processing refined the panel normals, closed the doors and added paint finishes and baked vertex occlusion.
 
-EdinburghRT [repackages the refined mesh](../art/cars/import.mjs) for two independent cars in motion. Changes include vertex shading, street lighting, clearcoat, glazing, projector and tail lamp profiles, the Performance badge, fictional registrations, steering, wheel motion and seated drivers. The gallery and videos show these adaptations. Names and marks belong to their respective owners. No endorsement is implied.
+EdinburghRT [adapted the mesh](../art/cars/import.mjs) for the red and pearl white cars in the walk, gallery and films. Changes include vertex shading, clearcoat, glazing, headlamps, tail lights, the Performance badge, fictional registrations, steering, wheel motion and seated drivers. Names and marks belong to their respective owners.
 
 ## People and movement
 
@@ -36,6 +36,7 @@ EdinburghRT [repackages the refined mesh](../art/cars/import.mjs) for two indepe
 
 ## Rendering
 
+- The offline panel processing code carries a separate [MIT software notice](Showroom-MIT.txt).
 - [ThreeRT](https://github.com/meshy-dev/ThreeRT) by Meshy LLC. [MIT notice](ThreeRT-MIT.txt) and [component notices](https://github.com/meshy-dev/ThreeRT/blob/91df81979cbcbb5569b6996ca5324fc1a580da40/THIRD_PARTY_NOTICES.md).
 - [Three.js](https://github.com/mrdoob/three.js) by the three.js authors. [MIT notice](three-MIT.txt).
 

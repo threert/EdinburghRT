@@ -6,7 +6,7 @@ import { seatedDriver } from './citizen.ts'
 // Local +X drives forward, +Y is left, +Z is up. Axle offsets are measured
 // from the centre of the body, not the midpoint between the two axles.
 const modelY = {
-  model: 'model-y-performance', halfLength: 2.395, halfWidth: 1.064,
+  model: 'model-y-performance-v2', halfLength: 2.395, halfWidth: 1.064,
   front: { x: 1.48295, track: 1.60856 }, rear: { x: -1.42471, track: 1.60856 },
   lamp: [2.262, 0.778, 0.641], projectorIntensity: 16,
 } as const

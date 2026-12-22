@@ -25,7 +25,7 @@
 ## 直接体验
 
 - **[网页版](https://edinburgh.threert.app/play/)** 使用 WebGPU 光栅渲染和太阳阴影贴图。首次下载约 220 MB，还需要等待本机编译着色器。手机和平板会先推荐 App，点 **Walk here in the browser** 后才开始下载。也可以进入[经典第一人称版](https://edinburgh.threert.app/classic/)。
-- **[ThreeRT](https://threert.dev/download/)** 在受支持的设备上使用硬件光追计算阴影、反射和间接光。Android 需要支持 Vulkan 光追的设备（已在 AYN Thor 上测试）。安装后在[首页](https://edinburgh.threert.app/)点「在 ThreeRT 中打开」，或访问 `threert://github.com/threert/EdinburghRT`。[启动清单](threert.json) 指向 v2 第三人称包。Build 5 修复了旧客户端打不开光追的问题。如果之前安装了 Build 4，联网重新进入一次即可更新清单，场景无需重新下载。新版客户端还提供运动重建、动态分辨率和车漆反射修正。
+- **[ThreeRT](https://threert.dev/download/)** 在受支持的设备上使用硬件光追计算阴影、反射和间接光。Android 需要支持 Vulkan 光追的设备（已在 AYN Thor 上测试）。安装后在[首页](https://edinburgh.threert.app/)点「在 ThreeRT 中打开」，或访问 `threert://github.com/threert/EdinburghRT`。[启动清单](threert.json) 指向 v2 第三人称包。Build 6 更新了车型署名，保留了 Build 5 对旧客户端光追开关的修复。联网重新进入即可更新，街景和角色文件仍可复用。新版客户端还提供运动重建、动态分辨率和车漆反射修正。
 
 ## 操作
 
@@ -106,7 +106,7 @@ npm start
 
 ## 署名
 
-两辆车均采用 [Showroom 的 2026 款 Model Y Performance](https://github.com/jeantimex/showroom/blob/01f8102d1adf60e7a439faffd8c977b3a3d07807/ASSETS.md)，原作者为 BloxBloger。该模型公开许可为 CC BY-NC 4.0，项目另获授权。详见[车型来源与授权](notices/README.md#vehicles)。
+红白两辆车都采用 [BloxBloger](https://sketchfab.com/BloxBloger) 创作的 [2026 Tesla Model Y Performance](https://sketchfab.com/3d-models/2026-tesla-model-y-performance-8a0bc252f9da4015a02a7bd99efd4847) 模型，按 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 许可，仅限非商业使用。EdinburghRT 调整了车漆、灯光和车辆动画。详见[模型来源与改动](notices/README.md#vehicles)。
 
 白甲、行人和角色动作改编自 [Grab3D 的 CC0 资产](notices/character/README.md)。
 

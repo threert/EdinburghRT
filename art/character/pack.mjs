@@ -9,7 +9,7 @@ const data = resolve(root, 'walk/scene')
 const file = resolve(root, 'walk/geometry/manifest.json')
 const manifest = JSON.parse(readFileSync(file, 'utf8'))
 for (const name of readdirSync(data).filter((n) =>
-  /^(?:(?:space-marine|business-woman|teacher|man-in-t-shirt|fisherman|model-y-performance)\.bin$|surroundings\.json$|fronts\.jpg$)/.test(n),
+  /^(?:(?:space-marine|business-woman|teacher|man-in-t-shirt|fisherman|model-y-performance-v2)\.bin$|surroundings\.json$|fronts\.jpg$)/.test(n),
 )) {
   const buf = readFileSync(resolve(data, name))
   if (name.endsWith('.bin')) {

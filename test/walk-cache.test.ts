@@ -11,11 +11,11 @@ test('a vehicle change excludes old decoded geometry and preserves work in progr
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const folder = join(root, 'walk', 'scene')
   mkdirSync(folder, { recursive: true })
-  const files = ['block0.bin', 'fronts.jpg', 'model-y-performance.bin']
-  for (const name of [...files, 'model-3.bin', 'model-y.bin']) writeFileSync(join(folder, name), name)
+  const files = ['block0.bin', 'fronts.jpg', 'model-y-performance-v2.bin']
+  for (const name of [...files, 'model-3.bin', 'model-y.bin', 'model-y-performance.bin']) writeFileSync(join(folder, name), name)
   const backup = setAsideUnlisted(root)
   assert.ok(backup)
-  for (const name of ['model-3.bin', 'model-y.bin']) assert.equal(readFileSync(join(backup, name), 'utf8'), name)
+  for (const name of ['model-3.bin', 'model-y.bin', 'model-y-performance.bin']) assert.equal(readFileSync(join(backup, name), 'utf8'), name)
   assert.deepEqual(readdirSync(folder).sort(), files)
   assert.equal(setAsideUnlisted(root), undefined)
 })

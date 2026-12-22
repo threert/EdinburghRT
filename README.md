@@ -25,7 +25,7 @@ Two 2026 Tesla Model Y Performance cars meet on High Street. Ultra Red heads wes
 ## Play
 
 - **[Web](https://edinburgh.threert.app/play/)** uses WebGPU rasterization and a sun shadow map. Allow about 220 MB for the first download and extra time for the device to compile shaders. Phones and tablets first offer the app and download only after **Walk here in the browser**. The [original first-person viewer](https://edinburgh.threert.app/classic/) remains available.
-- **[ThreeRT](https://threert.dev/download/)** traces shadows, reflections and indirect light on supported hardware. On Android it needs Vulkan ray tracing (tested on the AYN Thor). Select **Open in ThreeRT** on the [landing page](https://edinburgh.threert.app/) or open `threert://github.com/threert/EdinburghRT`. The [manifest](threert.json) points to the third-person v2 package. Build 5 restores the ray tracing switch on older clients. If you have build 4, open it once online to refresh the plan. The scene files stay cached. Updated players also provide newer motion reconstruction, dynamic resolution and car paint reflections.
+- **[ThreeRT](https://threert.dev/download/)** traces shadows, reflections and indirect light on supported hardware. On Android it needs Vulkan ray tracing (tested on the AYN Thor). Select **Open in ThreeRT** on the [landing page](https://edinburgh.threert.app/) or open `threert://github.com/threert/EdinburghRT`. The [manifest](threert.json) points to the third-person v2 package. Build 6 updates the vehicle credit and keeps the ray tracing fix from build 5. Open the walk online to refresh the package. The street and character files stay cached. Updated players also provide newer motion reconstruction, dynamic resolution and car paint reflections.
 
 ## Controls
 
@@ -104,7 +104,7 @@ The [slider](https://edinburgh.threert.app/#light) also lets you isolate two cha
 
 ## Credits
 
-Both Tesla finishes use [Showroom’s Model Y Performance](https://github.com/jeantimex/showroom/blob/01f8102d1adf60e7a439faffd8c977b3a3d07807/ASSETS.md) by BloxBloger, adapted for the walk. The public asset licence is CC BY-NC 4.0. EdinburghRT has separate permission for this use. See the [vehicle credits and permissions](notices/README.md#vehicles).
+Both cars use the [2026 Tesla Model Y Performance](https://sketchfab.com/3d-models/2026-tesla-model-y-performance-8a0bc252f9da4015a02a7bd99efd4847) by [BloxBloger](https://sketchfab.com/BloxBloger), licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) for noncommercial use. EdinburghRT adapted the paint, lights and motion. See the [full list of changes](notices/README.md#vehicles).
 
 White armour, pedestrians and animations adapted from [Grab3D under CC0](notices/character/README.md).
 

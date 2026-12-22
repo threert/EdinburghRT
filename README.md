@@ -8,7 +8,7 @@
   <a href="README.zh-CN.md">中文</a>
 </p>
 
-<a href="https://edinburgh.threert.app/"><img src="docs/after-rain.webp" width="100%" alt="A visitor in white armour on the wet paving in front of St Giles’ Cathedral"></a>
+<a href="https://edinburgh.threert.app/"><img src="docs/after-rain.webp" width="100%" alt="A red Tesla Model Y approaches a visitor in white armour outside St Giles’ Cathedral"></a>
 
 Walk from St Giles’ Cathedral to the arcade, get caught in a shower and follow the street lights down the steps by the red phone box. Press **M** for the 57-second guided walk. Choose weather, lighting or time of day before or during the tour to keep your own conditions. Move or turn the camera to take over. The same Three.js scene runs in a WebGPU browser and in [ThreeRT](https://github.com/meshy-dev/ThreeRT).
 

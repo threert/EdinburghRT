@@ -213,6 +213,26 @@ test('the browser and native walk share one compressed Model Y and its decoded c
   }
 })
 
+test('shared walk and film links expose the current preview before JavaScript runs', () => {
+  const dir = join(root, 'web', 'site')
+  const origin = 'https://edinburgh.threert.app'
+  for (const [page, route, image] of [
+    [join(dir, 'index.html'), '/', 'card.jpg'],
+    [join(root, 'walk', 'index.html'), '/play/', 'card.jpg'],
+    [join(dir, 'hybrid', 'index.html'), '/hybrid/', 'media/threert-hybridrenderer.jpg'],
+  ] as const) {
+    const head = readFileSync(page, 'utf8').split('</head>')[0]!
+    const version = createHash('sha256').update(readFileSync(join(dir, image))).digest('hex').slice(0, 12)
+    const url = origin + '/' + image + '?v=' + version
+    assert.ok(head.includes('property="og:url" content="' + origin + route + '"'), route)
+    assert.ok(head.includes('property="og:image" content="' + url + '"'), route)
+    assert.ok(head.includes('name="twitter:image" content="' + url + '"'), route)
+    assert.ok(head.includes('name="twitter:card" content="summary_large_image"'), route)
+    const alt = /property="og:image:alt" content="([^"]+)"/.exec(head)?.[1]
+    assert.ok(alt && head.includes('name="twitter:image:alt" content="' + alt + '"'), route)
+  }
+})
+
 test('the English film, captions and deployed range metadata agree', () => {
   const dir = join(root, 'web', 'site')
   const video = readFileSync(join(dir, film.path))

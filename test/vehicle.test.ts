@@ -27,7 +27,10 @@ for (const spec of [ultraRed, pearlWhite]) {
   test(spec.registration + ' fits the collision bounds and carries its own finishes and attribution', async () => {
     const { root, materials, parts, asset } = await fixture(spec)
     assert.match(asset.copyright ?? '', /Tesla Model Y Performance.*BloxBloger.*CC BY-NC 4\.0.*sketchfab\.com.*EdinburghRT/i)
-    assert.match(asset.copyright ?? '', /jamesalmeida.*jeantimex\/showroom/)
+    assert.ok(asset.copyright?.includes('https://sketchfab.com/3d-models/2026-tesla-model-y-performance-8a0bc252f9da4015a02a7bd99efd4847'))
+    assert.ok(asset.copyright?.includes('https://creativecommons.org/licenses/by-nc/4.0/'))
+    assert.match(asset.copyright ?? '', /Noncommercial use only.*jamesalmeida.*EdinburghRT adapted/)
+    assert.doesNotMatch(asset.copyright ?? '', /github\.com|showroom|project permission/i)
     const box = new T.Box3().setFromObject(root, true)
     assert.ok(Math.abs(box.min.z) < 0.001)
     assert.ok(Math.abs(box.max.z - 1.6523) < 0.002)

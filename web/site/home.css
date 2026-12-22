@@ -94,7 +94,9 @@ dialog { padding: 0; background: #000; width: min(92vw,1600px,calc(177.77svh - 1
 dialog::backdrop { background: #000 }
 video { aspect-ratio: 16/9 }
 #close { position: absolute; width: 44px; height: 44px; font-size: 32px; line-height: 1; right: -10px; top: -48px }
-#download { position: absolute; bottom: -40px; right: 0; font-size: 13px; padding: 9px 0 }
+#artist, #download { position: absolute; bottom: -40px; font-size: 13px; padding: 9px 0 }
+#artist { left: 0 }
+#download { right: 0 }
 html:has(dialog[open]) { overflow: hidden }
 :lang(zh-Hans) h1 { font-size: clamp(72px,7.2vw,128px); line-height: 1.08; font-family: "Songti SC","STSong","Noto Serif CJK SC",serif; letter-spacing: .02em }
 :lang(zh-Hans) em { font-style: normal }
@@ -160,6 +162,7 @@ html:has(dialog[open]) { overflow: hidden }
 @media (max-width: 670px) and (orientation: portrait) {
   dialog { width: 100vw; max-width: 100vw }
   #close { right: 2px }
+  #artist { left: 14px }
   #download { right: 14px }
 }
 @media (prefers-reduced-motion: reduce) {

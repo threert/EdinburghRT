@@ -1,4 +1,4 @@
-// Convert the approved Showroom asset once. The game needs neither Meshopt,
+// Convert the Model Y once for both cars. The game needs neither Meshopt,
 // a WebGL context, nor a fetch from the upstream repository.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -158,8 +158,8 @@ globalThis.FileReader = class {
 }
 const copyright = '2026 Tesla Model Y Performance by BloxBloger, CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/ · ' +
   'https://sketchfab.com/3d-models/2026-tesla-model-y-performance-8a0bc252f9da4015a02a7bd99efd4847 · ' +
-  'Rig via jamesalmeida, panel refinement and vertex occlusion via https://github.com/jeantimex/showroom · ' +
-  'EdinburghRT: street finishes, lights, plates, moving wheels and seated drivers.'
+  'Noncommercial use only. Intermediate export by jamesalmeida with separated doors. Panel normals refined and vertex occlusion baked. · ' +
+  'EdinburghRT adapted the paint, lights, plates, wheels and drivers.'
 const glb = await new GLTFExporter().parseAsync(car, { binary: true, copyright })
-writeFileSync(join(import.meta.dirname, '../../walk/scene/model-y-performance.bin'), Buffer.from(glb))
+writeFileSync(join(import.meta.dirname, '../../walk/scene/model-y-performance-v2.bin'), Buffer.from(glb))
 console.log(triangles, 'Showroom triangles,', offset, 'AO samples,', batches.size, 'batches,', glb.byteLength, 'bytes')

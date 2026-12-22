@@ -11,7 +11,9 @@ a:hover, button:hover { color: #ffce8c }
   #arrival { background-image: linear-gradient(14deg,#0a111bed 4%,#0d19255e 63%,#080f172b), url('../web/site/media/after-rain-1280.webp'), url('data:image/jpeg;base64,/9j/2wBDAAwJCQsJCAwLCgsODQwPEx8UExEREyYbHRcfLSgwLywoLCsyOEg9MjVENissPlU/REpMUFFQMDxYXldOXkhPUE3/2wBDAQ0ODhMQEyUUFCVNMywzTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU3/wAARCAAXACgDASIAAhEBAxEB/8QAGQAAAgMBAAAAAAAAAAAAAAAAAAYDBAUH/8QAKBAAAgEDBAEDBAMAAAAAAAAAAQIDAAQRBRIhMQYiQVETM2FxkaHR/8QAFwEAAwEAAAAAAAAAAAAAAAAAAQIDAP/EABkRAQEBAQEBAAAAAAAAAAAAAAEAEQIxIf/aAAwDAQACEQMRAD8AYZbiOMruPDMFz8fusA+T5uwqRAxKxVgDye+c9fml/UPIbq8f7YjjRvSo55z2fmqBfcpyyqZHz37VXZMnNNeM+oW8cSYjOA6t3knH9UxrbySKcDruuVS3Jim3RPhhzweRTp4brCwm4juC2yRQ+484Yf7mlemY5Kxr862dm0LPiWb0ge+Pc/xRWB5BfTXd88kqgbSNgHW0dGisu+kQzyzZrBVz6vz0KiFkoIJY8dUUUWAV+10+1nmBkQscfNPGneN6bc2ePo/TYc7l7P7zRRUmofCiv/GbG0s1eNNznveARRRRRl2//9k=') }
 }
 #arrival.ready { pointer-events: none; opacity: 0 }
-.back { position: absolute; left: max(6vw, 24px); top: max(6vh, env(safe-area-inset-top)); text-decoration: none }
+.back { position: absolute; left: max(6vw, 24px); top: max(6vh, env(safe-area-inset-top)); right: max(6vw, 24px); display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 5px 12px; text-shadow: 0 1px 5px #000 }
+.back a:first-child { text-decoration: none }
+.back a:last-child { font-size: 12px }
 .intro { position: absolute; left: max(6vw, 24px); bottom: max(9vh, env(safe-area-inset-bottom)); width: min(480px, 85vw) }
 .eyebrow { text-transform: uppercase; font-weight: 600; letter-spacing: .2em; font-size: 11px; color: #eec49c }
 h1 { margin: 8px 0; font: normal clamp(42px,6vw,76px)/1.08 "Iowan Old Style", Georgia, serif; letter-spacing: -.045em }

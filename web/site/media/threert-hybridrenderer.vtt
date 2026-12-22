@@ -42,6 +42,7 @@ Sunlight catches the visor.
 00:00:25.500 --> 00:00:27.667
 Shop lights reflect on wet stone.
 
-00:00:27.667 --> 00:00:30.000
-ThreeRT HybridRenderer
+00:00:27.667 --> 00:00:30.000 line:3%
 [Final chord rings out]
+ThreeRT HybridRenderer
+Cinematic lighting with simple Three.js

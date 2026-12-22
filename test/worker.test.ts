@@ -225,8 +225,10 @@ test('the English film, captions and deployed range metadata agree', () => {
   assert.match(captions, /^WEBVTT/)
   assert.doesNotMatch(captions, /\p{Script=Han}/u)
   assert.match(captions, /WebView/)
-  assert.match(captions, /ThreeRT HybridRenderer/)
-  const timings = [...captions.matchAll(/^(\d\d:\d\d:\d\d\.\d{3}) --> (\d\d:\d\d:\d\d\.\d{3})$/gm)]
+  const closingCue = captions.trimEnd().split('\n\n').at(-1)!
+  assert.match(closingCue, /^00:00:27\.667 --> 00:00:30\.000 line:3%\n/)
+  assert.match(closingCue, /ThreeRT HybridRenderer\nCinematic lighting with simple Three\.js$/)
+  const timings = [...captions.matchAll(/^(\d\d:\d\d:\d\d\.\d{3}) --> (\d\d:\d\d:\d\d\.\d{3})(?: line:\d+%)?$/gm)]
   assert.ok(timings.length > 0)
   let end = '00:00:00.000'
   for (const [, start, stop] of timings) {

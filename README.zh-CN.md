@@ -8,7 +8,7 @@
   <a href="README.md">English</a>
 </p>
 
-<a href="https://edinburgh.threert.app/"><img src="docs/after-rain.webp" width="100%" alt="雨后的石板路上，白甲旅人在圣吉尔斯大教堂前驻足"></a>
+<a href="https://edinburgh.threert.app/"><img src="docs/after-rain.webp" width="100%" alt="圣吉尔斯大教堂前，一辆红色特斯拉 Model Y 沿着雨后的石板路驶向白甲旅人"></a>
 
 从圣吉尔斯大教堂出发，穿过街道，走进拱廊避雨。等夕阳落下，再从红色电话亭旁的石阶走进小巷。按 **M** 开始 57 秒自动漫游，随时移动或转动镜头都能接管角色。网页和原生 [ThreeRT](https://github.com/meshy-dev/ThreeRT) 共用同一个 Three.js 场景。
 

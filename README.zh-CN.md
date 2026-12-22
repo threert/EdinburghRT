@@ -25,7 +25,7 @@
 ## 直接体验
 
 - **[网页版](https://edinburgh.threert.app/play/)** 使用 WebGPU 光栅渲染和太阳阴影贴图。首次下载约 220 MB，还需要等待本机编译着色器。手机和平板会先推荐 App，点 **Walk here in the browser** 后才开始下载。也可以进入[经典第一人称版](https://edinburgh.threert.app/classic/)。
-- **[ThreeRT](https://threert.dev/download/)** 在受支持的设备上使用硬件光追计算阴影、反射和间接光。Android 需要支持 Vulkan 光追的设备（已在 AYN Thor 上测试）。安装后在[首页](https://edinburgh.threert.app/)点「在 ThreeRT 中打开」，或访问 `threert://github.com/threert/EdinburghRT`。[启动清单](threert.json) 指向 v2 第三人称包。旧版客户端可能缺少新加入的运动重建和曝光功能。下方的桌面构建使用完整渲染功能。
+- **[ThreeRT](https://threert.dev/download/)** 在受支持的设备上使用硬件光追计算阴影、反射和间接光。Android 需要支持 Vulkan 光追的设备（已在 AYN Thor 上测试）。安装后在[首页](https://edinburgh.threert.app/)点「在 ThreeRT 中打开」，或访问 `threert://github.com/threert/EdinburghRT`。[启动清单](threert.json) 指向 v2 第三人称包。Build 5 修复了旧客户端打不开光追的问题。如果之前安装了 Build 4，联网重新进入一次即可更新清单，场景无需重新下载。新版客户端还提供运动重建、动态分辨率和车漆反射修正。
 
 ## 操作
 
@@ -65,13 +65,17 @@ npm run dev
 
 ## 原生混合光追
 
-需要支持硬件光线查询的 GPU、Rust 和 [ThreeRT 桌面编译环境](https://github.com/meshy-dev/ThreeRT/blob/120a8d9a62cdf37006b0670bad74f54657791305/webgpu/HYBRID.md)。2026 款 Model Y 已在 Apple M5（Metal）和 NVIDIA GeForce RTX 5070 Laptop GPU（Vulkan）上实测。湿路面闪烁对照使用 M5 和 MetalFX。执行 `npm ci` 后，在仓库旁放置以下 ThreeRT 版本，或通过 `THREERT_DIR` 指向已有的 SDK。
+需要支持硬件光线查询的 GPU、Rust 和 [ThreeRT 桌面编译环境](https://github.com/meshy-dev/ThreeRT/blob/b115404ab81ce7a02afef5a1ab58bbdfada45687/webgpu/HYBRID.md)。2026 款 Model Y 已在 Apple M5（Metal）和 NVIDIA GeForce RTX 5070 Laptop GPU（Vulkan）上实测。湿路面闪烁对照使用 M5 和 MetalFX。执行 `npm ci` 后，在仓库旁放置以下 ThreeRT 版本，或通过 `THREERT_DIR` 指向已有的 SDK。
 
 这个 SDK 版本已包含 [ThreeRT #496](https://github.com/meshy-dev/ThreeRT/pull/496) 的场景路径与画面重建修正，以及 [ThreeRT #497](https://github.com/meshy-dev/ThreeRT/pull/497) 的清漆反射、运动、Metal 阴影和时域重建修正。
 
+[ThreeRT #503](https://github.com/meshy-dev/ThreeRT/pull/503) 将画质预设展开成旧客户端能读取的参数。打包时会验证完整的基础参数和单独存放的 60 FPS 目标。使用不兼容的旧 SDK 会在上传前报错。
+
+macOS 0.6.7 也能离线打开已经完整安装的 Build 3 和 Build 4。第一次切换光追时，着色器和光追结构的准备可能需要十几秒。等画面恢复后再查看光追状态。详见[新旧项目的兼容设计](https://github.com/meshy-dev/ThreeRT/blob/b115404ab81ce7a02afef5a1ab58bbdfada45687/docs/PROJECT-COMPATIBILITY.zh-CN.md)。
+
 ```sh
 git clone --no-checkout https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
-git -C ../ThreeRT checkout --detach 120a8d9a62cdf37006b0670bad74f54657791305
+git -C ../ThreeRT checkout --detach b115404ab81ce7a02afef5a1ab58bbdfada45687
 npm --prefix ../ThreeRT ci
 npm run build
 npm run test:native

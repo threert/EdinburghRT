@@ -10,6 +10,7 @@ import shared from '../geometry/manifest.json' with { type: 'json' }
 import walk from '../walk/geometry/manifest.json' with { type: 'json' }
 import project from '../threert.json' with { type: 'json' }
 import film from '../web/film.json' with { type: 'json' }
+import { checkPackageProfile, type LightingPlan } from './package-profile.ts'
 
 const manifest = { ...shared, ...walk }
 
@@ -57,7 +58,7 @@ function shell() {
   const pack = spawnSync(process.execPath, [cli, 'package', '--project', root], { cwd: root, stdio: 'inherit' })
   if (pack.status !== 0) throw pack.error ?? new Error('ThreeRT package build failed')
   const dir = join(root, '.threert', 'package')
-  const plan = JSON.parse(readFileSync(join(dir, 'files.json'), 'utf8')) as {
+  const plan = JSON.parse(readFileSync(join(dir, 'files.json'), 'utf8')) as LightingPlan & {
     version: string
     input?: typeof project.input
     controls?: typeof project.controls
@@ -65,6 +66,7 @@ function shell() {
     companion?: typeof project.companion
     files: Record<string, { bytes: number; sha256: string }>
   }
+  checkPackageProfile(plan)
   // Only the three shell files go in static assets. Binaries and textures must
   // already be accounted for by the same manifest as the Worker and uploader.
   if (plan.version !== project.version || Object.keys(plan.files).length !== Object.keys(manifest).length + 2)

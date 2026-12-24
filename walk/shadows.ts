@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
-import { Fn, float, mix, normalWorld, pmremTexture, uniform } from 'three/tsl'
+import { Fn, float, mix, normalWorld, pmremTexture, positionWorld, smoothstep, uniform, vec2, vec4 } from 'three/tsl'
+import type { Vehicle } from './vehicle.ts'
 
 export type Runtime = {
   readonly rayTracingEnabled?: boolean
@@ -7,10 +8,27 @@ export type Runtime = {
   getHybridStats?(): unknown
 }
 
+type Car = { root: T.Group; spec: Vehicle }
+
+// The raster sun map cannot occlude sky light. Approximate the solid angle
+// blocked by the floor pan and tyres on the paving, in each car's local
+// frame. This only enters the raster environment, leaving direct light alone.
+function skylightBelow({ root, spec }: Car) {
+  const inverse = new T.Matrix4()
+  const local = uniform(inverse).onRenderUpdate(() => inverse.copy(root.matrixWorld).invert())
+  const p = local.mul(vec4(positionWorld, 1))
+  const x = p.x, y = p.y.abs()
+  const edge = vec2(x.abs().sub(spec.halfLength - 0.68), y.sub(0.56)).max(0).length()
+  const pan = smoothstep(0.04, 0.98, edge).mul(0.91).add(0.09)
+  const axle = x.sub(spec.front.x).abs().min(x.sub(spec.rear.x).abs())
+  const contact = vec2(axle, y.sub((spec.front.track + spec.rear.track) / 4)).length()
+  return pan.mul(smoothstep(0.06, 0.36, contact).mul(0.85).add(0.15))
+}
+
 /** The HDR cloud texture is neutral. In raster mode filter the daylight gradient
  * along with it so that a blue night sky also illuminates blue surfaces.
  * Three supplies the normal for irradiance and the reflection for radiance. */
-function filteredSky(scene: T.Scene) {
+function filteredSky(scene: T.Scene, vehicles: Car[]) {
   const sky = scene.userData.threeRTEnvironmentGradient
   if (!sky || !scene.environment) return null
   const tint = uniform(scene.userData.threeRTEnvironmentTint as T.Color)
@@ -18,6 +36,7 @@ function filteredSky(scene: T.Scene) {
   const forward = uniform(sky.forward as T.Color)
   const sun = uniform(sky.direction as T.Vector3)
   const cloud = pmremTexture(scene.environment)
+  const ground = vehicles.reduce<T.Node<'float'>>((factor, car) => factor.mul(skylightBelow(car)), float(1))
   const k = sky.falloff as number, p = sky.exponent as number
   // Cosine-weighted horizon fraction on a horizontal surface, and the
   // narrow-band approximation on a vertical one.
@@ -36,13 +55,14 @@ function filteredSky(scene: T.Scene) {
     const exponent = float(p).div(blur.mul(blur).mul(p - 1).add(1))
     // Broaden the forward lobe without increasing its integrated energy.
     const lobe = d.dot(sun).saturate().pow(exponent).mul(exponent.add(1)).div(p + 1)
-    return cloud.rgb.mul(mix(tint, band, horizon).add(forward.mul(lobe)))
+    const light = cloud.rgb.mul(mix(tint, band, horizon).add(forward.mul(lobe)))
+    return builder.material.userData.weatherSurface ? light.mul(ground) : light
   })()
 }
 
 /** The same sun and fixtures drive a hardware trace or a conventional sun map.
  * Constrain the raster sampler budget to a single directional map. */
-export function shadowMode(renderer: T.WebGPURenderer & Runtime, scene: T.Scene) {
+export function shadowMode(renderer: T.WebGPURenderer & Runtime, scene: T.Scene, vehicles: Car[] = []) {
   const sun = scene.children.find((child): child is T.DirectionalLight => child instanceof T.DirectionalLight)
   if (!sun) throw new Error('Missing daylight source')
   const local: T.Light[] = []
@@ -67,7 +87,7 @@ export function shadowMode(renderer: T.WebGPURenderer & Runtime, scene: T.Scene)
     if (maps !== raster) {
       maps = raster
       renderer.shadowMap.enabled = maps
-      if (maps && filtered === undefined) filtered = filteredSky(scene)
+      if (maps && filtered === undefined) filtered = filteredSky(scene, vehicles)
       scene.environmentNode = maps ? filtered : environment
       for (const light of local) light.castShadow = !maps
       sun.shadow.autoUpdate = maps

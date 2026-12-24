@@ -7,6 +7,7 @@ import type { play } from '../walk/play.ts'
 type View = ReturnType<ReturnType<typeof play>['place']>
 type Playback = WalkHooks & {
   timestep: number
+  config?(): { pose: number[] }
   state(frame: number, state: Moment): void
   stats(frame: number, stats: unknown): void
   inspect(frame: number, body: Movement, view: View, tour: number): void
@@ -16,12 +17,14 @@ declare const __native: {
   sys: { key(code: string, key: string, down: boolean, repeat: boolean, modifiers: object): void }
 }
 
-export function keyboard(keys: Keyframe[], fps: number, lead: number): Playback {
-  return {
+export function keyboard(keys: Keyframe[], fps: number, lead: number, pan?: { first: number; step: number }): Playback {
+  let tick = 0
+  const playback: Playback = {
     timestep: 1 / fps,
     before(i) {
+      tick = i
+      const frame = i - lead
       for (const [t, code, hold = 1 / fps] of keys) {
-        const frame = i - lead
         if (frame === Math.round(t * fps)) __native.sys.key(code, code.slice(-1), true, false, {})
         if (frame === Math.round((t + hold) * fps)) __native.sys.key(code, code.slice(-1), false, false, {})
       }
@@ -47,4 +50,12 @@ export function keyboard(keys: Keyframe[], fps: number, lead: number): Playback 
         throw Error('Incomplete native frame ' + i + ' ' + JSON.stringify(s))
     },
   }
+  // Only the paving check offsets the camera after the normal player update.
+  if (pan) {
+    playback.config = () => ({ pose: [] })
+    playback.frameCamera = (camera) => {
+      if (tick >= pan.first) camera.rotation.y += (tick - pan.first + 1) * pan.step
+    }
+  }
+  return playback
 }

@@ -15,6 +15,10 @@
     "bytes": 2112324,
     "sha256": "0182cb8d5f553c592f7ee7183884aa8363bfbde9d4ea02189b7f437b6eb0a675"
   },
+  "model-y-performance-v2.bin": {
+    "bytes": 20647428,
+    "sha256": "769e545a43ecee9f3127a73b0ff65bc19c2c09067bd762ef78b9e96b843cc251"
+  },
   "shelter.bin": {
     "bytes": 2129920,
     "sha256": "31066af5d4efbb64a6ba207cefe0bcb61578f49da1b316fd477460498c18f085"

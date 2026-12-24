@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import worker, { objectKey, type Bucket, type Env } from '../web/worker.ts'
 import manifest from '../geometry/manifest.json' with { type: 'json' }
+import walk from '../walk/geometry/manifest.json' with { type: 'json' }
 import film from '../web/film.json' with { type: 'json' }
 
 const root = join(import.meta.dirname, '..')
@@ -198,6 +199,61 @@ test('existing and new clients load the same release atomically, classic stays p
   assert.match(r.headers.get('etag')!, /^"[0-9a-f]{64}"$/)
 })
 
+test('the browser and native walk share one compressed Model Y and its decoded checksum', async () => {
+  const name = 'model-y-performance-v2.bin'
+  assert.equal('model-3.bin' in walk || 'model-y.bin' in walk || 'model-y-performance.bin' in walk, false)
+  const data = new Uint8Array(readFileSync(join(root, 'walk', 'geometry', name + '.br')))
+  const { env: e } = env({ ['scene/' + name]: { data, type: 'application/octet-stream', encoding: 'br' } })
+  for (const base of ['/scene/', '/threert/v2/scene/']) {
+    const response = await worker.fetch(new Request('https://x' + base + name), e)
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('content-encoding'), 'br')
+    assert.equal(response.headers.get('etag'), `"${walk[name].sha256}"`)
+    assert.deepEqual(new Uint8Array(await response.arrayBuffer()), data)
+  }
+})
+
+test('shared walk and film links expose the current preview before JavaScript runs', () => {
+  const dir = join(root, 'web', 'site')
+  const origin = 'https://edinburgh.threert.app'
+  for (const [page, route, image] of [
+    [join(dir, 'index.html'), '/', 'card.jpg'],
+    [join(root, 'walk', 'index.html'), '/play/', 'card.jpg'],
+    [join(dir, 'hybrid', 'index.html'), '/hybrid/', 'media/threert-hybridrenderer.jpg'],
+  ] as const) {
+    const head = readFileSync(page, 'utf8').split('</head>')[0]!
+    const version = createHash('sha256').update(readFileSync(join(dir, image))).digest('hex').slice(0, 12)
+    const url = origin + '/' + image + '?v=' + version
+    assert.ok(head.includes('property="og:url" content="' + origin + route + '"'), route)
+    assert.ok(head.includes('property="og:image" content="' + url + '"'), route)
+    assert.ok(head.includes('name="twitter:image" content="' + url + '"'), route)
+    assert.ok(head.includes('name="twitter:card" content="summary_large_image"'), route)
+    const alt = /property="og:image:alt" content="([^"]+)"/.exec(head)?.[1]
+    assert.ok(alt && head.includes('name="twitter:image:alt" content="' + alt + '"'), route)
+  }
+})
+
+test('Model Y credits point to the artist, original work and noncommercial terms', () => {
+  const original = 'https://sketchfab.com/3d-models/2026-tesla-model-y-performance-8a0bc252f9da4015a02a7bd99efd4847'
+  const licence = 'https://creativecommons.org/licenses/by-nc/4.0/'
+  const read = (file: string) => readFileSync(join(root, file), 'utf8')
+  const notes = read('notices/README.md').split('## Vehicles')[1]!.split('## People')[0]!
+  const movie = readFileSync(join(root, 'web/site', film.path))
+  const moov = movie.readUInt32BE(0)
+  assert.equal(movie.toString('ascii', moov + 4, moov + 8), 'moov')
+  const header = movie.toString('utf8', moov, moov + movie.readUInt32BE(moov))
+  for (const source of [read('README.md'), read('README.zh-CN.md'), notes, read('web/site/index.html'), header]) {
+    assert.ok(source.includes(original))
+    assert.ok(source.includes('BloxBloger'))
+    assert.ok(source.includes(licence))
+    assert.doesNotMatch(source, /showroom|separate (?:project )?permission for this use|另获授权/i)
+  }
+  for (const page of ['web/site/hybrid/index.html', 'walk/index.html']) {
+    const html = read(page)
+    assert.ok(html.includes('Model Y by BloxBloger') && html.includes('/#credits'))
+  }
+})
+
 test('the English film, captions and deployed range metadata agree', () => {
   const dir = join(root, 'web', 'site')
   const video = readFileSync(join(dir, film.path))
@@ -205,12 +261,15 @@ test('the English film, captions and deployed range metadata agree', () => {
   assert.equal(createHash('sha256').update(video).digest('hex'), film.sha256)
   assert.ok(video.length < 25_000_000)
   assert.ok(video.indexOf('moov') > 0 && video.indexOf('moov') < video.indexOf('mdat'))
-  const captions = readFileSync(join(dir, film.path.replace(/\.mp4$/, '.vtt')), 'utf8')
+  const captionPath = film.path.replace(/\.mp4$/, '.vtt')
+  const captions = readFileSync(join(dir, captionPath), 'utf8')
   assert.match(captions, /^WEBVTT/)
   assert.doesNotMatch(captions, /\p{Script=Han}/u)
   assert.match(captions, /WebView/)
-  assert.match(captions, /ThreeRT HybridRenderer/)
-  const timings = [...captions.matchAll(/^(\d\d:\d\d:\d\d\.\d{3}) --> (\d\d:\d\d:\d\d\.\d{3})$/gm)]
+  const closingCue = captions.trimEnd().split('\n\n').at(-1)!
+  assert.match(closingCue, /^00:00:27\.667 --> 00:00:30\.000 line:3%\n/)
+  assert.match(closingCue, /ThreeRT HybridRenderer\nCinematic lighting with simple Three\.js$/)
+  const timings = [...captions.matchAll(/^(\d\d:\d\d:\d\d\.\d{3}) --> (\d\d:\d\d:\d\d\.\d{3})(?: line:\d+%)?$/gm)]
   assert.ok(timings.length > 0)
   let end = '00:00:00.000'
   for (const [, start, stop] of timings) {
@@ -220,15 +279,18 @@ test('the English film, captions and deployed range metadata agree', () => {
   assert.equal(end, '00:00:30.000')
   const home = readFileSync(join(dir, 'index.html'), 'utf8')
   const reel = readFileSync(join(dir, 'hybrid', 'index.html'), 'utf8')
+  const clip = film.path + '?v=' + film.sha256.slice(0, 12)
+  const track = captionPath + '?v=' + createHash('sha256').update(captions).digest('hex').slice(0, 12)
   for (const html of [home, reel]) {
-    assert.ok(html.includes('src="' + film.path + '"'))
-    assert.ok(html.includes('src="' + film.path.replace(/\.mp4$/, '.vtt') + '"'))
+    assert.ok(html.includes('src="' + clip + '"'))
+    assert.ok(html.includes('src="' + track + '"'))
+    assert.ok(html.includes('<a href="' + clip + '"'))
+    assert.ok(html.includes('property="og:video" content="https://edinburgh.threert.app' + clip + '"'))
     assert.match(html, /<track kind="captions"[^>]*srclang="en"/)
   }
-  assert.ok(home.includes('download="ThreeRT-HybridRenderer.mp4"'))
+  assert.ok(home.includes('href="' + clip + '" download="ThreeRT-HybridRenderer.mp4"'))
   assert.ok(reel.includes('<title>ThreeRT HybridRenderer</title>'))
   assert.ok(reel.includes('property="og:title" content="ThreeRT HybridRenderer"'))
-  assert.ok(reel.includes('property="og:video" content="https://edinburgh.threert.app' + film.path + '"'))
 })
 
 test('previous film links retain range requests and resolve the current captions', async () => {
@@ -251,7 +313,7 @@ test('previous film links retain range requests and resolve the current captions
 test('a static host that ignores Range still supports video scrubbing across chunks', async () => {
   const e = env({}).env
   const input = '0123456789'
-  const url = 'https://x' + film.path
+  const url = 'https://x' + film.path + '?v=' + film.sha256.slice(0, 12)
   e.ASSETS.fetch = async (req) => new Response(req.method === 'HEAD' ? null : new ReadableStream({
     start(controller) {
       for (const part of ['012', '3456', '789']) controller.enqueue(new TextEncoder().encode(part))

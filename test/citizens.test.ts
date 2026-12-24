@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { SkinnedMesh, Vector3, type Group } from 'three/webgpu'
+import { Box3, SkinnedMesh, Vector3, type Group } from 'three/webgpu'
 import { unpack } from './rig.ts'
 import { seat, walkingRig } from '../walk/citizen.ts'
+import { ultraRed, pearlWhite } from '../walk/vehicle.ts'
 import { cast } from '../walk/footpath.ts'
 import { umbrella } from '../walk/umbrella.ts'
 
@@ -67,17 +68,34 @@ test('every pavement model retains the full rig, PBR inputs and private pose sta
   }
 })
 
-test('drivers are seated in cab coordinates with hands at the steering wheel and feet at the pedals', async () => {
-  for (const name of ['teacher', 'man-in-t-shirt']) {
-    const { scene } = await unpack(name)
-    const rig = seat(scene)
-    assert.ok(point(rig, 'Hips').distanceTo(new Vector3(0.014, 0, 0.916)) < 1e-5)
-    assert.ok(point(rig, 'Head').z > 1.35 && point(rig, 'Head').z < 1.58)
+test('drivers sit inside each cockpit with their hands at the wheel and feet in the footwell', async () => {
+  for (const car of [ultraRed, pearlWhite]) {
+    const { scene } = await unpack(car.driver)
+    const rig = seat(scene, car.footDrop)
+    rig.position.fromArray(car.seat)
+    rig.updateMatrixWorld(true)
+    const bounds = new Box3().setFromObject(rig, true)
+    assert.ok(bounds.min.z > 0.565 && bounds.max.z < 1.56)
+    assert.ok(point(rig, 'Hips').distanceTo(rig.position) < 1e-5)
+    const head = point(rig, 'Head').z
+    assert.ok(head > 1.24 && head < 1.32)
+    const steering = new Vector3(0.448, 0.400, 1.116)
+    // The ankle joints alone miss the bottom of the skinned shoes. Check
+    // the lowest forward vertex against the floor measured in each cabin.
+    const mesh = rig.getObjectByProperty('isSkinnedMesh', true) as SkinnedMesh
+    const p = new Vector3()
+    let sole = Infinity
+    for (let i = 0; i < mesh.geometry.getAttribute('position').count; i++) {
+      mesh.localToWorld(mesh.getVertexPosition(i, p))
+      if (p.x > car.seat[0] + 0.51) sole = Math.min(sole, p.z)
+    }
+    const floor = 0.564
+    assert.ok(sole >= floor && sole < floor + 0.025)
     for (const side of ['Left', 'Right']) {
       const hand = point(rig, side + 'Hand')
-      assert.ok(hand.distanceTo(new Vector3(0.384, side === 'Left' ? 0.17 : -0.17, 1.319)) < 0.1)
-      const foot = point(rig, side + 'Foot')
-      assert.ok(foot.x > 0.43 && foot.x < 0.67 && foot.z < 0.6)
+      assert.ok(hand.distanceTo(steering.clone().add(new Vector3(0, side === 'Left' ? 0.16 : -0.16, 0))) < 0.035)
+      const foot = point(rig, side + 'Foot').sub(rig.position)
+      assert.ok(foot.x > 0.58 && foot.x < 0.64 && foot.z < 0 && foot.z > -0.16)
     }
   }
 })

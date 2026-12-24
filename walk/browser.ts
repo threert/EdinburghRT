@@ -24,7 +24,7 @@ for (const link of document.querySelectorAll('a[href^="threert:"]')) {
 
 // Phones and tablets. Safari on iPhone gives a tab a fraction of the memory a
 // desktop browser has, so they get smaller textures, and they ask before the
-// 200 MB download: the app is the better way to see this walk there.
+// 220 MB download: the app is the better way to see this walk there.
 const handheld =
   /iPhone|iPad|iPod|Android/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1)
 if (handheld) Object.assign(textureLimit, { city: 1024, player: 1024, crowd: 1024 })

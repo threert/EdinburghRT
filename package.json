@@ -21,6 +21,7 @@
     "walk:build": "npm run typecheck && npm run walk:scene && node tools/native.ts walk-build",
     "walk:start": "node tools/native.ts walk-start",
     "walk:record": "node tools/record-walk.ts",
+    "walk:paving": "node tools/check-paving.ts",
     "walk:reference": "node tools/check-walk.ts --path",
     "walk:scene": "npm run scene && node tools/walk-scene.ts",
     "dev:classic": "npm run scene && vite viewer --host 127.0.0.1",

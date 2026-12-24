@@ -1,6 +1,24 @@
 # Rebuilding the walking assets
 
-The normal build reads the checked-in, compressed data. It needs no Python, art services or credentials. [Credits and asset licences](../notices/character/README.md) accompany the art.
+The normal build reads the checked-in, compressed data. It needs no Python, art services or credentials. [Credits and asset licences](../notices/README.md) accompany the art.
+
+## Traffic
+
+Both cars use the [2026 Tesla Model Y Performance](https://sketchfab.com/3d-models/2026-tesla-model-y-performance-8a0bc252f9da4015a02a7bd99efd4847) by [BloxBloger](https://sketchfab.com/BloxBloger) under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) for noncommercial use. See the [changes to the model](../notices/README.md#vehicles) and the [MIT notice for the processing code](../notices/Showroom-MIT.txt). To reproduce the checked-in file, run these commands from the project root. Keep the source folder under the project so the pinned panel code resolves the same copy of Three.js as the importer.
+
+```sh
+npm ci
+npm run walk:scene
+models=out/model-y
+sh art/cars/fetch.sh "$models"
+node art/cars/import.mjs "$models"
+node art/character/pack.mjs
+npm test
+```
+
+The importer checks all three SHA-256 digests before loading the refinement code. It decodes the packed vertices, aligns the body to +Z in metres and refines curved panel normals. The 444,376 visibility values follow the exact mesh traversal order, including glass. Only after matching them does it split the axles into four hubs and sharpen the spoke edges. The finished geometry preserves all 828,908 refined triangles, plus the two sets of plate lettering.
+
+The browser and ThreeRT each read a single self-contained GLB. The two instances share vertex and index buffers, with separate paint, lamps, drivers and wheel transforms. Playback needs no external model service, texture transcoder or Python runtime.
 
 ## Playable character and pedestrians
 

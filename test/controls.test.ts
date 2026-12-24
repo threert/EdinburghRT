@@ -131,6 +131,26 @@ test('a guided route keeps manual weather, lights and time, even when paused or 
   assert.equal(game.sky.elapsed, 0)
 })
 
+test('the cathedral traffic shortcut keeps the weather and lets the player compare frozen lights', () => {
+  const game = walk(390 / 844)
+  game.tap('KeyM')
+  game.tap('Digit3')
+  for (let i = 0; i < 30; i++) game.advance(1 / 30, frame())
+  game.tap('Digit7')
+  game.tap('KeyH')
+  const { s, view } = game.advance(1 / 30, frame())
+  assert.ok(!game.touring && view.pitch > 0.1 && s.rain > 0.5 && s.headlights)
+  assert.ok(Math.abs(s.traffic - (6.28 + 1 / 30)) < 0.001)
+  game.tap('Space')
+  const held = { ...s }
+  for (const key of ['headlights', 'reflections'] as const) {
+    for (const on of [false, true]) {
+      game.tap(key === 'headlights' ? 'KeyU' : 'KeyI')
+      assert.deepEqual(game.advance(1 / 30, frame()).s, { ...held, [key]: on })
+    }
+  }
+})
+
 test('portrait and landscape preserve a usable field of view', () => {
   const wide = walk().advance(0).view
   const tall = walk(390 / 844).advance(0).view

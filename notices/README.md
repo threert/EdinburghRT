@@ -18,6 +18,14 @@ Edinburgh Walk adapts the surveyed street plate and window recesses, adds furnis
 
 The High Street extension uses the same sources for its road centreline, elevations and building outlines. The stonework, shop fronts, signs, street furniture and working clock are artistic reconstructions. The shop names are fictional. [The sign generator](../art/city/lettering.py) uses [Cinzel](fonts/Carved-OFL.txt) and EB Garamond in [roman](fonts/Roman-OFL.txt) and [italic](fonts/Italic-OFL.txt).
 
+## Vehicles
+
+**[2026 Tesla Model Y Performance](https://sketchfab.com/3d-models/2026-tesla-model-y-performance-8a0bc252f9da4015a02a7bd99efd4847)** by **[BloxBloger](https://sketchfab.com/BloxBloger)**. The model is available under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) ([full terms](CC-BY-NC-4.0.txt)) for noncommercial use only. For commercial use, obtain permission from the rights holder.
+
+The [intermediate export](https://github.com/jamesalmeida/tesla-infotainment/tree/f090a05eec1aaaed684cc6c140c8e139f4fe0f48/public/car-models) by jamesalmeida compressed the model and separated the doors. Further processing refined the panel normals, closed the doors and added paint finishes and baked vertex occlusion.
+
+EdinburghRT [adapted the mesh](../art/cars/import.mjs) for the red and pearl white cars in the walk, gallery and films. Changes include vertex shading, clearcoat, glazing, headlamps, tail lights, the Performance badge, fictional registrations, steering, wheel motion and seated drivers. Names and marks belong to their respective owners.
+
 ## People and movement
 
 [Character credits and source inventory](character/README.md) covers the Grab3D characters, materials and motion clips used for the walking experience.
@@ -28,6 +36,7 @@ The High Street extension uses the same sources for its road centreline, elevati
 
 ## Rendering
 
+- The offline panel processing code carries a separate [MIT software notice](Showroom-MIT.txt).
 - [ThreeRT](https://github.com/meshy-dev/ThreeRT) by Meshy LLC. [MIT notice](ThreeRT-MIT.txt) and [component notices](https://github.com/meshy-dev/ThreeRT/blob/91df81979cbcbb5569b6996ca5324fc1a580da40/THIRD_PARTY_NOTICES.md).
 - [Three.js](https://github.com/mrdoob/three.js) by the three.js authors. [MIT notice](three-MIT.txt).
 

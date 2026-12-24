@@ -1,4 +1,3 @@
-import { cityCab, type VehiclePose } from './cab.ts'
 import { smoothStone } from './masonry.ts'
 import { cutClose } from './close-cut.ts'
 import { installSky, outlets, splitFixtures, type Atmosphere, type Practical } from './arcade.ts'
@@ -182,16 +181,14 @@ export async function buildScene(
   await extend?.(city, signs, map, fabric)
   const paving = await surface(surfaces, field, 'paving', 0.4, 0.02, 0)
   const sky = installSky(scene, lamps, signs, atmosphere)
-  const cab = await cityCab(city)
   const stone = [...surfaces].flatMap(([key, mat]) => {
     const tag = key.split('/')[0]!
     if (!['road', 'paving', 'flags', 'water', 'stone', 'kirk'].includes(tag)) return []
     return [{ tag, mat, color: mat.color.clone(), roughness: mat.roughness, normal: mat.normalScale.x }]
   })
   const ambient = new T.Color()
-  function update(state: Moment, drive?: VehiclePose) {
+  function update(state: Moment) {
     sky(state)
-    cab.update(state, drive)
     ambient.copy(scene.userData.threeRTEnvironmentTint as T.Color).multiplyScalar(scene.environmentIntensity)
     for (const { tag, mat, color, roughness, normal } of stone) {
       const pool = tag === 'water'
@@ -210,5 +207,5 @@ export async function buildScene(
       if (pool) mat.metalness = 0
     }
   }
-  return { update, city, cab, headlights: cab.headlights, lamps: lamps.map((l) => l.light), ambient, paving, statics }
+  return { update, city, lamps: lamps.map((l) => l.light), ambient, paving, statics }
 }

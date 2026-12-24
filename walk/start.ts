@@ -48,9 +48,9 @@ export async function start({ built, prepare }: Browser = {}) {
   renderer.toneMappingExposure = 1.065
   const camera = new T.PerspectiveCamera(49, 1, 0.085, 790)
   const scene = new T.Scene()
-  const { street, field, lighting, advance, blocked, approach } = await neighbourhood(scene)
+  const { street, field, lighting, advance, blocked, approach, vehicles } = await neighbourhood(scene)
   built?.(renderer, lighting.statics, scene)
-  const shadows = shadowMode(renderer, scene)
+  const shadows = shadowMode(renderer, scene, vehicles)
   const rain = shower(field, camera, lighting.lamps)
   const active = renderer as T.WebGPURenderer & {
     setIndirectDiffuseVisible?(show: boolean): void

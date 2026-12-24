@@ -20,6 +20,16 @@ character/inputs.json. The Vita cook resamples the poses, simplifies meshes,
 repacks the clothing and face texture charts and compresses the materials.
 https://grab3d.com/license/
 
+2026 Tesla Model Y Performance by BloxBloger
+https://sketchfab.com/3d-models/2026-tesla-model-y-performance-8a0bc252f9da4015a02a7bd99efd4847
+Creative Commons Attribution-NonCommercial 4.0 International
+https://creativecommons.org/licenses/by-nc/4.0/
+
+The Vita cook takes both cars from the walk scene, removes hidden faces,
+simplifies the meshes to three levels of detail and bakes the material
+values into the vertices. This model may not be used commercially. See
+README.md in this directory for the changes made to the original.
+
 The TypeScript controller is compiled ahead of time with tsn 0.5.2.
 Its ARM runtime uses the Vita port from threert/Lockdown at revision
 2e93bef7fd03c271781c541d2bb49d28c9f5c2b9 with an EdinburghRT host bridge.

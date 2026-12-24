@@ -17,7 +17,7 @@ const smooth = (f) => {
 }
 function trial(times, rain, turn, delta) {
   const side = cast.map(() => ({ side: 0 }))
-  const s = new Float32Array(144)
+  const s = new Float32Array(146)
   let unadjusted = Infinity
   let closest = Infinity
   let peak = 0
@@ -92,7 +92,7 @@ console.log('Crossing checks', { runs, control, minimum, speed })
 // cross. Keep the feet on the same trajectories with or without the guard.
 function umbrella(speed, closing, placement) {
   const side = cast.map(() => ({ side: 0 }))
-  const s = new Float32Array(144)
+  const s = new Float32Array(146)
   const origin = closing ? 1 : 0
   const target = 1 - origin
   let time = 0

@@ -7,7 +7,8 @@ import { rollup } from 'rollup'
 const root = resolve(import.meta.dirname, '../..')
 const dir = resolve(root, 'out/vita/aot')
 mkdirSync(dir, { recursive: true })
-const threeMath = resolve(root, 'node_modules/three/src/math/MathUtils.js')
+const slash = (p) => p.replaceAll('\\', '/')
+const threeMath = slash(resolve(root, 'node_modules/three/src/math/MathUtils.js'))
 const bundle = await rollup({
   input: resolve(import.meta.dirname, 'game.ts'),
   external: ['node:wasi'],
@@ -16,7 +17,7 @@ const bundle = await rollup({
     {
       name: 'vita-controller',
       resolveId(id, importer) {
-        if (id === './wasi.ts') return { id: 'node:wasi', external: true }
+        if (id.endsWith('/wasi.ts')) return { id: 'node:wasi', external: true }
         if (id === 'three/webgpu') return 'vita:math'
         if (id === 'three/tsl') return 'vita:tsl'
         if (!importer || !id.startsWith('.')) return null
@@ -47,12 +48,17 @@ const bundle = await rollup({
         }`
         if (id === 'vita:tsl')
           return 'export const equirectUV=0,mix=0,positionWorldDirection=0,smoothstep=0,texture=0,uniform=0'
-        if (id.endsWith('/walk/scene.ts')) {
+        if (slash(id).endsWith('/walk/scene.ts')) {
           const origin = readFileSync(id, 'utf8').match(/^export const origin = \[.*?\]/m)
           if (!origin) throw Error('Survey origin missing')
           return origin[0]
         }
-        if (id.endsWith('/walk/van.ts')) return 'export const driver=0,deliveryVan=0'
+        // The driving model needs each car's dimensions, not its mesh.
+        if (slash(id).endsWith('/walk/vehicle.ts')) {
+          const specs = readFileSync(id, 'utf8').match(/^const modelY = [\s\S]*?(?=^export type Vehicle )/m)
+          if (!specs || !/pearlWhite/.test(specs[0])) throw Error('Vehicle dimensions missing')
+          return stripTypeScriptTypes(specs[0]) + '\nexport const loadCars=0'
+        }
         if (id.endsWith('.ts')) return stripTypeScriptTypes(readFileSync(id, 'utf8'))
       },
     },

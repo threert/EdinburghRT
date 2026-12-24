@@ -13,7 +13,7 @@ if (!['usb', '--compile-shaders', 'vpk', 'film'].includes(mode) || Bun.argv.leng
   throw Error('Usage: bun vita/build.ts [usb|--compile-shaders|vpk|film]')
 const usbMode = mode !== 'vpk'
 const compiler = mode === '--compile-shaders'
-const aot = Bun.spawn(['bash', join(import.meta.dir, 'aot/build.sh')], {
+const aot = Bun.spawn(['bun', join(import.meta.dir, 'aot/build.ts')], {
   cwd: root,
   stdout: 'inherit',
   stderr: 'inherit',
@@ -24,6 +24,8 @@ const buildId = randomBytes(16).toString('hex')
 const { POCKET_PROFILES } = await import(join(pocket, 'hosts/index.ts'))
 const { buildVitaProgram } = await import(join(pocket, 'tools/vita.ts'))
 const sdk = process.env.VITASDK || join(homedir(), 'vitasdk')
+const exe = process.platform === 'win32' ? '.exe' : ''
+const python = process.env.PYTHON || (exe ? 'python' : 'python3')
 const scratch = join(out, 'build')
 mkdirSync(scratch, { recursive: true })
 const usb = usbMode ? await (await import(join(devkit, 'vita/tools/vita-usb.ts'))).prepareVitaUsb() : undefined
@@ -56,13 +58,13 @@ async function standalone(eboot: string) {
   }
   const child = Bun.spawn(
     [
-      join(sdk, 'bin/vita-mksfoex'),
+      join(sdk, 'bin/vita-mksfoex' + exe),
       '-d',
       'ATTRIBUTE2=12',
       '-s',
-      'APP_VER=02.00',
+      'APP_VER=02.10',
       '-s',
-      'VERSION=02.00',
+      'VERSION=02.10',
       '-s',
       'TITLE_ID=' + standaloneTitle,
       'EdinburghRT',
@@ -71,8 +73,8 @@ async function standalone(eboot: string) {
     { stderr: 'inherit', stdout: 'inherit' },
   )
   if ((await child.exited) !== 0) throw Error('Could not generate Vita metadata')
-  await packageVitaVpk({ tool: join(sdk, 'bin/vita-pack-vpk'), sfo, eboot, output, applicationAssets: stage })
-  const verify = Bun.spawn(['python3', join(import.meta.dir, 'verify.py'), output, eboot], {
+  await packageVitaVpk({ tool: join(sdk, 'bin/vita-pack-vpk' + exe), sfo, eboot, output, applicationAssets: stage })
+  const verify = Bun.spawn([python, join(import.meta.dir, 'verify.py'), output, eboot], {
     stderr: 'inherit',
     stdout: 'inherit',
   })

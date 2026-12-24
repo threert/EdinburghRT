@@ -4,6 +4,10 @@ use crate::data::{asset, Reader};
 #[path = "clearance.rs"]
 pub(crate) mod clearance;
 
+/// Floats per controller packet, as in aot/game.ts and aot/bridge.c.
+pub const PACKET: usize = 146;
+/// One front-wheel angle per car, after the sixteen pedestrians.
+pub const STEERING: usize = 144;
 pub const START: u32 = 8;
 pub const SELECT: u32 = 1;
 pub const UP: u32 = 16;
@@ -108,7 +112,7 @@ pub struct Walk {
     prev_pad: u32,
     consumed: u32,
     mask: Vec<u8>,
-    pub state: [f32; 144],
+    pub state: [f32; PACKET],
     pub pose: Pose,
     pub(crate) clearance: clearance::Clearance,
     pub collision: bool,
@@ -164,7 +168,7 @@ impl Walk {
             prev_pad: 0,
             consumed: 0,
             mask,
-            state: [0.; 144],
+            state: [0.; PACKET],
             ground,
             paving,
             level: 0.,

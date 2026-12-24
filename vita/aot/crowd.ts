@@ -210,5 +210,6 @@ export function pass(s: Float32Array, street: District, meetings: Yield[], dt: n
     }
   }
   makeRoom(s, near, dt, cut)
-  previous.set(s)
+  // The packet continues with the cars' steering.
+  for (let i = 0; i < previous.length; i++) previous[i] = s[i]!
 }

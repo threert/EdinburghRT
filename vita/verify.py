@@ -309,8 +309,8 @@ def verify(path, expected=None):
             and sfo["STITLE"] == "EdinburghRT"
             and sfo["TITLE_ID"] == "EDINRT001"
             and sfo["ATTRIBUTE2"] == 12
-            and sfo["APP_VER"] == "02.00"
-            and sfo["VERSION"] == "02.00",
+            and sfo["APP_VER"] == "02.10"
+            and sfo["VERSION"] == "02.10",
             "unexpected app metadata " + str(sfo),
         )
         data = archive.read("eboot.bin")

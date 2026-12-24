@@ -4,7 +4,9 @@ import { PerspectiveCamera } from 'three/webgpu'
 import { vita } from './wasi.ts'
 import { pass } from './crowd.ts'
 import { play, locationCount } from '../../walk/play.ts'
-import { motor, taxi, courier } from '../../walk/traffic.ts'
+import { motor } from '../../walk/traffic.ts'
+import { ultraRed, pearlWhite, type Vehicle } from '../../walk/vehicle.ts'
+import { wheelRadius } from './cars.ts'
 import { cast, pathOf } from '../../walk/footpath.ts'
 import { strideLength } from '../../walk/gait.ts'
 import { courtFloor } from '../../walk/close-grade.ts'
@@ -16,19 +18,21 @@ const street = {
   elevation: (x: number, y: number) => courtFloor(x, y) ?? vita.elevation(x, y),
 }
 const camera = new PerspectiveCamera(49, 960 / 544)
-const cab = motor(street, taxi, -22.12)
-const van = motor(street, courier, -124)
-const state = new Float32Array(48 + 16 * 6)
+const west = motor(street, ultraRed, -22.12)
+const east = motor(street, pearlWhite, -124)
+const people = 48,
+  steering = people + 16 * 6
+const state = new Float32Array(steering + 2)
 const meetings = cast.map(() => ({ side: 0 }))
 let cx = -22.12,
   cy = 313,
   vx = -124,
   vy = 320
 function blocked(x: number, y: number, r: number) {
-  if (Math.abs(x - cx) < 3.4 && Math.abs(y - cy) < 2 && cab.obstructed(x, y, r)) return true
-  if (Math.abs(x - vx) < 3.4 && Math.abs(y - vy) < 2 && van.obstructed(x, y, r)) return true
+  if (Math.abs(x - cx) < 3.4 && Math.abs(y - cy) < 2 && west.obstructed(x, y, r)) return true
+  if (Math.abs(x - vx) < 3.4 && Math.abs(y - vy) < 2 && east.obstructed(x, y, r)) return true
   if (r > 0.2) {
-    for (let i = 48; i < state.length; i += 6) {
+    for (let i = people; i < steering; i += 6) {
       const dx = x - state[i]!,
         dy = y - state[i + 1]!
       if (state[i + 2]! > 0 && dx * dx + dy * dy < (0.239 + r) * (0.239 + r)) return true
@@ -38,8 +42,8 @@ function blocked(x: number, y: number, r: number) {
 }
 function approach(x: number, y: number, r: number) {
   return Math.min(
-    Math.abs(x - cx) < 15 ? cab.approach(x, y, r) : Infinity,
-    Math.abs(x - vx) < 13 ? van.approach(x, y, r) : Infinity,
+    Math.abs(x - cx) < 15 ? west.approach(x, y, r) : Infinity,
+    Math.abs(x - vx) < 13 ? east.approach(x, y, r) : Infinity,
   )
 }
 // The bridge consumes the returned pose. Three's renderer does not run here.
@@ -54,15 +58,17 @@ const frame = {
   look: { x: 0, y: 0 },
   held: (button: string) => !!(held & (button === 'up' ? 16 : button === 'down' ? 64 : 512)),
 }
-function writeMotor(i: number, m: ReturnType<typeof cab.advance>) {
+function writeCar(car: number, spec: Vehicle, m: ReturnType<typeof west.advance>) {
+  const i = 32 + 8 * car
   state[i] = m.x
   state[i + 1] = m.y
   state[i + 2] = m.z
   state[i + 3] = m.yaw
   state[i + 4] = m.pitch
   state[i + 5] = m.roll
-  state[i + 6] = m.spin
+  state[i + 6] = (m.distance / wheelRadius) % (2 * Math.PI)
   state[i + 7] = m.braking ? 1 : 0
+  state[steering + car] = Math.atan((spec.front.x - spec.rear.x) * m.curvature)
 }
 function tick(dt: number, buttons: number, lx: number, ly: number, rx: number, ry: number, jump: number) {
   if (jump > 0) {
@@ -151,22 +157,23 @@ function tick(dt: number, buttons: number, lx: number, ly: number, rx: number, r
   state[31] = b.acceleration ?? 0
   const delta = s.seconds - previous
   const reset = delta < 0 || delta > 0.25 || previous < 0
-  if (reset || Math.abs(s.traffic - ((clock + delta) % 18)) > 0.0001) cab.reset(80 - s.traffic * taxi.cruise)
-  if (reset) van.reset(-124)
+  if (reset || Math.abs(s.traffic - ((clock + delta) % 18)) > 0.0001) 
+    west.reset(80 - s.traffic * ultraRed.cruise)
+  if (reset) east.reset(-124)
   previous = s.seconds
   clock = s.traffic
-  const a = cab.advance(reset ? 0 : delta, b),
-    d = van.advance(reset ? 0 : delta, b)
+  const a = west.advance(reset ? 0 : delta, b),
+    d = east.advance(reset ? 0 : delta, b)
   cx = a.x
   cy = a.y
   vx = d.x
   vy = d.y
-  writeMotor(32, a)
-  writeMotor(40, d)
+  writeCar(0, ultraRed, a)
+  writeCar(1, pearlWhite, d)
   for (let i = 0; i < cast.length; i++) {
     const person = cast[i]!,
       meet = meetings[i]!,
-      k = 48 + i * 6
+      k = people + i * 6
     if (reset) meet.side = 0
     const p = pathOf(person, s.seconds, b, street, meet)
     const scale = 1 + 0.036 * Math.sin(i * 13.64)

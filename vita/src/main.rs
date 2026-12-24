@@ -22,6 +22,8 @@ pub static _newlib_heap_size_user: u32 = 136 * 1024 * 1024;
 mod controller;
 #[cfg(target_os = "vita")]
 mod hud;
+#[cfg(any(test, all(target_os = "vita", feature = "usb")))]
+mod install;
 #[cfg(target_os = "vita")]
 mod play;
 #[cfg(all(target_os = "vita", feature = "usb"))]

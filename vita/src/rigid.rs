@@ -1,11 +1,12 @@
-//! Original procedural rolling stock, windshields and umbrella morphs.
+//! The two Model Y cars, their glazing and drivers, and umbrella morphs.
 use super::*;
 use crate::city::Vec3;
 use crate::lighting::ModelLight;
 
 struct Part {
     vb: *const u8,
-    indices: [(*const u8, u32); 2],
+    /// Near, middle and distant lists over one vertex buffer.
+    indices: [(*const u8, u32); 3],
 }
 pub(super) struct Rigid {
     _vs: Registered,
@@ -13,7 +14,7 @@ pub(super) struct Rigid {
     vp: *mut g::SceGxmVertexProgram,
     opaque: Fragment,
     glass: Fragment,
-    params: [*const g::SceGxmProgramParameter; 7],
+    params: [*const g::SceGxmProgramParameter; 8],
     parts: Vec<Part>,
 }
 
@@ -70,7 +71,7 @@ impl Rigid {
         let opaque = fragment(Blend::Opaque)?;
         let glass = fragment(Blend::Alpha)?;
         let params = [
-            "uMvp", "uFrame", "uEye", "uLight", "uAmbient", "uKey", "uHaze",
+            "uMvp", "uFrame", "uEye", "uLight", "uAmbient", "uKey", "uHaze", "uFinish",
         ]
         .map(|k| vs.param(k));
         if params.iter().any(|p| p.is_null()) {
@@ -78,20 +79,20 @@ impl Rigid {
         }
         let raw = asset("rigid")?;
         let mut r = Reader(&raw);
-        r.version(b"ERG2")?;
+        r.version(b"ERG3")?;
         let mut parts = Vec::new();
         for _ in 0..5 {
             let n = r.word()? as usize;
-            let sizes = [r.word()?, r.word()?];
+            let sizes = [r.word()?, r.word()?, r.word()?];
             if n == 0
                 || n > 65535
-                || sizes[1] > sizes[0]
+                || !sizes.is_sorted_by(|a, b| a >= b)
                 || sizes.iter().any(|&m| m == 0 || m % 3 != 0 || m > 65535)
             {
                 return Err("Invalid vehicle mesh".into());
             }
             let vb = actors::upload(ram, r.take(n * 24)?)?;
-            let mut indices = [(ptr::null(), 0); 2];
+            let mut indices = [(ptr::null(), 0); 3];
             for (size, index) in sizes.into_iter().zip(&mut indices) {
                 let data = r.take(size as usize * 2)?;
                 if data
@@ -126,16 +127,14 @@ impl Rigid {
         l: &ModelLight,
         sun: &Sun,
         braking: bool,
+        steer: f32,
         mirror: bool,
     ) -> Result<(), String> {
         let ctx = g::vita2d_get_context();
         let part = &self.parts[id];
         g::sceGxmSetVertexProgram(ctx, self.vp);
-        let fragment = if id % 2 == 1 {
-            &self.glass
-        } else {
-            &self.opaque
-        };
+        let glazing = id % 2 == 1;
+        let fragment = if glazing { &self.glass } else { &self.opaque };
         fragment.bind(ctx, !mirror);
         let mut data = ptr::null_mut();
         if g::sceGxmReserveVertexDefaultUniformBuffer(ctx, &mut data) < 0 || data.is_null() {
@@ -174,13 +173,19 @@ impl Rigid {
             ],
         );
         set(6, &sun.street[8..12]);
+        let (s, c) = steer.sin_cos();
+        set(7, &[u8::from(glazing) as f32, s, c - 1., 0.]);
         let dx = cam.eye[0] - pos[0];
         let dy = cam.eye[1] - pos[1];
         let radius2 = (dx * dx + dy * dy) * cam.tan[1] * cam.tan[1];
         let half_height = if mirror { 92. } else { 272. };
-        let pixels_per_metre = if id == 4 { 57. } else { 33. };
-        let far = radius2 * pixels_per_metre * pixels_per_metre > half_height * half_height;
-        let (ib, count) = part.indices[far as usize];
+        // Projected size in pixels per metre at which each coarser list starts.
+        let steps = if id == 4 { [57., 57.] } else { [76., 33.] };
+        let level = steps
+            .iter()
+            .filter(|&&n| radius2 * n * n > half_height * half_height)
+            .count();
+        let (ib, count) = part.indices[level];
         g::sceGxmSetVertexStream(ctx, 0, part.vb.cast());
         let rc = g::sceGxmDraw(
             ctx,
@@ -208,6 +213,7 @@ impl Rigid {
         }
         for (i, k) in [32, 40].into_iter().enumerate() {
             let s = &w.state[k..k + 8];
+            let steer = w.state[crate::walk::STEERING + i];
             let p = [s[0], s[1], s[2]];
             let d2 = (cam.eye[0] - p[0]).powi(2) + (cam.eye[1] - p[1]).powi(2);
             if p[2] < 70.
@@ -219,13 +225,13 @@ impl Rigid {
             let (si, co) = s[6].sin_cos();
             let frame = axes(s[3], s[4], s[5], 1., [1.; 3], [co - 1., si, 0., 0.]);
             let l = field.illuminate(p, sun);
-            self.submit(i * 2, cam, p, &frame, &l, sun, s[7] > 0., mirror)?;
+            self.submit(i * 2, cam, p, &frame, &l, sun, s[7] > 0., steer, mirror)?;
             let ctx = g::vita2d_get_context();
             g::sceGxmSetFrontDepthWriteEnable(
                 ctx,
                 g::SceGxmDepthWriteMode_SCE_GXM_DEPTH_WRITE_DISABLED,
             );
-            self.submit(i * 2 + 1, cam, p, &frame, &l, sun, s[7] > 0., mirror)?;
+            self.submit(i * 2 + 1, cam, p, &frame, &l, sun, s[7] > 0., steer, mirror)?;
             g::sceGxmSetFrontDepthWriteEnable(
                 ctx,
                 g::SceGxmDepthWriteMode_SCE_GXM_DEPTH_WRITE_ENABLED,
@@ -262,6 +268,6 @@ impl Rigid {
             color,
             [0., 0., cloth.spread, 1.],
         );
-        self.submit(4, cam, p, &frame, light, sun, false, mirror)
+        self.submit(4, cam, p, &frame, light, sun, false, 0., mirror)
     }
 }

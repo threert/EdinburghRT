@@ -4,6 +4,7 @@
 //! Keep the tested horizontal position and clear a path above the head.
 
 use super::Pose;
+use crate::walk::PACKET;
 
 #[derive(Default)]
 pub(crate) struct Clearance {
@@ -17,7 +18,7 @@ fn smooth(x: f32) -> f32 {
 }
 
 impl Clearance {
-    pub fn update(&mut self, pose: &mut Pose, s: &[f32; 144], dt: f32, cut: bool) {
+    pub fn update(&mut self, pose: &mut Pose, s: &[f32; PACKET], dt: f32, cut: bool) {
         let [x, y, z] = pose.eye;
         let jump = cut
             || dt <= 0.
@@ -91,7 +92,7 @@ pub(crate) struct EyeSample {
 
 #[cfg(any(test, feature = "usb"))]
 impl EyeSample {
-    pub fn from_view(pose: Pose, s: &[f32; 144], classic: bool) -> Self {
+    pub fn from_view(pose: Pose, s: &[f32; PACKET], classic: bool) -> Self {
         if classic {
             return Self::default();
         }
@@ -152,8 +153,8 @@ impl EyeTrace {
 mod tests {
     use super::*;
 
-    fn scene() -> (Pose, [f32; 144]) {
-        let mut state = [0.; 144];
+    fn scene() -> (Pose, [f32; PACKET]) {
+        let mut state = [0.; PACKET];
         state[0..9].copy_from_slice(&[0., 0., 87.6, 0., -0.1, 49., 3.2, 0.25, 86.]);
         state[50] = 86.;
         (

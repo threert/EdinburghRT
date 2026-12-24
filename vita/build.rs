@@ -43,6 +43,7 @@ fn main() {
     )).unwrap();
     println!("cargo:rustc-link-lib=SceAppMgr_stub");
     println!("cargo:rustc-link-lib=taihen_stub_weak");
+    println!("cargo:rustc-link-lib=ScePromoterUtil_stub_weak");
     println!("cargo:rustc-link-lib=SceVshBridge_stub");
     println!(
         "cargo:rustc-link-search=native={}",

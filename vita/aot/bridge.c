@@ -23,6 +23,8 @@ extern uint64_t tsn2_turn_n, tsn2_turn_late;
 extern int tsn_walk_boot(int argc, char **argv, void *stack);
 extern float ed_ground(const void *grid, float x, float y);
 extern int ed_inside(const void *grid, float x, float y, float r);
+// Floats per packet, as in game.ts and walk.rs.
+#define PACKET 146
 static const void *grid;
 static float *out;
 static TsnV tick = TSN2_UNDEF;
@@ -49,8 +51,8 @@ TsnV __tsn2_ed_inside(TsnV x,TsnV y,TsnV r) {
 TsnV __tsn2_ed_emit(TsnV value) {
   if (out && tsn2_is_bytes(value)) {
     TsnTA2 *ta=tsn2_ta(value);
-    if(tsn2_ta_bytes(ta)==144*sizeof(float)) {
-      memcpy(out,tsn2_ta_ptr(ta),144*sizeof(float));
+    if(tsn2_ta_bytes(ta)==PACKET*sizeof(float)) {
+      memcpy(out,tsn2_ta_ptr(ta),PACKET*sizeof(float));
       out=NULL;
     }
   }
@@ -91,10 +93,10 @@ const char *ed_drive(const void *nav,float *state,const float *axes,uint32_t pad
   out=NULL;
   grid=NULL;
   if(tsn2_pend) return failure();
-  // Rust closes this turn after submitting the scene. All 144 floats
+  // Rust closes this turn after submitting the scene. All the floats
   // are owned by Rust by then and the only live callback is rooted.
   if (incomplete) return "Missing controller state";
-  for(int i=0;i<144;i++) if(!isfinite(state[i])) {
+  for(int i=0;i<PACKET;i++) if(!isfinite(state[i])) {
     snprintf(error,sizeof(error),"Non-finite controller field %d",i);
     return error;
   }

@@ -72,7 +72,7 @@ impl Walk {
             self.step(pad, dt);
             return Ok(());
         }
-        let mut state = [0.; 144];
+        let mut state = [0.; crate::walk::PACKET];
         let jump = std::mem::take(&mut self.stop);
         check(ed_drive(
             std::ptr::from_ref(self).cast(),

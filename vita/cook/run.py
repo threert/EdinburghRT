@@ -88,7 +88,14 @@ def main():
         action="store_true",
         help="Cache lighting and visibility, then stop.",
     )
+    parser.add_argument(
+        "--inventory",
+        action="store_true",
+        help="List the current files in assets.json after a partial cook.",
+    )
     args = parser.parse_args()
+    if args.inventory:
+        return manifest()
     if args.workers < 1:
         parser.error("workers must be positive")
     started = time.monotonic()

@@ -1,3 +1,6 @@
-float4 main(float4 lit : COLOR0) : COLOR {
-    return lit;
+// A dark street, a band of stone and open sky, mirrored in the paint.
+float4 main(float4 lit : COLOR0, half4 sky : TEXCOORD0) : COLOR {
+    half t=saturate(sky.w);
+    half3 mirror=saturate(sky.rgb*(t*t*(3.-2.*t)*.9h+.16h));
+    return float4(lit.rgb+mirror*(1.h-lit.rgb),lit.a);
 }

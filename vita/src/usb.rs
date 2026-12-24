@@ -76,7 +76,8 @@ pub struct Control {
     pub step: usize,
     #[serde(skip)]
     into_step: f32,
-    /// Follow a real pedestrian at a repeatable camera distance for mesh QA.
+    /// Follow a real pedestrian, or a car as 17 or 18, at a repeatable
+    /// camera distance for mesh QA.
     portrait: usize,
     /// Frame a title-screen photograph without the LiveArea gate covering the player.
     side: f32,
@@ -140,6 +141,17 @@ impl Control {
             return;
         }
         let i = self.portrait - 1;
+        if i >= 16 {
+            let s = &w.state[32 + 8 * (i - 16)..];
+            let d = if self.range > 0. { self.range } else { 6.4 };
+            let yaw = s[3] + self.orbit;
+            let (y, x) = yaw.sin_cos();
+            w.pose.eye = [s[0] + d * x, s[1] + d * y, s[2] + 1.5];
+            w.pose.yaw = yaw + std::f32::consts::PI;
+            w.pose.pitch = -(0.85 / d).atan();
+            w.pose.fov = 45.;
+            return;
+        }
         let k = 48 + 6 * i;
         let s = &w.state[k..];
         let d = if self.range > 0. { self.range } else { 1.05 };
@@ -158,7 +170,7 @@ impl Control {
         if c.view > 12
             || c.stop > 9
             || (c.stop > 0 && c.view > 0)
-            || c.portrait > 16
+            || c.portrait > 18
             || c.side.abs() > 2.5
             || (c.side != 0. && c.portrait != 0)
             || !(0.0..=40.).contains(&c.range)
@@ -184,6 +196,99 @@ impl Control {
         }
         Ok(c)
     }
+}
+
+#[derive(Deserialize)]
+struct Join {
+    name: String,
+    /// Bytes already on the card, and the size of the finished package.
+    at: u64,
+    bytes: u64,
+}
+/// The worker reads every upload back into memory, and the game leaves little.
+/// So a package arrives in small parts. Append each to the file on the card,
+/// where it can be installed.
+fn join(control: &str) -> Result<u64, String> {
+    use std::fs;
+    use std::io::{Read, Write};
+    let text = |e: std::io::Error| e.to_string();
+    let job: Join =
+        serde_json::from_slice(&fs::read(control).map_err(text)?).map_err(|e| e.to_string())?;
+    let target = package(&job.name)?;
+    let (part, partial) = (
+        format!("{}/edrt-part.bin", dev_protocol::STAGE_DIRECTORY),
+        format!("{target}.part"),
+    );
+    if job.at == 0 {
+        fs::File::create(&partial).map_err(text)?;
+    }
+    let before = fs::metadata(&partial).map_err(text)?.len();
+    if before != job.at {
+        return Err(format!("{before} bytes on the card, expected {}", job.at));
+    }
+    let mut whole = fs::OpenOptions::new()
+        .append(true)
+        .open(&partial)
+        .map_err(text)?;
+    let mut from = fs::File::open(&part).map_err(text)?;
+    let mut buffer = vec![0u8; 1 << 18];
+    loop {
+        let n = from.read(&mut buffer).map_err(text)?;
+        if n == 0 {
+            break;
+        }
+        whole.write_all(&buffer[..n]).map_err(text)?;
+    }
+    drop((whole, from));
+    fs::remove_file(&part).map_err(text)?;
+    let size = fs::metadata(&partial).map_err(text)?.len();
+    if size == job.bytes {
+        let _ = fs::remove_file(&target);
+        fs::rename(&partial, &target).map_err(text)?;
+    }
+    Ok(size)
+}
+
+#[derive(Deserialize)]
+struct Install {
+    name: String,
+    /// The file to unpack. One past the last hands the folder to the system.
+    step: usize,
+}
+fn package(name: &str) -> Result<String, String> {
+    let plain = |c: char| c.is_ascii_alphanumeric() || c == '-';
+    match name.strip_suffix(".vpk") {
+        Some(n) if !n.is_empty() && n.chars().all(plain) => {
+            Ok(format!("{}/{name}", dev_protocol::STAGE_DIRECTORY))
+        }
+        _ => Err("invalid package name".into()),
+    }
+}
+fn install(control: &str) -> Result<serde_json::Value, String> {
+    use std::fs;
+    let text = |e: std::io::Error| e.to_string();
+    let job: Install =
+        serde_json::from_slice(&fs::read(control).map_err(text)?).map_err(|e| e.to_string())?;
+    let mut file = fs::File::open(package(&job.name)?).map_err(text)?;
+    let list = crate::install::entries(&mut file)?;
+    let (root, system) = (
+        format!("{}/edrt-install", dev_protocol::STAGE_DIRECTORY),
+        c"ux0:data/pocket-runtime/edrt-install",
+    );
+    if job.step == 0 {
+        let _ = fs::remove_dir_all(&root);
+    }
+    let Some(entry) = list.get(job.step) else {
+        let head = format!("{}/edrt-head.bin", dev_protocol::STAGE_DIRECTORY);
+        fs::create_dir_all(format!("{root}/sce_sys/package")).map_err(text)?;
+        fs::copy(&head, format!("{root}/sce_sys/package/head.bin")).map_err(text)?;
+        drop(file);
+        unsafe { crate::install::promote(system) }?;
+        let _ = fs::remove_file(&head);
+        return Ok(json!({"entries":list.len(),"installed":true}));
+    };
+    crate::install::unpack(&mut file, entry, &root)?;
+    Ok(json!({"entries":list.len(),"name":entry.name,"bytes":entry.size}))
 }
 
 pub fn phase(host: &mut dev::Host, name: &str) {
@@ -244,6 +349,14 @@ pub unsafe fn service(
                     Err(e) => req.finish(Err(e)),
                 }
                 return false;
+            }
+            if req.command.name == "edrt-join.json" {
+                req.finish(join(&path).map(|bytes| json!({"bytes":bytes})));
+                return true;
+            }
+            if req.command.name == "edrt-install.json" {
+                req.finish(install(&path));
+                return true;
             }
             if req.command.name == "edrt-test.json" {
                 if let Some(w) = walk {

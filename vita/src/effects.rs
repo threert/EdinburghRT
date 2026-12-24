@@ -346,10 +346,10 @@ impl Weather {
                             [0, 206, 0, 85],
                         );
                     }
-                    for axle in [-1.48, 1.48] {
+                    for axle in [-1.42, 1.48] {
                         self.patch(
-                            x + c * axle - s * side * 0.82,
-                            y + s * axle + c * side * 0.82,
+                            x + c * axle - s * side * 0.8,
+                            y + s * axle + c * side * 0.8,
                             0.54,
                             0.32,
                             (s, c),
@@ -471,6 +471,50 @@ impl Weather {
                 );
             }
         }
+        if sun.beams {
+            self.headlamps(cam, w);
+        }
         self.submit(ctx, true)
+    }
+    /// A small flare in front of each lens, brightest when it points at the eye.
+    fn headlamps(&mut self, cam: &Camera, w: &Walk) {
+        for k in [32, 40] {
+            let car = &w.state[k..k + 6];
+            let (s, c) = car[3].sin_cos();
+            let (climb, _) = car[4].sin_cos();
+            for side in [-0.71, 0.71] {
+                let at = [
+                    car[0] + c * 2.17 - s * side,
+                    car[1] + s * 2.17 + c * side,
+                    car[2] + 0.64 - climb * 2.17,
+                ];
+                let d = [0, 1, 2].map(|i| at[i] - cam.eye[i]);
+                let range = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+                let facing = -(d[0] * c + d[1] * s) / range.max(0.1);
+                let q = project(cam, d);
+                if facing < 0.12 || range > 70. || !inside(q) {
+                    continue;
+                }
+                let mut center = q;
+                center[2] -= 0.25 * 0.42 / (q[3] - 0.42).max(0.125);
+                let power = ramp(facing, 0.12, 0.96) * (1. - ramp(range, 40., 70.));
+                let radius = 0.13 + 0.011 * q[3];
+                for (factor, [r, g, b], alpha) in [
+                    (3.1, [176, 206, 255], 46.),
+                    (1.15, [214, 230, 255], 128.),
+                    (0.5, [255, 255, 255], 235.),
+                ] {
+                    let r0 = radius * factor;
+                    emit(
+                        &mut self.vertices,
+                        center,
+                        [r0, 0.],
+                        [0., r0 * 1.76],
+                        [r, g, b, (alpha * power) as u8],
+                        false,
+                    );
+                }
+            }
+        }
     }
 }

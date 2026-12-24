@@ -1,6 +1,6 @@
 # EdinburghRT on PS Vita
 
-**After the Rain · EDINRT001 · 02.00** opens on the Royal Mile. Walk or run, enter the arcade and descend the close. Cross starts the 57-second guided walk. Push either stick to take control. Weather, the street clock, two vehicles and sixteen pedestrians run locally. The original free-flight viewer remains available.
+**After the Rain · EDINRT001 · 02.10** opens on the Royal Mile. Walk or run, enter the arcade and descend the close. Cross starts the 57-second guided walk. Push either stick to take control. Weather, the street clock, two Tesla Model Y cars and sixteen pedestrians run locally. The original free-flight viewer remains available.
 
 <p>
   <a href="docs/mercat-cross.png"><img src="docs/mercat-cross.png" width="49%" alt="The traveller and St Giles’ Cathedral on PS Vita"></a>
@@ -21,7 +21,7 @@ Both images come from the 960 × 544 Vita display buffer. The standalone VPK inc
 | Triangle, Square | Switch day and night, cycle weather |
 | R + Triangle | Cycle the six time and weather presets |
 | L, R + L | Switch street lighting, isolate the arcade lamp switch |
-| R + Circle, R + Square | Bring in the taxi with its lights on, switch the headlights |
+| R + Circle, R + Square | Call the red Model Y with its lights on, switch the headlights |
 | START, R + START | Pause or resume the street clock and traffic, return to the first stop |
 | SELECT, R + SELECT | Show the map and controls, toggle a small display-rate counter |
 | SELECT + Triangle | Enter or leave the classic city viewer |
@@ -32,10 +32,11 @@ In the classic viewer, the sticks move and aim. Hold L for precision or R for sp
 
 ## How the Vita version works
 
-* `aot/bundle.mjs` bundles the project's `walk/play.ts`, promenade, gait, weather, lighting clock, traffic and footpath modules. It substitutes only the platform interfaces that feed the host, such as camera transforms and scene queries. [tsn 0.5.2](https://github.com/typenoon/tsn) emits C. The Vita adaptation preserves 64-bit tagged captures on 32-bit ARM and links the pinned newlib runtime. The controller sends a 144-float packet to Rust each tick. It receives elevation and collision queries from the same street survey used by the cook.
+* `aot/bundle.mjs` bundles the project's `walk/play.ts`, promenade, gait, weather, lighting clock, traffic and footpath modules. It substitutes only the platform interfaces that feed the host, such as camera transforms and scene queries. [tsn 0.5.2](https://github.com/typenoon/tsn) emits C. The Vita adaptation preserves 64-bit tagged captures on 32-bit ARM and links the pinned newlib runtime. The controller sends a 146-float packet to Rust each tick. It receives elevation and collision queries from the same street survey used by the cook.
 * After the game has produced its packet, Rust submits the GXM scene and gives the tsn runtime a chance to collect temporary objects before waiting for scanout. A fixed young-generation budget bounds the work of each collection. The Vita's 8 MiB nursery stays allocated. The boot path and the USB test harness select the same default budget.
 * The renderer draws into the native 960 × 544 buffer with 2× MSAA. The camera uses street and aerial visibility sets, frustum tests and interpolated index prefixes. The detail controller uses completed display intervals and changes the amount of distant masonry. It reserves time for crowds, wet streets and sudden camera changes. A wider frustum and a projected head size of 27 pixels anticipate the cost of entering the 31-pixel close-up level. They can reserve time before two high-detail characters appear. Only the exact frustum and distance tests determine which actors to draw. Main-view resolution, character materials and shadow-map size remain fixed.
 * The street cook traces past the first surface from 153 panoramic probes. A face whose omission exposes the sky receives more weight than a relief detail backed by the same wall. This affects the order and lengths of triangle lists. Distant details, especially thin roof trim, can still change as the camera moves. The GXM renderer also draws a single opaque mesh of inset panels in the main view and reflection. The cook rejects panels exposed at samples taken from 1,704 viewpoints. They have no effect on collision, lighting transport or shadow tests.
+* `cook/car.mjs` reduces the walk's two Model Y cars from the original 829,000-triangle mesh to levels of about 13,900, 6,000 and 2,500 triangles, including the seated drivers and the glazing. It first discards faces hidden from 79 directions. The wheels stay separate, so they roll with the distance travelled and the front pair follows the lane. The vertex stage evaluates the materials and supplies a reflection tint. The fragment stage adds the reflected sky per pixel. The lamps, light bars and brake lights follow the same switches as on the desktop.
 * The host traces sky and local occlusion with Embree. Direct lighting includes two ray-tested sun directions, the arcade lamp and the other fifteen lights. `cook/bounce.py` traces a diffuse bounce from the first surface hit back to each source. It integrates 64 directions per contributing city face and 96 per traveller probe. The renderer blends solar coefficients and selects lamp circuits while the game runs. The city stores the dominant lamp circuit per corner. The traveller field keeps both. The approximation does not trace changing scene geometry on the handheld.
 * The wet street uses a 320 × 184 planar pass with a roughness mask, ripples and a grazing-angle response. A camera-relative 384 × 384 map carries moving silhouettes, contact shadows and headlights. Rain tests the local shelter and ground height. The reflections approximate a tilted street plane, so very uneven surfaces can still show misalignment.
 * The face fix starts with each original 300,000-triangle rig, preserving UV chart boundaries during simplification. Each near or medium mesh keeps the same vertex correspondence across poses. Each actor has its own 2048² atlas with four mip levels. The packer reserves an entire number of 32 × 32 source-pixel blocks for each head chart. At the smallest mip these boundaries still align with 4 × 4 BC1 blocks. The original resolution of the eyes, hair and face is preserved. Four source pixels of padding keep even the last mip's bilinear taps inside each region. The close-up validation camera is exclusive to the USB build.
@@ -76,7 +77,7 @@ The cook checks that textured triangles do not cross UV islands. During packagin
 
 The desktop scene, Python dependencies and toolchain also need to be available locally for offline builds.
 
-Allow about 3 GiB per dense survey worker in addition to the main process. Completed probe and bounce batches are reusable. `assets.json` lists the exact scene, sizes and digests. Run a fresh cook after changing the scene or the packing code. Upload `out/vita/EdinburghRT.vpk` to a homebrew-capable Vita and install through VitaShell. Keep a copy of the previous package if you want to roll back.
+Allow about 3 GiB per dense survey worker in addition to the main process. Completed probe and bounce batches are reusable. `assets.json` lists the exact scene, sizes and digests. Run a fresh cook after changing the scene or the packing code. To change only the cars or umbrellas, run `node vita/cook/rigid.mjs` and then `uv run --script vita/cook/run.py --inventory`. Upload `out/vita/EdinburghRT.vpk` to a homebrew-capable Vita and install through VitaShell, or use the wired method below. Keep a copy of the previous package if you want to roll back.
 
 ## Wired development
 
@@ -97,6 +98,13 @@ bun vita/deploy.ts --code-only
 bun vita/shaders.ts collect
 bun vita/build.ts
 bun vita/deploy.ts --code-only
+```
+
+A running USB build can also install the standalone package without VitaShell. It receives the file over the cable, unpacks it on the card and registers the bubble with the system.
+
+```sh
+bun vita/build.ts vpk
+bun vita/install.ts
 ```
 
 Commit Cg sources, GXP programs and the manifest together. Normal USB and standalone builds check both sets of digests.
@@ -124,6 +132,8 @@ bun vita/exercise.ts
 bun vita/portraits.ts
 bun vita/portraits.ts --boundaries
 bun vita/portraits.ts --distant
+bun vita/cars.ts views
+bun vita/cars.ts pace
 python3 vita/stability.py
 python3 vita/stability.py --portraits
 bun vita/walk.ts tour '{"stop":1,"buttons":16896,"seconds":0.25}' 63 >out/tour.log
@@ -141,7 +151,7 @@ bun vita/drive.ts all
 
 The `chords.ts` trace checks press order, holds, releases and mode changes without resetting the input state between events. `stability.py` requires FFmpeg and checks 16 consecutive uncompressed display frames in each of three paused wet scenes, with automatic detail enabled. It reads the RGB buffers before video compression. The separate `--portraits` run pauses the street, places the test camera 1.05 m from each of the four heads and checks 16 consecutive frames of each view. It records independent hashes for the entire 960 × 544 RGB image and the central 300 × 266 window.
 
-The transitions sequence changes areas 36 times, turns, runs and switches lighting and weather without resetting the meter. The revisit sequence repeats the first five jumps and the wet turn twelve times, with no reset of display timing. The encounters sequence uses the ordinary gameplay camera. It runs ahead of the pair at Parliament Square, pans to the man in a raincoat and crosses the street at Mercat Cross, four times each. The pairs and coats routes repeat each of the first two encounters ten times, taking a wider turn in the first to see both faces. The longer run spans a wrap of the Vita's 16-bit display counter. `exercise.ts` checks input, movement, the stairs and blocked exits, lamp changes, the six presets, zoom, the map, both counters and the round trip through the classic viewer. `portraits.ts` records both sides of each face, distance changes and umbrella poses, then visits all sixteen walkers in the rain. Passing `--boundaries` checks the same four models just above and below the detail transitions at projected head sizes of 31 and 16 pixels. The separate `--distant` test brackets the last transition, at 7 pixels. Each test compares the change in submitted crowd triangles with the index counts in the four baked rigs. The last three commands cover the classic viewer.
+The transitions sequence changes areas 36 times, turns, runs and switches lighting and weather without resetting the meter. The revisit sequence repeats the first five jumps and the wet turn twelve times, with no reset of display timing. The encounters sequence uses the ordinary gameplay camera. It runs ahead of the pair at Parliament Square, pans to the man in a raincoat and crosses the street at Mercat Cross, four times each. The pairs and coats routes repeat each of the first two encounters ten times, taking a wider turn in the first to see both faces. The longer run spans a wrap of the Vita's 16-bit display counter. `exercise.ts` checks input, movement, the stairs and blocked exits, lamp changes, the six presets, zoom, the map, both counters and the round trip through the classic viewer. `portraits.ts` records both sides of each face, distance changes and umbrella poses, then visits all sixteen walkers in the rain. Passing `--boundaries` checks the same four models just above and below the detail transitions at projected head sizes of 31 and 16 pixels. The separate `--distant` test brackets the last transition, at 7 pixels. `cars.ts` follows each Model Y with its own camera. The first mode saves close, middle and distant pictures by day and at night. The second times the same views in the rain. Each portrait test compares the change in submitted crowd triangles with the index counts in the four baked rigs. The last three commands cover the classic viewer.
 
 Each run writes to `.pocket-build/validation/edinburgh/<nativeBuild>/`. The display callback timestamps a completed wait. The render thread checks the current framebuffer address against the queued buffer and the previous flip. `timing.py` rejects discontinuities and captures, then emits the per-flip `frames.csv`, sampled `route.csv` and `timing.json`. The checks require more than 30 fps overall, in each 120-flip window and across every one- and ten-second span, with no interval longer than two refreshes. Loading, USB screenshots and video capture are separate from performance checks.
 
@@ -163,4 +173,4 @@ python3 vita/montage.py out/EdinburghRT.mp4 out/first.log out/rain.log
 
 ## Credits
 
-Street models and design by **w1379** from [Edinburgh Through the Lens](https://github.com/w1379/Edinburgh-Through-the-Lens), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [scene credits](../notices/README.md), [Grab3D character sources](../notices/character/README.md) and [Vita notices](NOTICE.txt).
+Street models and design by **w1379** from [Edinburgh Through the Lens](https://github.com/w1379/Edinburgh-Through-the-Lens), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Both cars use the [2026 Tesla Model Y Performance](https://sketchfab.com/3d-models/2026-tesla-model-y-performance-8a0bc252f9da4015a02a7bd99efd4847) by [BloxBloger](https://sketchfab.com/BloxBloger), licensed for noncommercial use under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). See [scene credits](../notices/README.md), [Grab3D character sources](../notices/character/README.md) and [Vita notices](NOTICE.txt).

@@ -23,15 +23,15 @@ type Triangle = [(Vec3, Vec3); 3];
 fn umbrella() -> Vec<Triangle> {
     let blob = asset("rigid").unwrap();
     let mut r = Reader(&blob);
-    r.version(b"ERG2").unwrap();
+    r.version(b"ERG3").unwrap();
     for part in 0..5 {
-        let [n, a, b] = [(); 3].map(|_| r.word().unwrap() as usize);
+        let [n, a, b, c] = [(); 4].map(|_| r.word().unwrap() as usize);
         let vertices = r.take(n * 24).unwrap();
         if part < 4 {
-            r.take((a + b) * 2).unwrap();
+            r.take((a + b + c) * 2).unwrap();
             continue;
         }
-        return (0..(a + b) / 3)
+        return (0..(a + b + c) / 3)
             .map(|_| {
                 [(); 3].map(|_| {
                     let start = r.u16().unwrap() as usize * 24;

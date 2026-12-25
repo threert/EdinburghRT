@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import worker, { objectKey, type Bucket, type Env } from '../web/worker.ts'
+import worker, { byteRange, objectKey, type Bucket, type Env } from '../web/worker.ts'
 import manifest from '../geometry/manifest.json' with { type: 'json' }
 import walk from '../walk/geometry/manifest.json' with { type: 'json' }
 import film from '../web/film.json' with { type: 'json' }
@@ -30,11 +30,13 @@ function env(objects: Record<string, Stored>) {
       reads.push('head ' + key)
       return meta(key)
     },
-    async get(key) {
-      reads.push('get ' + key)
+    async get(key, options) {
+      const range = options?.range
+      reads.push('get ' + key + (range ? ` ${range.offset}+${range.length}` : ''))
       const object = meta(key)
       const data = objects[key]?.data
-      return object && data ? { ...object, body: new Blob([data]).stream() } : null
+      const part = range ? data?.subarray(range.offset, range.offset + range.length) : data
+      return object && part ? { ...object, body: new Blob([part]).stream() } : null
     },
   }
   const value: Env = {
@@ -112,6 +114,62 @@ test('geometry passes through Brotli-encoded with the manifest checksum as its E
   )
   assert.equal(cached.status, 304)
   assert.deepEqual(reads, ['get scene/block0.bin', 'get scene/block0.bin', 'head scene/block0.bin'])
+})
+
+test('an interrupted scene download resumes by byte range', async () => {
+  const data = new Uint8Array([10, 11, 12, 13, 14, 15, 16, 17, 18, 19])
+  const { env: e, reads } = env({
+    'scene/block2.bin': { data, type: 'application/octet-stream', encoding: 'br' },
+    'scene/kirk.jpg': { data, type: 'image/jpeg' },
+  })
+  const etag = `"${manifest['block2.bin'].sha256}"`
+  const get = (range: string, extra = {}, file = 'block2.bin') =>
+    worker.fetch(new Request('https://x/threert/v2/scene/' + file, {
+      headers: { range, 'accept-encoding': 'gzip, deflate, br', ...extra },
+    }), e)
+  for (const [range, start, end] of [
+    ['0-0', 0, 0], ['4-', 4, 9], ['2-5', 2, 5], ['-3', 7, 9], ['8-99', 8, 9], ['-50', 0, 9],
+  ] as const) {
+    const part = await get('bytes=' + range, { 'if-range': etag })
+    assert.equal(part.status, 206, range)
+    assert.equal(part.headers.get('content-range'), `bytes ${start}-${end}/10`)
+    assert.equal(part.headers.get('content-length'), String(end - start + 1))
+    assert.equal(part.headers.get('content-encoding'), 'br')
+    assert.equal(part.headers.get('etag'), etag)
+    assert.deepEqual(new Uint8Array(await part.arrayBuffer()), data.slice(start, end + 1))
+  }
+  // Only the asked bytes are read from the bucket.
+  assert.ok(reads.includes('get scene/block2.bin 4+6'))
+
+  const past = await get('bytes=10-')
+  assert.equal(past.status, 416)
+  assert.equal(past.headers.get('content-range'), 'bytes */10')
+
+  // Another copy, several ranges, or a client Cloudflare decodes for: the whole file.
+  for (const [range, extra] of [
+    ['bytes=4-', { 'if-range': '"another"' }],
+    ['bytes=4-', { 'if-range': 'W/' + etag }],
+    ['bytes=0-1,4-5', {}],
+    ['bytes=5-2', {}],
+    ['bytes=4-', { 'accept-encoding': 'gzip' }],
+    ['bytes=4-', { 'accept-encoding': 'gzip, br;q=0' }],
+  ] as const) {
+    const whole = await get(range, extra)
+    assert.equal(whole.status, 200)
+    assert.equal(whole.headers.get('content-range'), null)
+    assert.deepEqual(new Uint8Array(await whole.arrayBuffer()), data)
+  }
+  assert.equal((await get('bytes=4-', { 'accept-encoding': 'gzip' })).headers.get('accept-ranges'), null)
+  // A file stored as it is needs no Brotli.
+  const image = await get('bytes=4-5', { 'accept-encoding': 'identity' }, 'kirk.jpg')
+  assert.equal(image.status, 206)
+  assert.equal((await get('bytes=1-', {}, 'missing.bin')).status, 404)
+  // On Cloudflare the client's own encodings are in request.cf.
+  const edge = new Request('https://x/scene/block2.bin', { headers: { range: 'bytes=4-', 'accept-encoding': 'gzip, br' } })
+  Object.defineProperty(edge, 'cf', { value: { clientAcceptEncoding: 'gzip' } })
+  assert.equal((await worker.fetch(edge, e)).status, 200)
+  assert.equal(byteRange('bytes=-0', 10), 'unsatisfiable')
+  assert.equal(byteRange(null, 10), null)
 })
 
 test('the ThreeRT package shares the scene objects and 404s cleanly until it is uploaded', async () => {

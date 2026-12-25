@@ -11,6 +11,9 @@
 // Each .bin is stored Brotli-compressed (the committed geometry/<name>.bin.br bytes) with Content-Encoding: br and
 // is passed through untouched; the browser decodes it. Its ETag is the SHA-256 of the decoded file from
 // geometry/manifest.json. JPEG and JSON files are stored as they are.
+//
+// Scene and package files answer single byte ranges, so an interrupted download resumes. A range counts the bytes as
+// sent: for a .bin, those of its Brotli stream.
 import manifest from '../geometry/manifest.json' with { type: 'json' }
 import actors from '../walk/geometry/manifest.json' with { type: 'json' }
 import film from './film.json' with { type: 'json' }
@@ -26,7 +29,7 @@ interface StoredBody extends StoredObject {
 /** The part of an R2 bucket binding this Worker uses. */
 export interface Bucket {
   head(key: string): Promise<StoredObject | null>
-  get(key: string): Promise<StoredBody | null>
+  get(key: string, options?: { range: { offset: number; length: number } }): Promise<StoredBody | null>
 }
 export interface Env {
   SCENE: Bucket
@@ -53,7 +56,7 @@ const types: Record<string, string> = {
 }
 const cors = {
   'access-control-allow-origin': '*',
-  'access-control-expose-headers': 'ETag, Content-Encoding, Content-Length, X-Object-ETag',
+  'access-control-expose-headers': 'ETag, Accept-Ranges, Content-Encoding, Content-Length, Content-Range, X-Object-ETag',
 }
 
 /** The bucket key a request path reads, or null when the Worker does not serve that path. */
@@ -82,6 +85,24 @@ export function objectKey(pathname: string): string | null {
 // Chrome cannot seek on that response until the full film has downloaded.
 // Pass through native ranges and stream missing ones with bounded memory.
 declare const FixedLengthStream: new (length: number) => TransformStream<Uint8Array, Uint8Array>
+
+/** The one range a request asks of `size` bytes, inclusive. Null means the whole file. */
+export function byteRange(header: string | null, size: number): [number, number] | 'unsatisfiable' | null {
+  const match = /^bytes=(\d*)-(\d*)$/i.exec(header?.trim() ?? '')
+  if (!match || (!match[1] && !match[2])) return null
+  if (match[1] && match[2] && Number(match[1]) > Number(match[2])) return null
+  const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]))
+  const end = match[1] && match[2] ? Math.min(size - 1, Number(match[2])) : size - 1
+  return start <= end ? [start, end] : 'unsatisfiable'
+}
+
+/** Whether the client takes Brotli. Cloudflare rewrites Accept-Encoding and keeps the client's own in request.cf. */
+function takesBrotli(request: Request) {
+  const own = (request as Request & { cf?: { clientAcceptEncoding?: string } }).cf?.clientAcceptEncoding
+  return (own ?? request.headers.get('accept-encoding') ?? '')
+    .split(',')
+    .some((item) => /^\s*br\s*(?:;\s*q=(?!0(?:\.0*)?\s*$).*)?$/i.test(item))
+}
 
 async function movie(request: Request, env: Env): Promise<Response> {
   const asset = await env.ASSETS.fetch(request)
@@ -168,11 +189,31 @@ async function serve(request: Request, env: Env, key: string): Promise<Response>
   }
   let object: StoredObject | null
   let body: ReadableStream<Uint8Array> | null = null
+  let range: ReturnType<typeof byteRange> = null
+  const asked = request.method === 'GET' ? request.headers.get('range') : null
+  if (asked) {
+    meta ??= await env.SCENE.head(key)
+    if (!meta) return notFound()
+    // Cloudflare decodes a .bin for a client without Brotli, so a part of the stored stream is no use to it.
+    // If-Range names the copy the client has part of: another one is sent whole.
+    const validator = request.headers.get('if-range')
+    if ((!meta.httpMetadata?.contentEncoding || takesBrotli(request)) &&
+        (!validator || validator === (known ? `"${known}"` : meta.httpEtag)))
+      range = byteRange(asked, meta.size)
+    if (range === 'unsatisfiable') {
+      headers.set('content-range', 'bytes */' + meta.size)
+      headers.set('cache-control', 'no-store')
+      return new Response(null, { status: 416, headers })
+    }
+  }
   if (request.method === 'HEAD') object = meta ?? (await env.SCENE.head(key))
   else {
-    const full = await env.SCENE.get(key)
-    object = full
-    body = full?.body ?? null
+    const part = range
+    const found = part
+      ? await env.SCENE.get(key, { range: { offset: part[0], length: part[1] - part[0] + 1 } })
+      : await env.SCENE.get(key)
+    object = found
+    body = found?.body ?? null
   }
   if (!object) return notFound()
   if (!known) headers.set('etag', object.httpEtag)
@@ -185,11 +226,15 @@ async function serve(request: Request, env: Env, key: string): Promise<Response>
   )
   const encoding = object.httpMetadata?.contentEncoding
   if (encoding) headers.set('content-encoding', encoding)
-  headers.set('content-length', String(object.size))
+  if (!encoding || takesBrotli(request)) headers.set('accept-ranges', 'bytes')
+  if (range) {
+    headers.set('content-range', `bytes ${range[0]}-${range[1]}/${object.size}`)
+    headers.set('content-length', String(range[1] - range[0] + 1))
+  } else headers.set('content-length', String(object.size))
   // tools/web.ts compares this with the local file before it uploads one again.
   headers.set('x-object-etag', object.httpEtag)
   untouched(headers)
-  const init: WorkerResponseInit = { headers, encodeBody: 'manual' }
+  const init: WorkerResponseInit = { status: range ? 206 : 200, headers, encodeBody: 'manual' }
   return new Response(body, init)
 }
 

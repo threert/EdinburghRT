@@ -5,7 +5,7 @@ export type Piece = {
   lods: Uint32Array[]; errors: number[]; sphere: [number, number, number, number]
 }
 
-type Numbers = Float32Array | Int8Array | Uint8Array | Uint16Array | Uint32Array
+type Numbers = Float32Array | Int8Array | Int16Array | Uint8Array | Uint16Array | Uint32Array
 /** A file that grows, in steps of four bytes. */
 export class Store {
   size = 0

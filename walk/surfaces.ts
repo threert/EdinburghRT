@@ -150,16 +150,17 @@ export class Baked extends T.MeshStandardNodeMaterial {
 export function packer(renderer: T.WebGPURenderer) {
   const made = new Map<string, T.Texture>()
   return ({ map, normalMap, roughnessMap }: Pbr) => {
-    if (!map || !normalMap) return
-    const id = [map.id, normalMap.id, roughnessMap?.id].join()
+    // Water has a relief and nothing else.
+    if (!normalMap) return
+    const id = [map?.id, normalMap.id, roughnessMap?.id].join()
     let packed = made.get(id)
     if (!packed) {
-      const { width, height } = map.image as { width: number; height: number }
+      const { width, height } = normalMap.image as { width: number; height: number }
       const target = new T.RenderTarget(width, height, { depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter })
       packed = target.texture
       Object.assign(packed, { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, anisotropy: 4 })
       const copy = new T.NodeMaterial(), bump = texture(normalMap).xy
-      copy.fragmentNode = vec4(bump, roughnessMap ? texture(roughnessMap).g : texture(map).r.div(texture(map).g.max(0.004)).mul(0.5), texture(map).g.sqrt())
+      copy.fragmentNode = map ? vec4(bump, roughnessMap ? texture(roughnessMap).g : texture(map).r.div(texture(map).g.max(0.004)).mul(0.5), texture(map).g.sqrt()) : vec4(bump, 0.5, 1)
       copy.blending = T.NoBlending
       renderer.setRenderTarget(target)
       new T.QuadMesh(copy).render(renderer)

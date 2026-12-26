@@ -60,4 +60,9 @@ test('a part is as coarse as its distance allows, and gone where nobody sees it'
   choose(camera, 360, 1, false)
   assert.deepEqual(counts(), [300, 0, 0, 300], 'behind the houses')
   assert.ok(mesh.visible)
+  // The camera leans over a walker, whose model at rest ends 20 cm below the picture. The pose may reach into it.
+  const walker = { id: -1, piece: [0, 100, [0], [300], [0], [0, -2.4, -1, 1.2]], centre: new T.Vector3(0, -2.4, -1), radius: 1.2, view: [0, 0], sun: [0, 0] } as unknown as Draw['parts'][0]
+  const still = { ...walker }
+  levels([{ mesh: new T.Mesh(), parts: [walker], moves: true }, { mesh: new T.Mesh(), parts: [still] }], () => undefined)(camera, 360, 1, false)
+  assert.deepEqual([walker.view[1], still.view[1]], [300, 0])
 })

@@ -408,6 +408,8 @@ export function play(
   return {
     advance, body, lens, key, tap, look, release, bind, sky, place,
     get touring() { return tour >= 0 },
+    /** The stop where the walk last began, from 0 to locationCount - 1. */
+    get stage() { return stage },
     get running() { return running },
   }
 }

@@ -2,6 +2,7 @@
 // the native shell. Both renderers stream the same verified assets from R2.
 import { createHash } from 'node:crypto'
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { get } from 'node:https'
 import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { brotliDecompressSync } from 'node:zlib'
@@ -168,6 +169,29 @@ async function check() {
   if (probe.status !== 206 || probe.headers.get('content-range') !== 'bytes 16-47/' + clip.length ||
       !Buffer.from(await probe.arrayBuffer()).equals(clip.subarray(16, 48)))
     throw new Error('Published film does not support seeking')
+  // An interrupted package download resumes inside the stored Brotli stream. node:https leaves the body encoded.
+  const packed = readFileSync(join(root, 'geometry', 'block2.bin.br'))
+  const part = await new Promise<{ range: string | undefined; encoding: string | undefined; body: Buffer }>((done, fail) => {
+    const headers = { range: 'bytes=1000-1999', 'accept-encoding': 'gzip, deflate, br' }
+    const probe = get(project.package + 'scene/block2.bin', { headers }, (reply) => {
+      // A server that ignores the range would send all 49 MB.
+      if (reply.statusCode !== 206) {
+        reply.destroy()
+        return fail(new Error('Published scene does not resume (HTTP ' + reply.statusCode + ')'))
+      }
+      const chunks: Buffer[] = []
+      reply.on('data', (chunk: Buffer) => chunks.push(chunk))
+      reply.on('error', fail)
+      reply.on('end', () => done({
+        range: reply.headers['content-range'],
+        encoding: reply.headers['content-encoding'], body: Buffer.concat(chunks),
+      }))
+    }).on('error', fail)
+    probe.setTimeout(20000, () => probe.destroy(new Error('Scene range check timed out')))
+  })
+  if (part.range !== 'bytes 1000-1999/' + packed.length || part.encoding !== 'br' ||
+      !part.body.equals(packed.subarray(1000, 2000)))
+    throw new Error('Published scene range differs from the stored file')
   for (const prefix of [project.package, ORIGIN + '/threert/']) {
     for (const name of ['files.json', 'game.js', 'index.html']) {
       const response = await fetch(prefix + name, { redirect: 'error', signal: AbortSignal.timeout(20000) })

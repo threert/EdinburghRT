@@ -1,0 +1,9 @@
+#include "light.cg"
+half4 main(half4 color : COLOR0, half4 sheen : TEXCOORD0, half4 around : TEXCOORD1, half3 sun : TEXCOORD2, float3 shade : TEXCOORD3) : COLOR {
+  half3 c = color.rgb * color.rgb * 4 * (around.rgb + p_sun.rgb * (shadow(shade) * sun.z)) + sheen.rgb;
+#ifdef MIRROR
+  return half4(sqrt(lerp(p_haze.rgb, c, around.w) * 0.25h), 1);
+#else
+  return display(lerp(p_haze.rgb, c, around.w));
+#endif
+}

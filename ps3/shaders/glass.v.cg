@@ -1,0 +1,35 @@
+// Shop and window glass: what is behind, and the sky or the street across.
+#define VERTEX
+#include "engine.cg"
+#include "light.cg"
+struct OUT {
+  float4 position : POSITION;
+  float4 color : COLOR0;
+  float4 uv : TEXCOORD0;
+  float4 around : TEXCOORD1;
+  float3 sun : TEXCOORD2;
+  float3 shade : TEXCOORD3;
+#ifdef MIRROR
+  float clip : CLP0;
+#endif
+};
+OUT main(float4 at : ATTR0, float3 n : ATTR2, float4 color : ATTR3, float4 a : ATTR4, float4 b : ATTR5) {
+  OUT r;
+  float3 p = part_position(at.xyz);
+  float3 eye = e_eye.xyz - p, v = normalize(eye);
+  float facing = saturate(dot(v, n)), k = 1 - facing;
+  float f = 0.04 + 0.96 * k * k * k * k * k;
+  float up = 2 * dot(v, n) * n.z - v.z;
+  // Roofs across the street end about here.
+  float open = smoothstep(0.25, 0.62, up);
+  r.position = project(p);
+  r.color = float4(color.rgb * 0.5, 1);
+  r.uv = float4(lerp((p_sky.rgb - p_tilt.rgb) * 0.24, lerp(p_haze.rgb, p_sky.rgb + p_tilt.rgb, saturate(up)), open) * f * (0.3 + a.x), 0);
+  r.around = float4(indirect(n, a, b.w), air(eye));
+  r.sun = float3(0, 0, saturate(dot(e_sun.xyz, n)));
+  r.shade = shadow_place(p);
+#ifdef MIRROR
+  r.clip = dot(float4(p, 1), e_plane);
+#endif
+  return r;
+}

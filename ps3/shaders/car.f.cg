@@ -1,0 +1,51 @@
+// Paint, glass, plastic, metal and rubber: a base with a roughness and a metal's
+// share, under clearcoat on some. All of them reflect the sky between the
+// houses, the houses and the street.
+#include "light.cg"
+half3 image(half3 r, half blur, half3 wall, half3 floor) {
+  // The street runs along x, with roofs on both sides at about 30 degrees.
+  half wide = 0.06h + blur;
+  half sky = saturate((r.z - 0.52h * abs(r.y)) / (2 * wide) + 0.5h);
+  half ground = saturate(0.5h - r.z / (2 * wide));
+  half3 above = p_sky.rgb + p_tilt.rgb * saturate(r.z);
+  return lerp(lerp(wall, above * 0.8h, sky * sky * (3 - 2 * sky)), floor, ground);
+}
+half4 main(half4 color : COLOR0, half4 finish : COLOR1, half3 glow : TEXCOORD0, half4 around : TEXCOORD1, half3 normal : TEXCOORD2,
+           float3 shade : TEXCOORD3, float3 eye : TEXCOORD4, half3 wall : TEXCOORD5, half3 floor : TEXCOORD6) : COLOR {
+  color.rgb *= color.rgb;
+  half3 n = normalize(normal);
+#ifdef MIRROR
+  half lit = tex2D(shadow_map, shade).x * saturate(dot(n, (half3)e_sun.xyz));
+  half3 c = color.rgb * ((around.rgb + p_sun.rgb * lit) * (1 - 0.5h * finish.y) + glow) * color.a + glow;
+  return half4(sqrt(lerp(p_haze.rgb, c, around.w) * 0.25h), 1);
+#else
+  half3 v = normalize((half3)eye);
+  half facing = saturate(dot(n, v)), edge = 1 - facing;
+  edge = edge * edge * edge * edge * edge;
+  half3 r = 2 * dot(n, v) * n - v;
+  half rough = finish.x, metal = finish.y, smooth = 1 - rough;
+  half lit = shadow(shade), sun = saturate(dot(n, (half3)e_sun.xyz)) * lit;
+#ifdef GLASS
+  half open = 1;
+#else
+  half open = color.a;
+#endif
+  // What the body hides it hides from reflections too, and most of all below.
+  half clear = open * open;
+  half3 f0 = lerp((half3)0.04h, color.rgb, metal);          // a plain 0.04 would pick the lerp of one channel
+  half3 f = f0 + max(smooth - f0, 0) * edge;
+  half3 c = color.rgb * (1 - metal) * (around.rgb * open + p_sun.rgb * sun);
+  c += f * image(r, rough * 0.8h, wall, floor) * clear;
+  half spark = saturate(dot(r, (half3)e_sun.xyz)), r2 = rough * rough;
+  c += p_sun.rgb * f0 * (sun * pow(spark, 2 / (r2 * r2 + 0.002h)) * min(0.25h / (r2 * r2 + 0.004h), 12));
+#ifndef GLASS
+  half coat = finish.z * (0.04h + 0.96h * edge);
+  c = c * (1 - coat) + image(r, 0.05h, wall, floor) * (coat * clear) + p_sun.rgb * (lit * finish.z * 6 * pow(spark, 900));
+#endif
+  half4 shown = display(lerp(p_haze.rgb, c + glow, around.w));
+#ifdef GLASS
+  shown.a = saturate(color.a + edge);
+#endif
+  return shown;
+#endif
+}

@@ -1,0 +1,26 @@
+// aFlux carries the two ray-tested solar terms. The alpha channel stores
+// signed lamp transport around a neutral 128. Warm local light is additive.
+void main(float3 aPos, float2 aFlux, float2 aUv, float4 aColor,
+          uniform float4x4 uMvp, uniform float4x4 uTone,
+          uniform float4 uHeight, uniform float4 uProject, uniform float4 uHighlight,
+          out float4 clip : POSITION, out float2 uv : TEXCOORD0,
+          out float4 color : TEXCOORD1, out float4 haze : TEXCOORD2,
+          out float4 surface : TEXCOORD3, out float4 film : TEXCOORD4, out float2 pool : TEXCOORD5) {
+    float4 p = mul(uMvp,float4(aPos,1.0));
+    clip = p;
+    uv = aUv;
+    float sun = dot(aFlux,uTone[3].xy);
+    float lamp = aColor.w*2.0-1.00392157;
+    float e = max(lamp*uTone[1].w,-lamp*uTone[0].w);
+    float3 light = uTone[0].rgb+uTone[1].rgb*sun;
+    float3 local = float3(1.,.691,.417)*e*uTone[3].w;
+    float3 rgb = aColor.rgb*light+local*(.75+.74*e);
+    float fog = 1.-exp2(-1.53*max(p.w-7.,0.)*uTone[2].w);
+    color = float4(rgb,fog);
+    haze = float4(uTone[2].rgb,sun);
+    pool=uProject.xy+aPos.xy*uProject.z;
+    surface = float4(p.x*.5+p.w*.5,p.w*.5-p.y*.5,p.w,uHeight.x-aPos.z*uHeight.y);
+    float2 spot = float2(p.x,p.y)-p.w*uHighlight.xy;
+    film = float4(uHeight.zw,spot.xy*float2(1.8,1.0));
+    haze.w = uHighlight.z*(.16+.84*sun);
+}

@@ -1,0 +1,25 @@
+uniform sampler2D uMap;
+uniform sampler2D uReflection;
+uniform sampler2D uPool;
+float4 main(float2 uv : TEXCOORD0, float4 color : TEXCOORD1, float4 haze : TEXCOORD2,
+            float4 surface : TEXCOORD3, float4 film : TEXCOORD4, float2 pool : TEXCOORD5) : COLOR {
+    half4 stone = tex2D(uMap,uv);
+    half gloss = stone.a*film.x;
+    float inv = 1.0/max(surface.z,.10);
+    half grazing = saturate(1.0-abs(surface.w)*inv);
+    half q = grazing*grazing;
+    half fresnel = film.y*(.082+.535*q*q)*(.105+.895*gloss*gloss);
+    half2 ripple = half2(stone.b-.55,gloss-.62)*half2(.013,.047);
+    half3 reflection = tex2D(uReflection,surface.xy*inv+ripple).rgb;
+    half3 diffuse = stone.rgb*color.rgb*(1.-.164*film.y);
+    half2 spot = film.zw*inv+ripple*half2(.42,2.17);
+    half bright = (haze.w*film.y*gloss)/(1.+dot(spot,spot)*56.);
+    half3 wet = lerp(diffuse,reflection*.974,fresnel);
+    half2 fx = tex2D(uPool,pool).rg;
+    half2 edge=abs(pool-.5);
+    half mask=saturate(10.-20.*max(edge.x,edge.y));
+    wet += half3(1.,.781,.555)*bright;
+    wet *= 1.-fx.x*mask;
+    wet += half3(.57,.476,.309)*fx.y*mask*(.45+stone.r);
+    return float4(lerp(wet,half3(haze.rgb),half(color.a)),1.);
+}

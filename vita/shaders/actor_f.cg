@@ -1,0 +1,9 @@
+uniform sampler2D uMap;
+float4 main(float2 uv : TEXCOORD0, float4 lit : TEXCOORD1, float4 gloss : TEXCOORD2) : COLOR {
+    half4 base=tex2D(uMap,uv);
+    base.rgb+=(half3(1.,1.,1.)-base.rgb)*half(saturate(-gloss.a));
+    half metal=.135+(base.a-.135)*half(saturate(gloss.a));
+    half3 color=base.rgb*half3(lit.rgb)+half3(gloss.rgb)*metal;
+    color+=half3(.045,.069,.10)*half(lit.a);
+    return float4(color,1.);
+}

@@ -1,0 +1,6 @@
+void main(float4 aClip,float2 aUv,float4 aColor,
+          out float4 clip : POSITION, out float2 p : TEXCOORD0, out float4 tint : COLOR0) {
+    clip=aClip;
+    p=aUv;
+    tint=aColor;
+}

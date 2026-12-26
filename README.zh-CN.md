@@ -26,6 +26,7 @@
 
 - **[网页版](https://edinburgh.threert.app/play/)** 使用 WebGPU 光栅渲染和太阳阴影贴图。首次下载约 220 MB，还需要等待本机编译着色器。手机和平板会先推荐 App，点 **Walk here in the browser** 后才开始下载。也可以进入[经典第一人称版](https://edinburgh.threert.app/classic/)。
 - **[ThreeRT](https://threert.dev/download/)** 在受支持的设备上使用硬件光追计算阴影、反射和间接光。Android 需要支持 Vulkan 光追的设备（已在 AYN Thor 上测试）。安装后在[首页](https://edinburgh.threert.app/)点「在 ThreeRT 中打开」，或访问 `threert://github.com/threert/EdinburghRT`。[启动清单](threert.json) 指向 v2 第三人称包。Build 6 更新了车型署名，保留了 Build 5 对旧客户端光追开关的修复。联网重新进入即可更新，街景和角色文件仍可复用。新版客户端还提供运动重建、动态分辨率和车漆反射修正。
+- **[PS Vita 版](vita/README.md)** 可在支持自制软件的主机上安装独立 VPK，离线运行。主画面为 960 × 544，GXM 将离线计算的间接光与实时阴影、湿路倒影合成。按 × 开始导览，SELECT 查看地图和操作，R + SELECT 显示帧率。
 
 ## 操作
 

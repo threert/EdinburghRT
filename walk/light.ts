@@ -304,7 +304,8 @@ export function levels(draws: Draw[], sight: (at: T.Vector3, radians: number) =>
             // Measured from halfway to its middle: the camera stands inside the part it walks on.
             // A car's coat mirrors the street, and a face is known: an error shows there long before the same in a wall.
             const error = ((moves ? Math.min(pixels, 1.5) : pixels) * Math.max(1.5, away - radius / 2)) / focal
-            sphere.set(at, radius)
+            // Someone who leans or reaches out leaves the sphere around the model at rest.
+            sphere.set(at, moves ? radius * 1.5 : radius)
             if (sees && (traced || frustum.intersectsSphere(sphere))) view = choose(part, error)
             // The map lies around the camera. What stands beyond its edge casts nothing into it, unless it is much higher.
             if (shades && Math.hypot(at.x - eye.x, at.z - eye.z) < 2 * reach + radius) cast = choose(part, Math.max(error * 3, moves ? 0.03 : 0.15))

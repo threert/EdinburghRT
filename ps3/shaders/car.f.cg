@@ -1,0 +1,39 @@
+#include "light.cg"
+half4 main(half4 color : COLOR0, half4 metal : COLOR1, half4 glow : TEXCOORD0, half4 around : TEXCOORD1, half3 normal : TEXCOORD2,
+           float3 shade : TEXCOORD3, float3 eye : TEXCOORD4) : COLOR {
+  color.rgb *= color.rgb;                    // it came as a square root
+  half3 n = normalize(normal), v = normalize((half3)eye);
+#ifdef MIRROR
+  half lit = tex2D(shadow_map, shade).x * saturate(dot(n, (half3)e_sun.xyz));
+  half3 c = lerp(p_haze.rgb, color.rgb * (around.rgb + p_sun.rgb * lit) + glow.rgb, around.w);
+  return half4(sqrt(c * 0.25h), 1);
+#else
+#ifdef CANOPY
+  // Thin cloth: seen from below it is lit through.
+  half cosine = dot(n, (half3)e_sun.xyz);
+  half lit = shadow(shade) * max(cosine, -0.45h * cosine);
+  return display(lerp(p_haze.rgb, color.rgb * (around.rgb + p_sun.rgb * lit), around.w));
+#else
+  half lit = shadow(shade) * saturate(dot(n, (half3)e_sun.xyz));
+  half facing = saturate(dot(n, v)), edge = 1 - facing;
+  edge = edge * edge * edge * edge * edge;
+  half3 r = 2 * dot(n, v) * n - v;
+  // Stone lines both sides of the street, which runs along x.
+  half t = saturate((r.z - 0.56h * abs(r.y)) * 2.1h + 0.2h);
+  half3 image = lerp((p_sky.rgb - p_tilt.rgb) * 0.12h, p_sky.rgb * 0.9h, t * t * (3 - 2 * t));
+  half coat = glow.w * (0.045h + 0.9h * edge);
+#ifndef GLASS
+  // What a car hides from the sky is baked into the last byte of its colour.
+  image *= color.a;
+#endif
+  half s = pow(saturate(dot(r, (half3)e_sun.xyz)), 260 * glow.w + 4);
+  half3 c = color.rgb * (around.rgb + p_sun.rgb * lit) * (1 - 0.55h * metal.x) + image * (coat + 0.55h * metal.x * color.rgb);
+  c += p_sun.rgb * (lit * s * glow.w * 3) + glow.rgb;
+  half4 shown = display(lerp(p_haze.rgb, c, around.w));
+#ifdef GLASS
+  shown.a = saturate(color.a + edge + 0.06h);
+#endif
+  return shown;
+#endif
+#endif
+}

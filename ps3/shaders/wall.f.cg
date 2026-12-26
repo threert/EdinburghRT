@@ -1,0 +1,30 @@
+#include "light.cg"
+uniform sampler2D map : TEXUNIT0;
+uniform sampler2D bump : TEXUNIT1;
+half4 main(half4 color : COLOR0, float4 uv : TEXCOORD0, half4 around : TEXCOORD1, half3 sun : TEXCOORD2, float3 shade : TEXCOORD3,
+           float4 lamp0 : TEXCOORD4, float4 lamp1 : TEXCOORD5, float4 lamp2 : TEXCOORD6) : COLOR {
+#ifdef PLAIN
+  half3 albedo = color.rgb * color.rgb * 4;
+  half3 n = normalize(sun);
+  half direct = saturate(dot(n, (half3)e_sun.xyz));
+  direct *= saturate(direct * 5 - 0.2h);
+  half3 light = around.rgb;
+#else
+  half3 albedo = tex2D(map, uv.xy).rgb;
+  albedo *= color.rgb;
+  albedo *= albedo * 4;
+  half3 n = normalize(half3(tex2D(bump, uv.xy).ag * 0.72h - 0.36h, 1));
+  half direct = saturate(dot(n, sun));
+  half3 light = around.rgb * (0.94h + 0.18h * n.y);
+#endif
+  light += p_sun.rgb * (shadow(shade) * direct);
+#if LAMPS > 0
+  half bulbs = lamp(n, lamp0);
+#if LAMPS > 1
+  bulbs += lamp(n, lamp1) + lamp(n, lamp2);
+#endif
+  light += p_warm.rgb * bulbs;
+#endif
+  half3 c = lerp(p_haze.rgb, albedo * light, around.w);
+  return display(c);
+}

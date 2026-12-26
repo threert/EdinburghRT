@@ -1,3 +1,2 @@
 #define MIRROR
-#define CANOPY
-#include "car.v.cg"
+#include "canopy.v.cg"

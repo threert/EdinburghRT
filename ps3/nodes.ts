@@ -6,8 +6,8 @@ import { illuminate } from './ground.ts'
 
 const { smoothstep: ramp, clamp } = MathUtils
 const { sin, cos, floor, max } = Math
-export const models = ['sky', 'space-marine', 'business-woman', 'teacher', 'man-in-t-shirt', 'fisherman', 'red', 'white', 'canopy', 'contact', 'rain']
-const SKY = 0, HERO = 1, CAR = 6, CANOPY = 8, CONTACT = 9, RAIN = 10
+export const models = ['sky', 'space-marine', 'business-woman', 'teacher', 'man-in-t-shirt', 'fisherman', 'red', 'white', 'canopy', 'contact', 'rain', 'under']
+const SKY = 0, HERO = 1, CAR = 6, CANOPY = 8, CONTACT = 9, RAIN = 10, UNDER = 11
 export const HIDDEN = 1, UNMIRRORED = 2, SHADELESS = 4
 const NODE = 32, MOST = 96, POSE = 8
 export const nodes = new Float32Array(MOST * NODE), poses = new Float32Array(32 * POSE)
@@ -78,8 +78,8 @@ function pose(model: number, from: number, at: number, to: number, then: number,
   return id
 }
 /** A soft dark patch where something stands: half length, half width, strength. */
-function contact(x: number, y: number, z: number, yaw: number, pitch: number, long: number, wide: number, strength: number) {
-  const at = node(CONTACT, -1, UNMIRRORED | SHADELESS)
+function contact(x: number, y: number, z: number, yaw: number, pitch: number, long: number, wide: number, strength: number, model = CONTACT) {
+  const at = node(model, -1, UNMIRRORED | SHADELESS)
   place(at, x, y, z + 0.012, yaw, pitch, 0, 1)
   for (let r = 0; r < 3; r++) {
     nodes[at + 4 + r * 4] = nodes[at + 4 + r * 4]! * long
@@ -135,7 +135,7 @@ export function car(i: number, m: { x: number; y: number; z: number; yaw: number
   nodes[at + 29] = sin(turn)
   nodes[at + 30] = sin(steer)
   nodes[at + 31] = (m.braking ? 1 : beams ? 0.4 : 0) + (beams ? 2 : 0)
-  contact(m.x, m.y, m.z, m.yaw, m.pitch, 2.75, 1.3, 0.8)
+  contact(m.x, m.y, m.z, m.yaw, m.pitch, 3.1, 1.75, 0.95, UNDER)      // as wide as SPAN of cook/cars.py
 }
 /** Drops around the eye. The shader makes them fall and wraps them at the edges. */
 export function rain(x: number, y: number, z: number, strength: number, seconds: number) {

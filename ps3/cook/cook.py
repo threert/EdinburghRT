@@ -58,30 +58,32 @@ def street(pack):
 def moving(pack, out):
     """The player, the crowd, their umbrellas and the traffic."""
     import actors
+    import cars
     import rigid
 
     pack.layout("actor", actors.STRIDE, actors.LAYOUT)
     pack.layout("rigid", rigid.STRIDE, rigid.LAYOUT)
+    pack.layout("car", cars.STRIDE, cars.LAYOUT)
     actors.maps(pack)
     skins = {name: pack.material(name, "actor", {"forward": ("skin", "suit" if i == 0 else "skin"), "mirror": ("skinm", "skinm"),
                                                          **({"far": ("skin", "skinp")} if i else {})},
                                  {0: name}, ["no_shadow"]) for i, name in enumerate(actors.NAMES)}
     skins["shade"] = pack.material("body shade", "actor", {"depth": ("depth_bones", "depth")})
     places = actors.build(pack, skins)
-    solid = {"car": pack.material("car", "rigid", {"forward": ("car", "car"), "mirror": ("carm", "carm")}, flags=["no_shadow"]),
-             "window": pack.material("window", "rigid", {"forward": ("car", "window")}, flags=["no_shadow", "blend", "no_depth_write"]),
-             "canopy": pack.material("canopy", "rigid", {"forward": ("canopy", "canopy"), "mirror": ("canopym", "carm")},
-                                     flags=["no_shadow", "two_sided"]),
-             "car shade": pack.material("car shade", "rigid", {"depth": ("depth_node", "depth")}),
-             "canopy shade": pack.material("canopy shade", "rigid", {"depth": ("canopyd", "depth")}, flags=["two_sided"])}
-    rigid.build(pack, solid)
-    actors.people(places, out / "actors.bin")
-
-
-def loose(pack):
-    """The patch under whatever stands on the ground, and the rain."""
+    paint = pack.material("car", "car", {"forward": ("car", "car"), "mirror": ("carm", "carm")}, flags=["no_shadow"])
+    window = pack.material("window", "car", {"forward": ("car", "window")}, flags=["no_shadow", "blend", "no_depth_write"])
+    shade = pack.material("car shade", "car", {"depth": ("depth_node", "depth")})
     pack.layout("disc", 8, [(0, 0, 4, "s16")])
     contact = pack.material("contact", "disc", {"forward": ("contact", "contact")}, flags=["blend", "no_depth_write", "no_shadow", "offset", "two_sided"])
+    cars.build(pack, (paint, shade), window, contact)
+    canopy = pack.material("canopy", "rigid", {"forward": ("canopy", "canopy"), "mirror": ("canopym", "canopym")}, flags=["no_shadow", "two_sided"])
+    rigid.build(pack, canopy, pack.material("canopy shade", "rigid", {"depth": ("canopyd", "depth")}, flags=["two_sided"]))
+    actors.people(places, out / "actors.bin")
+    return contact
+
+
+def loose(pack, contact):
+    """The patch under a foot, and the rain."""
     around = np.linspace(0, 2 * np.pi, 21)[:-1]
     raw = np.zeros((41, 4), ">i2")
     raw[0, 3] = 32000
@@ -134,6 +136,7 @@ def sources():
     for made, commands in (
         ("cook/street.bin", (["npm", "run", "walk:scene"], ["node", "vita/cook/streets.mjs"], ["node", "vita/cook/survey.mjs"])),
         ("edrt-rigid.bin", (["node", "vita/cook/rigid.mjs"],)),
+        ("cook/cars.bin", (["node", "--no-warnings", "ps3/cook/cars.mjs"],)),
         ("cook/basin.bin", (["node", "--no-warnings", "ps3/cook/basin.mjs"],)),
         ("cook/plate.json", (["node", "--no-warnings", "ps3/cook/plate.mjs"],)),
     ):
@@ -165,8 +168,7 @@ def main():
     hud.build(pack, a.out)
     materials = street(pack)
     world.build(pack, materials, a.workers)
-    moving(pack, a.out)
-    loose(pack)
+    loose(pack, moving(pack, a.out))
     dome(pack)
     field.build(a.out, a.workers)
     sizes = pack.write(a.out / "scene.pak")

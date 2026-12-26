@@ -35,7 +35,7 @@ Both pictures are the console's own display buffer.
 * **Light.** `cook/bake.py` traces the sky, two suns, the street circuit and the manual lamp for every vertex. The app blends them as the clock and the switches change. Direct sun comes from shadow maps and direct lamplight is computed per pixel. The street's light is also sampled every half metre for whatever moves through it.
 * **Shadows.** `cook/shade.py` finds the few triangles that throw the same shadows as the whole street at every hour.
 * **Wet ground.** The street mirrors itself in a plane that follows its slope. Puddles, film, ripples and roughness come from the walk's own maps.
-* **People and cars.** The player and the pedestrians keep the skeletons of the original models, and the RSX bends them. The cars start from the Vita edition's meshes.
+* **People and cars.** The player and the pedestrians keep the skeletons of the original models, and the RSX bends them. `cook/cars.py` reduces the browser version's cars and keeps their normals within half a degree, or the paint would show every triangle. Their shader has roughness, metal and clearcoat, and reflects the sky between the roofs, the houses and the street.
 
 ## Measured on a console
 

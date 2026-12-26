@@ -6,7 +6,7 @@ half4 main(half4 color : COLOR0, float4 uv : TEXCOORD0, half4 around : TEXCOORD1
 #ifdef FLOOR
            , float4 eye : TEXCOORD4, float2 at : WPOS
 #endif
-           ) : COLOR {
+           , float above : TEXCOORD7) : COLOR {
   half3 albedo = color.rgb;
 #ifndef PLAIN
   albedo *= tex2D(map, uv.xy).rgb;
@@ -28,7 +28,7 @@ half4 main(half4 color : COLOR0, float4 uv : TEXCOORD0, half4 around : TEXCOORD1
 #endif
   c = lerp(p_haze.rgb, c, around.w);
 #ifdef MIRROR
-  return half4(sqrt(c * 0.25h), 1);
+  return image_of(c, above);
 #else
   return display(c);
 #endif

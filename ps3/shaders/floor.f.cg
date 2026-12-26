@@ -1,6 +1,7 @@
 // Road, flags and setts under a film of water (walk/pavement.ts). MATTE is the
 // same surface while everything is dry.
 #include "light.cg"
+#include "around.cg"
 uniform sampler2D map : TEXUNIT0;
 uniform sampler2D bump : TEXUNIT1;
 uniform sampler2D mirror : TEXUNIT9;
@@ -53,9 +54,15 @@ half4 main(half4 color : COLOR0, float4 uv : TEXCOORD0, half4 around : TEXCOORD1
   mirrored += p_warm.rgb * s;
 #endif
 #ifndef MATTE
-  float2 spot = at * e_screen.xy + tilt * float2(0.05, 0.11) + float2(0, sun.w);
-  half3 image = lerp(tex2D(mirror, spot).rgb, tex2D(mirror_soft, spot).rgb, saturate(rough * 3.2h - 0.18h));
-  mirrored += image * image * (tex2D(gloss, float2(nv, rough)).r * p_wet.w);
+  // What is near its image keeps its shape. The rest the stones scatter.
+  float2 spot = at * e_screen.xy + float2(0, sun.w);
+  half away = 1 - tex2D(mirror_soft, spot).a;
+  spot += tilt * away * float2(0.5, 2);
+  half3 image = lerp(tex2D(mirror, spot).rgb, tex2D(mirror_soft, spot).rgb, saturate(rough * 16 * away));
+  // A rough stone sees more of the street than the mirror's picture shows.
+  half3 wide = around_at(2 * nv * n - v, AROUND_EYE, 5 * rough - 0.5h).rgb * 0.25h;
+  image = lerp(image * image, wide, saturate(rough * 3 - 0.2h) * away);
+  mirrored += image * (tex2D(gloss, float2(nv, rough)).r * p_wet.w);
 #endif
   return display(lerp(p_haze.rgb, albedo * light + mirrored, around.w));
 }

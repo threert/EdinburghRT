@@ -17,7 +17,8 @@ half4 main(half4 color : COLOR0, float4 uv : TEXCOORD0, half4 around : TEXCOORD1
   half f = 1 - saturate(dot(n, v));
   half shine = 0.02h + 0.98h * f * f * f * f * f;
   half lit = shadow(shade) * saturate(sun.z);
-  float2 spot = at * e_screen.xy + tilt * float2(0.05, 0.11) + float2(0, sun.w);
+  float2 spot = at * e_screen.xy + float2(0, sun.w);
+  spot += tilt * ((1 - tex2D(mirror_soft, spot).a) * float2(0.5, 2));
   half3 image = lerp(tex2D(mirror, spot).rgb, tex2D(mirror_soft, spot).rgb, 0.2h);
   half3 c = color.rgb * color.rgb * 1.4h * (around.rgb + p_sun.rgb * lit) + image * image * (shine * p_wet.w);
   c += p_sun.rgb * (lit * spark(n, normalize(v + sun.xyz), 0.02h, shine * 6));

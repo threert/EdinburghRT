@@ -153,6 +153,7 @@ def main():
     import field
     import hud
     import textures
+    import tracing
     import world
 
     began = time.monotonic()
@@ -172,6 +173,7 @@ def main():
     dome(pack)
     field.build(a.out, a.workers)
     sizes = pack.write(a.out / "scene.pak")
+    tracing.build(a.out)
     print({k: round(v / 1048576, 2) for k, v in sizes.items()}, "MiB in", round(time.monotonic() - began), "s")
 
 

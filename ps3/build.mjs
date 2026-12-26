@@ -21,7 +21,7 @@ function run(command, ...args) {
   if (status) process.exit(status)
 }
 mkdirSync(app, { recursive: true })
-if (wanted.has('--cook') || !existsSync(join(app, 'scene.pak'))) run('uv', 'run', '--script', 'ps3/cook/cook.py', app)
+if (wanted.has('--cook') || !['scene.pak', 'rays.pak'].every((name) => existsSync(join(app, name)))) run('uv', 'run', '--script', 'ps3/cook/cook.py', app)
 run('python3', join(console_, 'tools/shaders.py'), join(out, 'shaders'), join(console_, 'native/shaders'), join(root, 'ps3/shaders'))
 rmSync(join(app, 'shaders'), { recursive: true, force: true })
 cpSync(join(out, 'shaders'), join(app, 'shaders'), { recursive: true, filter: (path) => !path.endsWith('.asm') })

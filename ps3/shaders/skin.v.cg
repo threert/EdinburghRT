@@ -9,6 +9,9 @@ OUT main(float4 at : ATTR0, float4 weight : ATTR1, float3 n : ATTR2, float4 pain
   float ground = 0.72 + 0.28 * saturate(p.z * 1.7);
   OUT r = moving(node_point(p), normalize(node_vector(m)), float4(paint.rgb, 1));
   r.around.rgb *= ground;
+#ifndef MIRROR
+  r.lamps *= ground;
+#endif
   r.uv.xy = uv / 8192;
   return r;
 }

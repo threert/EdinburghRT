@@ -13,6 +13,7 @@ struct OUT {
 #endif
 #ifdef MIRROR
   float clip : CLP0;
+  float above : TEXCOORD7;
 #endif
 };
 #ifdef LAMPS
@@ -45,6 +46,7 @@ OUT main(float4 at : ATTR0, float3 n : ATTR2, float4 color : ATTR3, float4 a : A
 #endif
 #ifdef MIRROR
   r.clip = dot(float4(p, 1), e_plane);
+  r.above = beyond(r.clip);
 #endif
   return r;
 }

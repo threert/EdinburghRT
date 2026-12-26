@@ -17,6 +17,9 @@ export const params = new Float32Array(rows.length * 4)
 /** Towards the sun, in the survey's axes. */
 export const sun = [0, 0, 1]
 export const lampCount = 16
+/** What the channels of cook/tracing.py are worth without exposure, for what
+ * rays hit: scene_baked of the renderer's scene.h. */
+export const baked = new Float32Array(44)
 /** One record a lamp: place, range, power over pi and range squared. */
 export const lights = new Float32Array(lampCount * 8)
 /** What ground.ts needs of it for things that move. */
@@ -120,6 +123,21 @@ export function light(s: Moment, places: Float32Array) {
   params.set([0.05, 0.1, 0.87, 9], 48)
   params.set([(1 - late) / 2, late / 2, 6.25 * street, 6.25 * manual], 52)
   params[56] = e
+  const tint = (row: number, c: RGB, k: number) => {
+    for (let i = 0; i < 3; i++) baked[row * 4 + i] = c[i]! * k
+  }
+  tint(0, up, 1)
+  tint(1, [2 * level[0] - up[0], 2 * level[1] - up[1], 2 * level[2] - up[2]], 1)
+  tint(2, colour, (intensity / Math.PI) * (1 - late) * 0.5)
+  tint(3, colour, (intensity / Math.PI) * late * 0.5)
+  tint(4, warm, 6.25 * street)
+  tint(5, warm, 6.25 * manual)
+  tint(6, [1, 1, 1], 12 * 1.4 * street)
+  tint(7, [1, 1, 1], 12 * 1.4 * manual)
+  tint(8, colour, intensity / Math.PI)
+  tint(9, air, 1)
+  baked[39] = -1.4427 * density * density
+  baked[40] = e
   for (let i = 0; i < lampCount; i++) {
     const range = places[i * 6 + 3]!, cd = places[i * 6 + 4]!, bank = places[i * 6 + 5]!
     let power = street

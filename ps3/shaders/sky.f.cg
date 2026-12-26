@@ -11,7 +11,7 @@ half4 main(float2 uv : TEXCOORD0, float3 way : TEXCOORD1) : COLOR {
   half mu = saturate(dot(d, e_sun.xyz));
   half3 c = cloud * cloud * 6 * (lerp(p_zenith.rgb, p_horizon.rgb, (half)exp2(-9.522 * abs(d.z))) + p_forward.rgb * pow(mu, 113));
 #ifdef MIRROR
-  return half4(sqrt(c * 0.25h), 1);
+  return half4(sqrt(c * 0.25h), 0);
 #else
   float off = length(d - e_sun.xyz);
   c += p_disc.rgb * (half)(1 - smoothstep(0.0039, 0.0054, off));

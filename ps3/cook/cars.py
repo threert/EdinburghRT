@@ -18,6 +18,7 @@ from city import OUT
 STRIDE = 28
 LAYOUT = [(0, 0, 4, "s16"), (2, 8, 1, "cmp"), (5, 12, 4, "s16"), (4, 20, 4, "u8n"), (3, 24, 4, "u8n")]
 UNIT = 8192
+MIDDLE = (0, 0, 0.78)          # of a car: what it mirrors is seen from there
 # Lists for a car nearer than 8, 16 and 32 metres and for all beyond. A finish
 # may move this far, in metres; a normal that turns by 1 counts as WEIGHT of them.
 ERRORS = (0.0032, 0.012, 0.035, 0.09)
@@ -154,7 +155,7 @@ def build(pack, paint, glass, contact):
                 base += len(used)
                 p, n = pos[used], normal[used]
                 v = np.zeros(len(used), [("p", ">i2", 4), ("n", ">u4"), ("d", ">i2", 4), ("s", "u1", 4), ("c", "u1", 4)])
-                v["p"][:, :3], v["p"][:, 3] = np.rint(p * UNIT), np.rint(glow[used] * 1000)
+                v["p"][:, :3], v["p"][:, 3] = np.rint((p - MIDDLE) * UNIT), np.rint(glow[used] * 1000)
                 v["n"] = sp.cmp_normals(n)
                 if m["hub"]:
                     # Any side of a wheel comes to the top.
@@ -182,10 +183,10 @@ def build(pack, paint, glass, contact):
                 runs.append((pack.add_indices(idx), len(idx)))
             total.append((len(v), [r[1] // 3 for r in runs]))
             serves = [runs[k] for k in (0, 0, 1, 2, 3, 3, 3, 3)]
-            pack.part((0, 0, 0), 1 / UNIT, half, glass if clear else paint[0], at, serves)
+            pack.part(MIDDLE, 1 / UNIT, half, glass if clear else paint[0], at, serves)
             if not clear:
                 shade = (at, half, runs[2])
-        pack.part((0, 0, 0), 1 / UNIT, shade[1], paint[1], shade[0], [shade[2]])
+        pack.part(MIDDLE, 1 / UNIT, shade[1], paint[1], shade[0], [shade[2]])
         pack.model(label, first, 3, 2.95)
         print(label, "car", total, flush=True)
 

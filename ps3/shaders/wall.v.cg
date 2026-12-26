@@ -18,8 +18,8 @@ struct OUT {
   float4 lamp1 : TEXCOORD5;
   float4 lamp2 : TEXCOORD6;
 #endif
-#ifdef FLOOR
-  float4 eye : TEXCOORD7;
+#if defined(FLOOR) || defined(GLOW)
+  float4 eye : TEXCOORD7;       // GLOW: w is how much of the sky is open
 #endif
 };
 // The maps lie along the world's axes: the way of u is x or y, of v z or y,
@@ -61,6 +61,7 @@ OUT main(float4 at : ATTR0, float3 n : ATTR2, float4 color : ATTR3, float4 a : A
 #endif
 #ifdef GLOW
   r.sun = n;
+  r.eye = float4(eye, a.x * a.x);
 #else
   r.sun.xyz = FRAME(e_sun.xyz);
 #ifndef FLOOR

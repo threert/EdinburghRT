@@ -1,6 +1,6 @@
 // Thin cloth: seen from below it is lit through.
 #include "light.cg"
-half4 main(half4 color : COLOR0, half4 around : TEXCOORD1, half3 normal : TEXCOORD2, float3 shade : TEXCOORD3) : COLOR {
+half4 main(half4 color : COLOR0, half4 around : TEXCOORD1, half3 normal : TEXCOORD2, float3 shade : TEXCOORD3, float above : TEXCOORD7) : COLOR {
   half cosine = dot(normalize(normal), (half3)e_sun.xyz);
 #ifdef MIRROR
   half lit = tex2D(shadow_map, shade).x;
@@ -9,7 +9,7 @@ half4 main(half4 color : COLOR0, half4 around : TEXCOORD1, half3 normal : TEXCOO
 #endif
   half3 c = lerp(p_haze.rgb, color.rgb * color.rgb * (around.rgb + p_sun.rgb * (lit * max(cosine, -0.45h * cosine))), around.w);
 #ifdef MIRROR
-  return half4(sqrt(c * 0.25h), 1);
+  return image_of(c, above);
 #else
   return display(c);
 #endif

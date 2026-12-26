@@ -92,6 +92,28 @@ def axes(normal, along, hand):
     return np.where(abs(along[:, 1]) > abs(along[:, 0]), -1, np.where(abs(b[:, 1]) > abs(b[:, 2]), 1, 0)).astype("i4")
 
 
+def straighten(t, place, uv, lies):
+    """A corner that came from the side of a stone, by a simplifier's choice or
+    ours, brings the way that side's map lies. A triangle's places and its map
+    tell which way it really is. Returns the triangles, and the vertices to add:
+    of which each is a copy, and its way."""
+    p, w = place[t], uv[t]
+    e, d = p[:, 1:] - p[:, :1], w[:, 1:] - w[:, :1]
+    u = abs(e[:, 0] * d[:, 1, 1:] - e[:, 1] * d[:, 0, 1:])
+    v = abs(e[:, 1] * d[:, 0, :1] - e[:, 0] * d[:, 1, :1])
+    true = np.where(u[:, 1] > u[:, 0], -1, np.where(v[:, 1] > v[:, 2], 1, 0))
+    # Between two axes either will do, and what a corner has saves a vertex.
+    has, u, v = lies[t], u[:, None], v[:, None]
+    fair = np.where(has < 0, u[..., 1] > 0.6 * u[..., 0],
+                    (u[..., 0] > 0.6 * u[..., 1]) & np.where(has > 0, v[..., 1] > 0.6 * v[..., 2], v[..., 2] > 0.6 * v[..., 1]))
+    map_ = abs(d[:, 0, 0] * d[:, 1, 1] - d[:, 0, 1] * d[:, 1, 0]) > 1e-9
+    face, k = np.nonzero(~fair & map_[:, None])
+    key, back = np.unique(t[face, k].astype("i8") * 4 + true[face] + 1, return_inverse=True)
+    t = t.copy()
+    t[face, k] = len(place) + back.ravel()
+    return t, key // 4, (key % 4 - 1).astype(lies.dtype)
+
+
 def height(p):
     """The smallest of every triangle, in metres."""
     twice = np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1)
@@ -625,11 +647,27 @@ def shape(number):
         mesh = idx[offset: offset + t.size].astype("u4").reshape(-1, 3)
         offset += t.size
         lists.append(mesh[(mesh[:, 0] != mesh[:, 1]) & (mesh[:, 1] != mesh[:, 2]) & (mesh[:, 0] != mesh[:, 2])].ravel())
-    # A level that saves little is not worth its indices.
+    # A level that saves little is not worth its indices. But where stones melt
+    # into one it may cover more than the one before: then it lies over a
+    # neighbour that counts on it.
+    def covered(l):
+        p = q[l].reshape(-1, 3, 3) * unit
+        return np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1).sum() / 2
+    area = [covered(l) for l in lists]
     for i in range(1, len(lists)):
-        if len(lists[i]) > len(lists[i - 1]) * 0.8:
-            lists[i] = lists[i - 1]
+        apart = 8 - len(lists) + i < STONES
+        if len(lists[i]) > len(lists[i - 1]) * 0.8 and (apart or area[i] < area[i - 1] * 1.02 + 0.03):
+            lists[i], area[i] = lists[i - 1], area[i - 1]
     lists = [lists[0]] * (8 - len(lists)) + lists
+    if tag in ("stone", "kirk", "blocks", "rubble", "roof", "plaster"):
+        straight = {}
+        for l in lists:
+            if id(l) not in straight:
+                t, old, way = straighten(l.reshape(-1, 3), q * unit, quv * uv_unit, lies)
+                q, quv, lies = np.concatenate([q, q[old]]), np.concatenate([quv, quv[old]]), np.concatenate([lies, way])
+                normal, packed = np.concatenate([normal, normal[old]]), np.concatenate([packed, packed[old]])
+                straight[id(l)] = t.astype("u4").ravel()
+        lists = [straight[id(l)] for l in lists]
     ordered = {}
     for l in lists:
         if id(l) not in ordered:
@@ -756,7 +794,7 @@ def build(pack, materials, workers=10):
     print("vertices", count, "triangles by level", totals.tolist(), flush=True)
     casting(pack, city, shade.casters(front + back > 0, solar_hours(), workers)[0], materials["cast"])
     under = bedding(pack, street.bed(tri, tags, street.solid(tri["pos"])), materials["bed"], tri["pos"][flat], owner[flat])
-    sight(pack, where, tri["source"], owner, len(pack.parts), under)
+    sight(pack, where, tri["source"], owner, len(pack.parts), under, covers(tri, far, spots, owner), workers)
     pack.model("world", 0, len(pack.parts), 1000)
 
 
@@ -811,20 +849,70 @@ def bedding(pack, pos, material, ground, owner, box=16):
     return out
 
 
-def sight(pack, where, source, owner, parts, under):
+def covers(tri, far, spots, owner):
+    """A large triangle of a coarse level lies over original ones of other parts
+    than its own. Per level: which of the survey's triangles are under one, and
+    the part that brings it."""
+    pos, out = tri["pos"], []
+    face = np.cross(pos[:, 1] - pos[:, 0], pos[:, 2] - pos[:, 0])
+    face /= np.maximum(np.linalg.norm(face, axis=1, keepdims=True), 1e-12)
+    share = np.array([[1, 1, 1], [8, 1, 1], [1, 8, 1], [1, 1, 8]], "f4")
+    share /= share.sum(1, keepdims=True)
+    from_ = np.einsum("sk,akj->asj", share, pos).reshape(-1, 3).astype("f4")
+    way = np.repeat(face, len(share), 0).astype("f4")
+    for i, (now, source, _, _) in enumerate(far):
+        reach = max(0.2, 2 ** (COMMON + i + 3) * PIXEL * SHARP)
+        # The same one may come with several parts, and any of them may be at this level.
+        t = np.sort(now, 1).astype("i8")
+        _, first, same = np.unique(np.ascontiguousarray(t).view("V24").ravel(), return_index=True, return_inverse=True)
+        bring = np.unique(same.ravel().astype("i8") << 20 | owner[source])
+        begin = np.searchsorted(bring >> 20, np.arange(len(first) + 1))
+        hit = street.solid(spots[now[first]]).run(from_ + way * reach, -way, np.full(len(way), 2 * reach, "f4"))
+        k = np.flatnonzero(hit >= 0)
+        hit = hit[k]
+        count = begin[hit + 1] - begin[hit]
+        who = np.repeat(k // len(share), count)
+        part = bring[np.repeat(begin[hit] - (np.cumsum(count) - count), count) + np.arange(count.sum())] & 0xfffff
+        other = part != owner[who]
+        pairs = np.unique(tri["source"][who[other]].astype("i8") << 20 | part[other])
+        out.append((COMMON + i, pairs >> 20, pairs & 0xfffff))
+    print("under another part's, by level", [len(part) for _, _, part in out], flush=True)
+    return out
+
+
+def looks(i):
+    """The parts one site shows."""
+    g = shared_state
+    ids = np.load(g["where"] / f"{i}.npy")[0]
+    ids = ids[ids < len(g["mark"])]
+    mark = g["mark"].copy()
+    mark[ids] = True
+    out = [np.unique(g["owner"][mark[g["source"]]])]
+    away = np.linalg.norm(np.maximum(abs(g["middle"] - g["sites"][i, :3]) - g["half"], 0), axis=1)
+    for level, begin, part in g["covers"]:
+        # Where this level can be in use, from a narrow view to a wide one.
+        use = (away > 2 ** (level + 1) * 0.6 - survey.STEP * 2) & ((away < 2 ** (level + 2) * 1.6 + survey.STEP * 2) | (level == 7))
+        count = begin[ids + 1] - begin[ids]
+        at = np.repeat(begin[ids] - (np.cumsum(count) - count), count) + np.arange(count.sum())
+        shown = np.unique(part[at])
+        out.append(shown[use[shown]])
+    return np.unique(np.concatenate(out))
+
+
+def sight(pack, where, source, owner, parts, under, covers, workers):
     """Which parts show from each cell, with its neighbours' for the way between."""
     sites = np.load(where / "sites.npy")
     cell = sites[:, 3:5].astype(int)
     lo = cell.min(0) - 1
     w, h = cell.max(0) - lo + 2
     bits = np.zeros((h, w, parts), bool)
-    mark = np.zeros(source.max() + 1, bool)
-    for i, (a, b) in enumerate(cell - lo):
-        ids = np.load(where / f"{i}.npy")[0]
-        ids = ids[ids <= source.max()]
-        mark[:] = False
-        mark[ids] = True
-        bits[b, a, np.unique(owner[mark[source]])] = True
+    count = source.max() + 1
+    box = np.array([np.frombuffer(p[:28], ">f4") for p in pack.parts], "f4")
+    shared_state.update(where=where, sites=sites, source=source, owner=owner, mark=np.zeros(count, bool), middle=box[:, :3], half=box[:, 4:],
+                        covers=[(level, np.searchsorted(id, np.arange(count + 1)), part) for level, id, part in covers])
+    with mp.get_context("fork").Pool(workers) as pool:
+        for (a, b), shown in zip(cell - lo, pool.imap(looks, range(len(sites)), chunksize=16)):
+            bits[b, a, shown] = True
     for part, over in under:
         bits[:, :, part] = bits[:, :, over].any(-1)
     known = bits.any(-1)

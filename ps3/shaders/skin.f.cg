@@ -1,6 +1,10 @@
 #include "light.cg"
+#ifdef GLOSS
+#include "around.cg"
+#endif
 uniform sampler2D map : TEXUNIT0;
-half4 main(half4 color : COLOR0, float4 uv : TEXCOORD0, half4 around : TEXCOORD1, half3 normal : TEXCOORD2, float3 shade : TEXCOORD3, float3 eye : TEXCOORD4) : COLOR {
+half4 main(half4 color : COLOR0, float4 uv : TEXCOORD0, half4 around : TEXCOORD1, half3 normal : TEXCOORD2, float3 shade : TEXCOORD3, float3 eye : TEXCOORD4,
+           float4 place : TEXCOORD5, half3 lamps : TEXCOORD6, float above : TEXCOORD7) : COLOR {
 #ifdef PAINTED
   // The coarse bodies of the crowd cut across their charts: a colour a vertex.
   half4 base = color;
@@ -12,20 +16,20 @@ half4 main(half4 color : COLOR0, float4 uv : TEXCOORD0, half4 around : TEXCOORD1
 #ifdef MIRROR
   half lit = tex2D(shadow_map, shade).x * saturate(dot(n, (half3)e_sun.xyz));
   half3 c = lerp(p_haze.rgb, base.rgb * (around.rgb + p_sun.rgb * lit), around.w);
-  return half4(sqrt(c * 0.25h), 1);
+  return image_of(c, above);
 #else
   half lit = shadow(shade) * saturate(dot(n, (half3)e_sun.xyz));
   half facing = saturate(dot(n, v));
   half edge = 1 - facing;
   edge *= edge;
 #ifdef GLOSS
-  // Clearcoat over the visor and the plates: the open sky above the roofs.
+  around.rgb = lamps + matte_light(n, place, around.rgb - lamps);
+  // Clearcoat over the visor and the plates.
   half3 r = 2 * dot(n, v) * n - v;
-  half up = saturate(r.z * 1.8h - 0.1h);
   half coat = base.a * (0.05h + 0.6h * edge * edge);
   half s = saturate(dot(r, (half3)e_sun.xyz));
   s *= s; s *= s; s *= s; s *= s;
-  half3 shine = around.rgb * (up * 1.6h + 0.12h) * coat + p_sun.rgb * (lit * base.a * s * 0.6h);
+  half3 shine = reflected(place, r, 0.15h) * coat + p_sun.rgb * (lit * base.a * s * 0.6h);
 #else
   half3 shine = around.rgb * (edge * 0.05h);
 #endif

@@ -4,7 +4,7 @@
 import * as host from 'node:wasi'
 import { PerspectiveCamera } from 'three/webgpu'
 import { play } from '../walk/play.ts'
-import { light, lampCount, lights, meter, params, rows, sun } from './look.ts'
+import { baked, light, lampCount, lights, meter, params, rows, sun } from './look.ts'
 import { places, street } from './ground.ts'
 import * as nodes from './nodes.ts'
 import * as town from './town.ts'
@@ -86,6 +86,7 @@ host.frame((dt, buttons, lx, ly, rx, ry) => {
   host.submit(1, view, 1)
   host.submit(2, params, rows.length)
   host.submit(3, lights, lampCount)
+  host.submit(8, baked, 1)
   nodes.send()
   hud.draw(page, s, b, v, tour, game.sky.paused, dt)
 })

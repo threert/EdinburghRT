@@ -14,6 +14,8 @@ export async function loadActor(file: `${string}.bin`, kind: TextureKind = 'crow
     if (!(o as T.SkinnedMesh).isSkinnedMesh) return
     const mesh = o as T.SkinnedMesh<T.BufferGeometry, T.MeshStandardMaterial>
     mesh.frustumCulled = false
+    // Its levels of detail go by this name (light.ts).
+    mesh.userData.model = file
     mesh.castShadow = mesh.receiveShadow = true
     const { map, normalMap, roughnessMap, metalnessMap } = mesh.material
     if (!map || !normalMap || !roughnessMap || !metalnessMap) throw Error('Incomplete PBR material')

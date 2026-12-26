@@ -7,6 +7,7 @@ import type { Moment } from './relight.ts'
 import * as T from 'three/webgpu'
 import { removeParasols } from './walkers.ts'
 import { fitTexture, parseBlocks, read, type RGB } from './assets.ts'
+import { lightCells, street, type LightScene } from './light.ts'
 
 async function environment(name: 'clouds' | 'sky') {
   const texture = new T.DataTexture(
@@ -28,6 +29,8 @@ function map(name: string): Promise<T.Texture> {
   const texture = new T.TextureLoader().loadAsync('/scene/' + name + '.jpg').then((t) => {
     t.wrapS = t.wrapT = T.RepeatWrapping
     if (!name.endsWith('-n') && !name.endsWith('-r')) t.colorSpace = T.SRGBColorSpace
+    // Of a stone: grey, so that three of its kind fit into one (surfaces.ts).
+    t.userData.shade = name in luminance
     t.anisotropy = 4
     fitTexture(t, 'city')
     return t
@@ -125,7 +128,9 @@ export async function buildScene(
   const statics: T.BufferGeometry[] = []
 
   // Each material group stores positions, normals, linear vertex colors and UVs, in that order.
-  const parts = parseBlocks(await read('city.json'))
+  // A device without room for them gets its lamps and windows as they are and the rest in cells (light.ts).
+  const light = street.light ? ((await read('light.json')) as LightScene) : undefined
+  const parts = light ? [{ name: 'light-glass.bin' as const, groups: light.glass }] : parseBlocks(await read('city.json'))
   for (const part of parts) {
     const data = await read(part.name)
     let offset = 0
@@ -176,6 +181,7 @@ export async function buildScene(
     }
     if (offset !== data.byteLength) throw Error('bad ' + part.name)
   }
+  const cells = light && (await lightCells(city, light, ([tag, r, m, e, hue]) => surface(surfaces, field, tag, r, m, e, hue)))
   if (lamps.some((l) => !l.glass.length)) throw Error('Missing luminous glass in the survey')
   const fabric = rooms.finish()
   await extend?.(city, signs, map, fabric)
@@ -207,5 +213,5 @@ export async function buildScene(
       if (pool) mat.metalness = 0
     }
   }
-  return { update, city, lamps: lamps.map((l) => l.light), ambient, paving, statics }
+  return { update, city, lamps: lamps.map((l) => l.light), ambient, paving, statics, light: light && { ...cells!, car: light.car, people: light.people, air: light.air } }
 }

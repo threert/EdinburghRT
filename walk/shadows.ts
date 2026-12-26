@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import { Fn, float, mix, normalWorld, pmremTexture, positionWorld, smoothstep, uniform, vec2, vec4 } from 'three/tsl'
+import { BasicShadowFilter, Fn, If, PCFShadowFilter, float, mix, normalWorld, pmremTexture, positionWorld, renderGroup, smoothstep, uniform, vec2, vec4 } from 'three/tsl'
 import type { Vehicle } from './vehicle.ts'
 
 export type Runtime = {
@@ -63,8 +63,9 @@ function filteredSky(scene: T.Scene, vehicles: Car[]) {
 /** The same sun and fixtures drive a hardware trace or a conventional sun map.
  * Constrain the raster sampler budget to a single directional map. */
 export function shadowMode(renderer: T.WebGPURenderer & Runtime, scene: T.Scene, vehicles: Car[] = []) {
-  const sun = scene.children.find((child): child is T.DirectionalLight => child instanceof T.DirectionalLight)
-  if (!sun) throw new Error('Missing daylight source')
+  const found = scene.children.find((child): child is T.DirectionalLight => child instanceof T.DirectionalLight)
+  if (!found) throw new Error('Missing daylight source')
+  const sun = found
   const local: T.Light[] = []
   scene.traverse((object) => {
     if (object !== sun && object instanceof T.Light && object.castShadow) local.push(object)
@@ -75,12 +76,42 @@ export function shadowMode(renderer: T.WebGPURenderer & Runtime, scene: T.Scene,
   const direction = new T.Vector3()
   const environment = scene.environmentNode
   let filtered: ReturnType<typeof filteredSky> | undefined
-  const width = 84
-  const resolution = 3072
-  const step = width / resolution
+  let width = 84, resolution = 3072, step = width / resolution
   const snap = (x: number) => Math.round(x / step) * step - x
   let maps: boolean | undefined
-  return (camera: T.Camera) => {
+  // From the authored map down (quality.json, "sun shadows"). The last one casts nothing: the map stays bound, since
+  // materials would be compiled again without it, and nothing lies within its depth.
+  const sizes = [[3072, 84], [2048, 84], [1024, 40], [64, 40]] as const
+  let chosen = 0
+  // How often a pixel looks into the map: five times for a soft edge, once, not at all. A phone spends as long on the
+  // five as on everything else a surface does. The materials stay the ones that are compiled.
+  const looks = uniform(5).setGroup(renderGroup)
+  type Filter = (inputs: unknown) => T.Node<'float'>
+  const [soft, hard] = [PCFShadowFilter, BasicShadowFilter] as unknown as [Filter, Filter]
+  // Each input by its name: three.js hands them over in an object that cannot be passed on.
+  const filter = ({ depthTexture, shadowCoord, shadow, depthLayer }: Record<string, unknown>) => {
+    const lit = float(1).toVar()
+    If(looks.greaterThan(1), () => { lit.assign(soft({ depthTexture, shadowCoord, shadow, depthLayer })) })
+      .ElseIf(looks.greaterThan(0), () => { lit.assign(hard({ depthTexture, shadowCoord, shadow, depthLayer })) })
+    return lit
+  }
+  // The declarations of three.js do not have it yet.
+  ;(sun.shadow as unknown as { filterNode: Filter }).filterNode = Fn(filter as never) as unknown as Filter
+  function choose(level: number) {
+    chosen = level
+    ;[resolution, width] = sizes[level]!
+    looks.value = [5, 5, 1, 0][level]!
+    step = width / resolution
+    if (!maps) return
+    sun.shadow.mapSize.setScalar(resolution)
+    const extent = width * 0.5
+    Object.assign(sun.shadow.camera, { left: -extent, right: extent, top: extent, bottom: -extent, far: level === 3 ? 0.51 : 330 })
+    sun.shadow.camera.updateProjectionMatrix()
+    // An empty map is drawn once.
+    sun.shadow.autoUpdate = level < 3
+    sun.shadow.needsUpdate = true
+  }
+  function follow(camera: T.Camera) {
     const rt = renderer.rayTracing
     const enabled = renderer.rayTracingEnabled ?? rt?.enabled ?? !!renderer.getHybridStats
     const raster = !enabled || rt?.available === false
@@ -93,15 +124,11 @@ export function shadowMode(renderer: T.WebGPURenderer & Runtime, scene: T.Scene,
       sun.shadow.autoUpdate = maps
       if (maps) {
         renderer.shadowMap.type = T.PCFShadowMap
-        sun.shadow.mapSize.setScalar(resolution)
         sun.shadow.normalBias = 0.028
         sun.shadow.bias = -0.000042
         sun.shadow.radius = 1.55
-        const extent = width * 0.5
-        Object.assign(sun.shadow.camera, {
-          near: 0.5, far: 330, left: -extent, right: extent, top: extent, bottom: -extent,
-        })
-        sun.shadow.camera.updateProjectionMatrix()
+        sun.shadow.camera.near = 0.5
+        choose(chosen)
       } else {
         sun.target.position.setScalar(0)
         sun.target.updateMatrixWorld()
@@ -118,4 +145,5 @@ export function shadowMode(renderer: T.WebGPURenderer & Runtime, scene: T.Scene,
     sun.target.updateMatrixWorld()
     sun.position.add(centre)
   }
+  return { sun, follow, choose, get raster() { return !!maps } }
 }

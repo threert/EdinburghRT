@@ -68,6 +68,8 @@ export function ripples(ceiling: (world: T.Node<'vec3'>) => T.Node<'float'>) {
   }
 
   return {
+    /** The seconds, and how much it rains. */
+    rain,
     normal,
     response: surface.z.mul(2.5).saturate(),
     update(seconds: number, strength: number) {

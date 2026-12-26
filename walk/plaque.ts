@@ -180,10 +180,49 @@ function casting() {
   return mesh
 }
 
-export function refitPlate(city: T.Group) {
+/** Takes the printed letters off the survey's street plate and sets its panel where the cast one goes. */
+export function clearPlate(g: T.BufferGeometry) {
   let removed = 0,
     panels = 0
-  for (const mesh of city.children) {
+  const p = g.getAttribute('position')
+  const omit = new Set<number>()
+  for (let i = 0; i < p.count; i += 3) {
+    if (
+      Math.abs(p.getZ(i) - centre.z) > 0.111 ||
+      Math.abs(p.getY(i) - centre.y) > 0.192 ||
+      Math.abs(p.getX(i) - centre.x) > 0.81
+    )
+      continue
+    const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3 - centre.x
+    const y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3 - centre.y
+    const z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3 - centre.z
+    const d = x * out.x + y * out.y
+    if (Math.abs(z) > 0.109 || Math.abs(x * across.x + y * across.y) > 0.781 || d < -0.128 || d > 0.011) continue
+    if (d > 0.002) {
+      omit.add(i)
+      removed++
+      continue
+    }
+    panels++
+    for (let j = i; j < i + 3; j++)
+      p.setXYZ(j, p.getX(j) + offset.x, p.getY(j) + offset.y, centre.z + offset.z + (p.getZ(j) - centre.z) * 0.93)
+  }
+  if (omit.size) {
+    const keep: number[] = []
+    for (let i = 0; i < p.count; i += 3) if (!omit.has(i)) keep.push(i, i + 1, i + 2)
+    g.setIndex(keep)
+  }
+  return { removed, panels }
+}
+export function checkPlate(removed: number, panels: number) {
+  if (removed !== 146 || panels !== 24) throw new Error('Unrecognized street plate geometry ' + removed + '/' + panels)
+}
+
+/** `cleared`: tools/light-scene.ts has done the survey's part. */
+export function refitPlate(city: T.Group, cleared = false) {
+  let removed = 0,
+    panels = 0
+  for (const mesh of cleared ? [] : city.children) {
     if (
       !(mesh instanceof T.Mesh) ||
       mesh.geometry.index ||
@@ -192,36 +231,10 @@ export function refitPlate(city: T.Group) {
       mesh.material.roughness !== 0.4
     )
       continue
-    const g = mesh.geometry as T.BufferGeometry
-    const p = g.getAttribute('position')
-    const omit = new Set<number>()
-    for (let i = 0; i < p.count; i += 3) {
-      if (
-        Math.abs(p.getZ(i) - centre.z) > 0.111 ||
-        Math.abs(p.getY(i) - centre.y) > 0.192 ||
-        Math.abs(p.getX(i) - centre.x) > 0.81
-      )
-        continue
-      const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3 - centre.x
-      const y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3 - centre.y
-      const z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3 - centre.z
-      const d = x * out.x + y * out.y
-      if (Math.abs(z) > 0.109 || Math.abs(x * across.x + y * across.y) > 0.781 || d < -0.128 || d > 0.011) continue
-      if (d > 0.002) {
-        omit.add(i)
-        removed++
-        continue
-      }
-      panels++
-      for (let j = i; j < i + 3; j++)
-        p.setXYZ(j, p.getX(j) + offset.x, p.getY(j) + offset.y, centre.z + offset.z + (p.getZ(j) - centre.z) * 0.93)
-    }
-    if (omit.size) {
-      const keep: number[] = []
-      for (let i = 0; i < p.count; i += 3) if (!omit.has(i)) keep.push(i, i + 1, i + 2)
-      g.setIndex(keep)
-    }
+    const found = clearPlate(mesh.geometry)
+    removed += found.removed
+    panels += found.panels
   }
-  if (removed !== 146 || panels !== 24) throw new Error('Unrecognized street plate geometry ' + removed + '/' + panels)
+  if (!cleared) checkPlate(removed, panels)
   city.add(casting())
 }

@@ -1,4 +1,4 @@
-import type { BufferAttribute, BufferGeometry, Object3D, WebGPURenderer } from 'three/webgpu'
+import { InterleavedBufferAttribute, type BufferAttribute, type BufferGeometry, type Object3D, type WebGPURenderer } from 'three/webgpu'
 
 type AttributeCache = { update(attribute: BufferAttribute, type: number): void }
 const VERTEX = 1 // three.js AttributeType.VERTEX
@@ -32,13 +32,14 @@ export function releaseGeometry(renderer: WebGPURenderer, geometries: BufferGeom
   const blocks = new Set<ArrayBufferLike>()
   for (const geometry of geometries) {
     for (const attribute of Object.values(geometry.attributes)) {
-      const a = attribute as BufferAttribute
-      if (!a.isBufferAttribute || !a.array.length) continue
+      // Several attributes can read one interleaved block.
+      const a = attribute as BufferAttribute, kept = attribute instanceof InterleavedBufferAttribute ? attribute.data : a
+      if (!kept.array.length) { if (kept !== a) cache.update(a, VERTEX); continue }
       cache.update(a, VERTEX)
-      bytes += a.array.byteLength
-      blocks.add(a.array.buffer)
-      const Typed = a.array.constructor as new (length: number) => typeof a.array
-      a.array = new Typed(0)
+      bytes += kept.array.byteLength
+      blocks.add(kept.array.buffer)
+      const Typed = kept.array.constructor as new (length: number) => BufferAttribute['array']
+      kept.array = new Typed(0)
     }
   }
   // Garbage this large can wait a long time for a full collection once the page is

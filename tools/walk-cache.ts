@@ -1,10 +1,12 @@
 import { createHash } from 'node:crypto'
-import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, unlinkSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import shared from '../geometry/manifest.json' with { type: 'json' }
 import walk from '../walk/geometry/manifest.json' with { type: 'json' }
 
 const scene = { ...shared, ...walk }
+// tools/light-scene.ts makes these of the others, and light.json.
+export const made = ['light.bin', 'light-car.bin', 'light-people.bin', 'light-glass.bin', 'light-sight.bin', 'light-air.bin']
 
 // Both packagers include the whole scene directory. A checkout can leave
 // decoded models behind after their .br files disappear. Preserve unlisted
@@ -12,7 +14,7 @@ const scene = { ...shared, ...walk }
 export function setAsideUnlisted(root: string) {
   const folder = join(root, 'walk', 'scene')
   const extra = readdirSync(folder, { withFileTypes: true }).filter(
-    (file) => file.isFile() && file.name.endsWith('.bin') && !Object.hasOwn(scene, file.name),
+    (file) => file.isFile() && file.name.endsWith('.bin') && !Object.hasOwn(scene, file.name) && !made.includes(file.name),
   )
   if (!extra.length) return
   const out = join(root, 'out')
@@ -34,5 +36,18 @@ export function pruneDesktopCopies(output: string) {
     if (!file.isFile() || !/^[a-f0-9]{64}$/.test(id) || active.has(id) || bundle.includes(id)) continue
     const path = join(folder, id)
     if (createHash('sha256').update(readFileSync(path)).digest('hex') === id) unlinkSync(path)
+  }
+}
+
+/** Does something without the light street in the walk's folder, and puts it back. */
+export function withoutLight<R>(root: string, act: () => R): R {
+  const folder = join(root, 'walk', 'scene'), away = mkdtempSync(join(root, 'walk', '.light-'))
+  const names = [...made, 'light.json'].filter((name) => existsSync(join(folder, name)))
+  for (const name of names) renameSync(join(folder, name), join(away, name))
+  try {
+    return act()
+  } finally {
+    for (const name of names) renameSync(join(away, name), join(folder, name))
+    rmSync(away, { recursive: true })
   }
 }

@@ -1,5 +1,5 @@
 export type RGB = readonly [red: number, green: number, blue: number]
-type MeshGroup = readonly [
+export type MeshGroup = readonly [
   vertexCount: number,
   material: string,
   roughness: number,
@@ -89,7 +89,7 @@ export function parseGrid(value: unknown): HeightGrid {
 
 export async function read(name: `${string}.bin`): Promise<ArrayBuffer>
 export async function read(
-  name: 'city.json' | 'ground.json' | 'paving-height.json',
+  name: 'city.json' | 'ground.json' | 'paving-height.json' | 'light.json',
 ): Promise<unknown>
 export async function read(name: string): Promise<unknown> {
   const response = await fetch('/scene/' + name)

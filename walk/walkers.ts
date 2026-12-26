@@ -54,15 +54,22 @@ export async function movingWalkers(city: T.Group, street: District) {
   const positions = people.map(({ rig }) => rig.root.position)
   let previous = -1
   return {
+    /** People further from the player than this many metres stay away. */
+    reach: Infinity,
+    roots: people.map(({ rig }) => rig.root),
     update(seconds: number, rain: number, player: { x: number; y: number }) {
       const continuous = seconds >= previous && seconds - previous < 0.26
-      for (const [i, { pose, body, scale, person, meeting, cover }] of people.entries()) {
+      for (const [i, { rig, pose, body, scale, person, meeting, cover }] of people.entries()) {
         if (!continuous) meeting.side = 0
         const { travel, x, y, yaw } = pathOf(person, seconds, player, street, meeting)
+        // Someone who is there stays a little longer, so nobody flickers at the edge.
+        const { visible } = rig.root
+        rig.root.visible = Math.hypot(x - player.x, y - player.y) < this.reach * (visible ? 1.06 : 1)
+        if (!rig.root.visible) { rig.root.position.set(1e4, 1e4, 0); continue }
         const speed = (person.opposite ? 1.114 : 1.234) / scale
         const cycle = travel / (strideLength(speed) * scale) + 0.274 * i
         const facing = 0.16 * Math.sin(0.872 * seconds + i) + 0.28 * Math.cos(i * 11.26 + seconds * 0.612)
-        Object.assign(body, { x, y, yaw, speed, cycle, seconds: seconds + 1.856 * i, facing, continuous })
+        Object.assign(body, { x, y, yaw, speed, cycle, seconds: seconds + 1.856 * i, facing, continuous: continuous && visible })
         if (cover) body.parasol = T.MathUtils.smoothstep(rain, person.delay + 0.052, person.delay + 0.615)
         pose(body)
         cover?.(body.parasol!)

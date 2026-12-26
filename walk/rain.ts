@@ -108,6 +108,7 @@ export function shower(field: RainField, camera: T.PerspectiveCamera, fixtures: 
   })()
   const mesh = new T.Mesh(geometry, material)
   mesh.frustumCulled = false
+  const tint = sky.mul(0.36)
   const target = new T.RenderTarget(1, 1, {
     type: T.HalfFloatType,
     minFilter: T.NearestFilter,
@@ -116,12 +117,10 @@ export function shower(field: RainField, camera: T.PerspectiveCamera, fixtures: 
   const image = texture(target.texture, uv())
   const pos = new T.Vector3()
   let ready = false
-  function draw(renderer: T.WebGPURenderer, state: Moment, environment: T.Color) {
+  function fall(state: Moment, environment: T.Color) {
     const rain = state.rain > 0.005 ? state.rain : 0
     strength.value = rain
     field.waves.update(state.seconds, rain)
-    // Create the pipeline and its attachments alongside the first frame.
-    if (!rain && ready) return
     sky.value.copy(environment)
     time.value = state.seconds
     clip.value.set(camera.near, camera.far)
@@ -129,6 +128,11 @@ export function shower(field: RainField, camera: T.PerspectiveCamera, fixtures: 
       light.getWorldPosition(pos)
       lamps[i]!.value.set(pos.x, pos.y, pos.z, light.intensity / 39)
     })
+    return rain > 0
+  }
+  function draw(renderer: T.WebGPURenderer, state: Moment, environment: T.Color) {
+    // Create the pipeline and its attachments alongside the first frame.
+    if (!fall(state, environment) && ready) return
     target.setSize(innerWidth, innerHeight)
     const before = renderer.getRenderTarget()
     renderer.setRenderTarget(target)
@@ -142,9 +146,25 @@ export function shower(field: RainField, camera: T.PerspectiveCamera, fixtures: 
   function combine(beauty: T.Node<'vec4'>, depth: T.Node<'float'>) {
     const eye = perspectiveDepthToViewZ(depth, clip.x, clip.y).negate()
     const visible = smoothstep(0, 0.2, eye.sub(image.g)).mul(image.r).mul(strength)
-    const tint = sky.mul(0.36).add(vec3(1.2, 0.6, 0.29).mul(image.b))
-    return vec4(beauty.rgb.add(tint.mul(visible)), beauty.a)
+    return vec4(beauty.rgb.add(tint.add(vec3(1.2, 0.6, 0.29).mul(image.b)).mul(visible)), beauty.a)
+  }
+  /** The same drops as part of the scene, for a picture without layers: fewer, onto what the display shows already. */
+  function within(exposure: T.Node<'float'>) {
+    const drawn = material.clone()
+    Object.assign(drawn, { transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending, vertexNode: material.vertexNode })
+    drawn.fragmentNode = Fn(() => {
+      const v = uv().mul(2).sub(1)
+      const fade = smoothstep(0.7, 2.6, d).mul(smoothstep(9, 15, d).oneMinus())
+      const seen = v.dot(v).oneMinus().max(0).pow(1.6).mul(fade).mul(intensity).mul(strength)
+      return vec4(tint.add(vec3(1.2, 0.6, 0.29).mul(pool)).mul(seen).mul(exposure), 1)
+    })()
+    const few = geometry.clone()
+    few.instanceCount = 6000
+    const shown = new T.Mesh(few, drawn)
+    shown.frustumCulled = false
+    shown.renderOrder = 2
+    return { mesh: shown, update(state: Moment, environment: T.Color) { shown.visible = fall(state, environment) } }
   }
   clip.value.set(camera.near, camera.far)
-  return { draw, combine }
+  return { draw, combine, within }
 }

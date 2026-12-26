@@ -14,6 +14,8 @@ import { parseGrid, read, shelterGrid } from './assets.ts'
 import type { RainField } from './rain.ts'
 import type { Moment } from './relight.ts'
 import { origin } from './scene.ts'
+import { street } from './light.ts'
+import type { Damp } from './surfaces.ts'
 import { rainfall } from './rainfall.ts'
 import { courtSamples } from './close-grade.ts'
 
@@ -35,7 +37,7 @@ export function retention(p: Uint16Array, stride: number, i: number, scale: numb
     1,
   )
 }
-async function catchments(field: RainField) {
+async function basins(field: RainField, grained: boolean) {
   const grid = parseGrid(await read('paving-height.json'))
   const heights = new Uint16Array(await read('paving-height.bin'))
   courtSamples(grid, 0, (i, z) => {
@@ -51,7 +53,8 @@ async function catchments(field: RainField) {
       const k = y * width + x
       ground[k] =
         70 + 0.00025 * (heights[i]! + heights[i + 1]! + heights[i + grid.width]! + heights[i + grid.width + 1]!)
-      bytes[k * 2] = Math.round(255 * retention(heights, grid.width, i, grid.scale))
+      const level = retention(heights, grid.width, i, grid.scale)
+      bytes[k * 2] = Math.round(255 * T.MathUtils.clamp(level + (grained ? unevenness(x / scale, y / scale) : 0), 0, 1))
     }
   }
   const exposure = rainfall(width, height, scale, field.heights, ground)
@@ -61,19 +64,57 @@ async function catchments(field: RainField) {
   basin.minFilter = T.LinearMipmapLinearFilter
   basin.generateMipmaps = true
   basin.needsUpdate = true
-  const xz = vec2(positionWorld.x.add(origin[0] - ox), positionWorld.z.negate().add(origin[1] - oy))
-  const coords = xz.mul(scale).div(vec2(width, height))
+  const at = (world: T.Node<'vec3'>) => vec2(world.x.add(origin[0] - ox), world.z.negate().add(origin[1] - oy)).mul(scale).div(vec2(width, height))
+  return { map: basin, at }
+}
+async function catchments(field: RainField) {
+  const { map: basin, at } = await basins(field, false), coords = at(positionWorld)
   const edge = coords.min(coords.oneMinus())
   const mask = smoothstep(0, 0.04, edge.x.min(edge.y))
   const map = texture(basin, coords)
   return { basin: mix(0.5, map.r, mask), exposure: mix(1, map.g, mask) }
 }
 
+/** The slow part of what the grain of the stone does to a film of water, for a map that has no second texture on it. */
+function unevenness(x: number, y: number) {
+  const corner = (i: number, j: number) => { const h = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return h - Math.floor(h) - 0.5 }
+  let sum = 0
+  for (const [size, share] of [[1.3, 0.3], [0.55, 0.24], [0.28, 0.16]] as const) {
+    const u = x / size, v = y / size, i = Math.floor(u), j = Math.floor(v), s = T.MathUtils.smoothstep(u - i, 0, 1), t = T.MathUtils.smoothstep(v - j, 0, 1)
+    sum += share * T.MathUtils.lerp(T.MathUtils.lerp(corner(i, j), corner(i + 1, j), s), T.MathUtils.lerp(corner(i, j + 1), corner(i + 1, j + 1), s), t)
+  }
+  return sum
+}
+
 export async function weatherSurfaces(scene: T.Scene, field: RainField) {
+  const wet = uniform(0)
+  const hard = new Map<T.MeshStandardNodeMaterial, T.Color>()
+  const pools = new Set<T.MeshStandardNodeMaterial>()
+  scene.traverse((mesh) => {
+    if (!(mesh instanceof T.Mesh)) return
+    const m = mesh.material
+    if (!(m instanceof T.MeshStandardNodeMaterial) || !m.userData.weatherSurface) return
+    if (!m.roughnessMap) pools.add(m)
+    else if (!hard.has(m)) hard.set(m, m.color.clone())
+  })
+  function update(s: Moment) {
+    wet.value = s.wet
+    for (const [surface, albedo] of hard) {
+      surface.color.copy(albedo)
+      surface.normalScale.setScalar(T.MathUtils.lerp(0.726, 0.364, s.wet))
+      surface.roughness = T.MathUtils.lerp(0.951, 0.49, s.wet)
+      surface.metalness = 0
+    }
+    for (const water of pools) water.normalScale.setScalar(T.MathUtils.lerp(0.19, 0.084, s.wet))
+  }
+  // A picture drawn in one go has materials of its own for the ground (surfaces.ts), and only wants to know where it is wet.
+  if (street.baked) {
+    const damp: Damp = { ...(await basins(field, true)), wet: wet as unknown as T.Node<'float'>, rain: field.waves.rain as unknown as T.Node<'vec2'> }
+    return { update, damp }
+  }
   const grain = await new T.TextureLoader().loadAsync('/scene/road-n.jpg')
   grain.wrapS = grain.wrapT = T.RepeatWrapping
   grain.anisotropy = 8
-  const wet = uniform(0)
   const u = vec2(0.8, 0.6),
     v = vec2(-0.6, 0.8)
   const tile = vec2(positionWorld.xz.dot(u), positionWorld.xz.dot(v)).mul(0.696)
@@ -92,37 +133,19 @@ export async function weatherSurfaces(scene: T.Scene, field: RainField) {
     .mul(-0.45)
     .add(0.757)
     .mul(smoothstep(0.65, 0.96, normalWorldGeometry.y))
-  const hard = new Map<T.MeshStandardNodeMaterial, T.Color>()
-  const pools = new Set<T.MeshStandardNodeMaterial>()
-  scene.traverse((mesh) => {
-    if (!(mesh instanceof T.Mesh)) return
-    const m = mesh.material
-    if (!(m instanceof T.MeshStandardNodeMaterial) || !m.userData.weatherSurface) return
-    if (hard.has(m) || pools.has(m)) return
-    if (!m.roughnessMap) {
-      pools.add(m)
-      m.maskNode = falling.add(level.mul(0.58)).greaterThan(0.985)
-      m.roughnessNode = mix(0.245, 0.087, flood)
-      m.normalNode = field.waves.normal(true).add(tilt.mul(0.13)).normalize()
-    } else {
-      hard.set(m, m.color.clone())
-      const grainR = texture(m.roughnessMap).g
-      const dry = grainR.mul(0.965).max(0.493)
-      const soaked = grainR.mul(0.246).add(0.038)
-      const joint = grainR.mul(0.21).add(0.675)
-      m.roughnessNode = mix(joint, mix(dry, soaked, flood), standing)
-      if (m.map) m.colorNode = texture(m.map).rgb.mul(uniform(m.color)).mul(flood.mul(-0.428).add(1))
-      m.normalNode = field.waves.normal(false).add(tilt.mul(strength)).normalize()
-    }
-  })
-  return (s: Moment) => {
-    wet.value = s.wet
-    for (const [surface, albedo] of hard) {
-      surface.color.copy(albedo)
-      surface.normalScale.setScalar(T.MathUtils.lerp(0.726, 0.364, s.wet))
-      surface.roughness = T.MathUtils.lerp(0.951, 0.49, s.wet)
-      surface.metalness = 0
-    }
-    for (const water of pools) water.normalScale.setScalar(T.MathUtils.lerp(0.19, 0.084, s.wet))
+  for (const m of pools) {
+    m.maskNode = falling.add(level.mul(0.58)).greaterThan(0.985)
+    m.roughnessNode = mix(0.245, 0.087, flood)
+    m.normalNode = field.waves.normal(true).add(tilt.mul(0.13)).normalize()
   }
+  for (const m of hard.keys()) {
+    const grainR = texture(m.roughnessMap!).g
+    const dry = grainR.mul(0.965).max(0.493)
+    const soaked = grainR.mul(0.246).add(0.038)
+    const joint = grainR.mul(0.21).add(0.675)
+    m.roughnessNode = mix(joint, mix(dry, soaked, flood), standing)
+    if (m.map) m.colorNode = texture(m.map).rgb.mul(uniform(m.color)).mul(flood.mul(-0.428).add(1))
+    m.normalNode = field.waves.normal(false).add(tilt.mul(strength)).normalize()
+  }
+  return { update, damp: undefined }
 }

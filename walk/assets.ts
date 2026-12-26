@@ -6,7 +6,7 @@ export * from '../viewer/assets.ts'
 export const shelterGrid: HeightGrid = { ox: -80, oy: 278, width: 1280, height: 832, scale: 8 }
 
 type Data = `${string}.bin`
-type Index = 'city.json' | 'ground.json' | 'paving-height.json'
+type Index = 'city.json' | 'ground.json' | 'paving-height.json' | 'light.json'
 let stream: ((name: Data) => Promise<ArrayBuffer>) | undefined
 /** Browser-only prefetch. Native entry points keep their own pinned asset loader. */
 export function installStream(reader: (name: Data) => Promise<ArrayBuffer>) {
@@ -19,8 +19,7 @@ export function read(name: Data | Index) {
   return original(name as Index)
 }
 
-/** Browser only: the largest side kept for each kind of texture. The native
- * clients and desktop browsers keep the authored sizes (no limit). */
+/** The largest side kept for each kind of texture, on phones in the browser and where quality.json chose fewer. */
 export const textureLimit = { city: Infinity, player: Infinity, crowd: Infinity }
 export type TextureKind = keyof typeof textureLimit
 

@@ -25,3 +25,5 @@ __pycache__/
 /.threert/
 /walk/.vite/
 /walk/node_modules/
+/walk/scene/light.json
+/walk/.light-*/

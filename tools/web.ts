@@ -12,6 +12,7 @@ import walk from '../walk/geometry/manifest.json' with { type: 'json' }
 import project from '../threert.json' with { type: 'json' }
 import film from '../web/film.json' with { type: 'json' }
 import { checkPackageProfile, type LightingPlan } from './package-profile.ts'
+import { withoutLight } from './walk-cache.ts'
 
 const manifest = { ...shared, ...walk }
 
@@ -56,7 +57,8 @@ function shell() {
     (existsSync(join(root, '..', 'ThreeRT', 'cli')) ? join(root, '..', 'ThreeRT') : join(root, '..', 'engine')))
   const cli = join(sdk, 'cli', 'threert.ts')
   if (!existsSync(cli)) throw new Error('Point THREERT_DIR at a ThreeRT checkout to build the native package.')
-  const pack = spawnSync(process.execPath, [cli, 'package', '--project', root], { cwd: root, stdio: 'inherit' })
+  // The light street is not among the published files yet: the walk goes without it (walk/start.ts).
+  const pack = withoutLight(root, () => spawnSync(process.execPath, [cli, 'package', '--project', root], { cwd: root, stdio: 'inherit' }))
   if (pack.status !== 0) throw pack.error ?? new Error('ThreeRT package build failed')
   const dir = join(root, '.threert', 'package')
   const plan = JSON.parse(readFileSync(join(dir, 'files.json'), 'utf8')) as LightingPlan & {

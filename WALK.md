@@ -19,6 +19,18 @@ npm run walk:start
 
 For a faster desktop walk, try `npm start -- --quality medium --render-scale 0.5`. This keeps hardware ray tracing and the full model. At 1280 × 720 with MetalFX on Apple M5, a dusk drive took 48 ms per frame at the median, down from 107 ms with the default high preset at 0.75 scale. Keeping high quality and changing only the scale to 0.5 took 58 ms. We measured 420 frames per setting across three interleaved runs. The lower internal resolution softens the paving and the edges of the lights. Launch with `npm start` to return to the default.
 
+## Every device its own picture
+
+[`walk/quality.json`](walk/quality.json) says once, for all devices, what the walk can do with less of and what it gives up first: resolution, detail, the lens, materials, shadows, rays, the crowd, and at which point the frame rate. ThreeRT measures which stage of a frame is too slow, takes the steps this device needs and takes them back when there is room. [`walk/quality.ts`](walk/quality.ts) and `walk/start.ts` apply them. Nothing in the walk asks what device it is.
+
+A device without memory for the survey gets the light street. `npm run walk:light` makes it from the same survey, in some minutes and with 12 GB of memory: cells with four levels of detail each, a table of what can be seen from every 3 m of walkable ground, and at every corner the light that rays found there from the sky, the sun and the lamps, over two more surfaces. The cars and the people get levels of their own. The hour, the weather and the lamps still change (`tools/light-scene.ts`, `tools/bake.ts`, `walk/baked.ts`, `walk/surfaces.ts`).
+
+The files take 316 MiB and are not among the published ones yet. A package without them shows the survey on every device, as before.
+
+On a Moto G Play (2024, Adreno 610) with these files the walk opens at 15 fps, and the controller brings it to 30 within ten seconds: 92 % of 960 × 540 with four samples, geometry within 8 pixels, people within 40 m, the sun's shadows as baked.
+
+In a ThreeRT client, **Rendering Statistics** (⇧⌘I on a Mac, the game menu on Android) shows the frame, what limits it, and every step with its reason.
+
 ## Controls
 
 | Action | Keys |
@@ -139,6 +151,7 @@ The paired test uses the intersection of the two shading paths. A continuous wet
 
 这是网页版和原生 ThreeRT 共用的第三人称漫游。准备好支持硬件光追的 ThreeRT 桌面开发环境，在本仓库旁放置 ThreeRT，或设置 `THREERT_DIR`。依次执行上面的 `npm ci`、`npm run walk:build` 和 `npm run walk:start`。[网页版](https://edinburgh.threert.app/play/)、原生启动包和默认构建均进入漫游。[经典第一人称](https://edinburgh.threert.app/classic/)仍可独立使用。
 
+- 画质随设备自动调整。[`walk/quality.json`](walk/quality.json) 只写一次：这个场景能省什么、先省什么。ThreeRT 测出一帧里哪个环节太慢，只降有用的那几档，有余量再升回来。内存放不下完整测绘的设备改用轻量街景：`npm run walk:light` 用同一份测绘生成，建筑、车和行人都有多级细节，天光、日光和灯光用光线预先算好，时间、天气和灯仍可切换。这批文件有 316 MiB，还没有随发布包提供；没有它们时，所有设备都和以前一样加载完整测绘。在客户端里打开“渲染统计”（Mac 按 ⇧⌘I，Android 在游戏菜单里）可以看到每一步和原因。
 - 若操作偏慢，可运行 `npm start -- --quality medium --render-scale 0.5`。仍使用完整车型和硬件光追，石缝和灯带边缘会稍柔和。Apple M5 在 720p、MetalFX 暮色场景下的帧时间中位数从 107 毫秒降到 48 毫秒。下次运行 `npm start` 即恢复默认画质。
 - **M** 播放 57 秒连续漫步。移动或转动视角可以随时接管。**Enter** 只推进天气和时间。
 - **WASD** 行走，**Shift** 跑，拖动鼠标或用方向键环看，**F** 切换距离，**C** 回正。

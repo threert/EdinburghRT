@@ -15,12 +15,12 @@ test('raster sunlight follows the same world vector, and a mode switch restores 
   scene.add(day, light, unshadowed)
   const c = new T.PerspectiveCamera()
   c.position.set(49, 19, 30)
-  const choose = shadowMode(renderer as unknown as T.WebGPURenderer, scene)
+  const { follow } = shadowMode(renderer as unknown as T.WebGPURenderer, scene)
   const sky = new T.Vector3(80, 30, 60)
   for (const enabled of [true, false, false, true]) {
     day.position.copy(sky)
     renderer.rayTracingEnabled = enabled
-    choose(c)
+    follow(c)
     assert.equal(renderer.shadowMap.enabled, !enabled)
     assert.equal(light.castShadow, enabled)
     assert.equal(unshadowed.castShadow, false)

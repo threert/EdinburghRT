@@ -31,8 +31,9 @@ export type LightScene = {
   /** What the walk builds itself: the place offline, the name and the corners by which it is found again. */
   built: [place: number, name: string, corners: number, block: Block, pieces: Piece[]][]
   car: { names: string[]; block: Block; pieces: Piece[] }
-  /** The models of whoever walks, by their files: coarser triangles over the same vertices. */
-  people: Record<string, { bytes: 2 | 4; index: number; indices: number; piece: Piece }>
+  /** The models of whoever walks, by their files: coarser triangles, which vertex of the model each corner of theirs is,
+   * and which way it looks. */
+  people: Record<string, { bytes: 2 | 4; index: number; indices: number; corners: number; normals: number; piece: Piece }>
   /** tools/sight.ts: squares of the ground, from a corner in the survey's metres. */
   sight: { square: number; from: [number, number]; size: [number, number]; parts: number; smallest: number }
   /** tools/bake.ts: the light at breast height, over the same ground. */
@@ -239,22 +240,38 @@ export async function lightCar(cars: T.Object3D[], { names, block, pieces }: Lig
 
 /** The same for whoever walks. Several share a model: vertices and triangles stay shared, what is drawn of them not. */
 export async function lightPeople(city: T.Object3D, people: LightScene['people']) {
-  const data = await read('light-people.bin'), draws: Draw[] = [], lists = new Map<string, T.BufferAttribute>()
+  const data = await read('light-people.bin'), draws: Draw[] = [], shared = new Map<string, T.BufferGeometry>()
   city.traverse((mesh) => {
     const model = people[mesh.userData.model as string]
     if (!(mesh instanceof T.SkinnedMesh) || !model) return
-    const { bytes, index, indices, piece } = model, own = part(piece), g = new T.BufferGeometry(), had = mesh.geometry as T.BufferGeometry
-    let list = lists.get(mesh.userData.model)
-    if (!list) lists.set(mesh.userData.model, (list = new T.BufferAttribute(bytes === 4 ? new Uint32Array(data, index, indices) : new Uint16Array(data, index, indices), 1)))
-    for (const [name, attribute] of Object.entries(had.attributes)) g.setAttribute(name, attribute)
-    g.setIndex(list)
-    g.setDrawRange(0, piece[3][0]!)
-    bound(g, piece[5])
+    const own = part(model.piece), g = new T.BufferGeometry()
+    let all = shared.get(mesh.userData.model)
+    if (!all) shared.set(mesh.userData.model, (all = cornersOf(mesh.geometry as T.BufferGeometry, data, model)))
+    for (const [name, attribute] of Object.entries(all.attributes)) g.setAttribute(name, attribute)
+    g.setIndex(all.index)
+    g.setDrawRange(0, model.piece[3][0]!)
+    bound(g, model.piece[5])
     mesh.geometry = g
     ranged(mesh, own)
     draws.push({ mesh, parts: [own], moves: true })
   })
   return draws
+}
+
+/** The vertices of the levels: everything that a model has at each, but for the normal. */
+function cornersOf(model: T.BufferGeometry, data: ArrayBuffer, { bytes, index, indices, corners, normals, piece }: LightScene['people'][string]) {
+  const g = new T.BufferGeometry(), count = piece[1], from = new Uint32Array(data, corners, count)
+  for (const [name, attribute] of Object.entries(model.attributes)) {
+    if (name === 'normal') continue
+    const { itemSize: wide, normalized } = attribute, inside = attribute instanceof T.InterleavedBufferAttribute
+    const [array, step, first] = inside ? [attribute.data.array, attribute.data.stride, attribute.offset] : [attribute.array, wide, 0]
+    const to = new (array.constructor as new (size: number) => T.TypedArray)(wide * count)
+    for (let i = 0; i < count; i++) for (let k = 0; k < wide; k++) to[wide * i + k] = array[step * from[i]! + first + k]!
+    g.setAttribute(name, new T.BufferAttribute(to, wide, normalized))
+  }
+  g.setAttribute('normal', new T.BufferAttribute(new Int16Array(data, normals, 4 * count), 4, true))
+  g.setIndex(new T.BufferAttribute(bytes === 4 ? new Uint32Array(data, index, indices) : new Uint16Array(data, index, indices), 1))
+  return g
 }
 
 function ranged(mesh: T.Mesh, own: Part) {

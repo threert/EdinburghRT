@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fitted, original, parted } from '../tools/normals.ts'
 import { Store, write, type Piece } from '../tools/pieces.ts'
 import { blocker, tracer, tree } from '../tools/sight.ts'
 import { withoutLight } from '../tools/walk-cache.ts'
@@ -63,4 +64,36 @@ test('a package is made without the light street, which stays', () => {
     assert.deepEqual(readdirSync(folder).sort(), ['light.bin', 'light.json', 'sky.bin'])
     assert.deepEqual(readdirSync(join(root, 'walk')), ['scene'])
   } finally { rmSync(root, { recursive: true }) }
+})
+
+test('a corner of the reduced people parts where a mirror meets its frame, and nowhere on a round one', () => {
+  // A strip of `turns` that lean by `angle` against each other, with corners shared along the edges.
+  const strip = (turns: number, angle: number) => {
+    const position = [0, 0, 0, 0, 0.1, 0], normal: number[] = [], index: number[] = []
+    let x = 0, z = 0
+    for (let i = 0; i < turns; i++) {
+      x += 0.05 * Math.cos(i * angle); z += 0.05 * Math.sin(i * angle)
+      position.push(x, 0, z, x, 0.1, z)
+      index.push(2 * i, 2 * i + 2, 2 * i + 3, 2 * i, 2 * i + 3, 2 * i + 1)
+    }
+    for (let i = 0; i <= turns; i++) { const a = Math.max(0, i - 0.5) * angle; for (let k = 0; k < 2; k++) normal.push(Math.sin(a), 0, -Math.cos(a)) }
+    return { position: Float32Array.from(position), normal: Float32Array.from(normal), index: Uint32Array.from(index) }
+  }
+  const flat = (corners: ReturnType<typeof strip>) => {
+    // The original of the frame: each side with normals of its own.
+    const position: number[] = [], normal: number[] = []
+    for (let t = 0; t < corners.index.length; t += 6) for (const v of corners.index.slice(t, t + 6)) {
+      position.push(...corners.position.slice(3 * v, 3 * v + 3))
+      normal.push(...(t ? [1, 0, 0] : [0, 0, -1]))
+    }
+    return { position: Float32Array.from(position), normal: Float32Array.from(normal), index: Uint32Array.from(position.slice(0, position.length / 3).keys()) }
+  }
+  const frame = strip(2, Math.PI / 2), split = parted(original(flat(frame)), frame)
+  assert.deepEqual([...split.from].sort((a, b) => a - b), [0, 1, 2, 2, 3, 3, 4, 5])
+  assert.deepEqual([...split.index].map((v) => split.from[v]), [...frame.index])
+  const own = { position: Float32Array.from(split.from.flatMap((v) => [...frame.position.slice(3 * v, 3 * v + 3)])), normal: Float32Array.from(split.from.flatMap((v) => [...frame.normal.slice(3 * v, 3 * v + 3)])), index: split.index }
+  const looks = fitted(original(flat(frame)), own)
+  split.index.forEach((v, i) => assert.ok(looks[3 * v + (i < 6 ? 2 : 0)]! * (i < 6 ? -1 : 1) > 0.99))
+  const round = strip(8, Math.PI / 8)
+  assert.equal(parted(original(round), round).from.length, 18)
 })

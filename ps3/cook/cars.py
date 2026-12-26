@@ -203,8 +203,8 @@ def build(pack, paint, glass, contact):
     a = j * (GRID[0] + 1) + i
     idx = np.stack([a, a + 1, a + GRID[0] + 2, a, a + GRID[0] + 2, a + GRID[0] + 1], 1)
     idx = idx[(raw[idx, 3] > 300).any(1)]
-    first = pack.part((0, 0, 0), 1 / 32000, (1, 1, 1), contact, pack.add_vertices(raw.tobytes()), [(pack.add_indices(idx), idx.size)] * 6 + [(0, 0)] * 2)
-    pack.model("under", first, 1, 3.6)
+    first = pack.part((0, 0, 0), 1 / 32000, (1, 1, 1), contact, pack.add_vertices(raw.tobytes()), [(pack.add_indices(idx), idx.size)] * 5 + [(0, 0)] * 3)
+    pack.model("under", first, 1, 1.5)
 
 
 def mo_order(idx, count):

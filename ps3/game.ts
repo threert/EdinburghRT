@@ -44,7 +44,9 @@ function press(edge: number) {
   if (edge & PAD.l3) game.tap('KeyF')
 }
 
-const view = new Float32Array(32)
+const view = new Float32Array(40)
+// Glow, vignette, the grey the glow begins at, what it gains from there; z is up.
+view.set([0.05, 0.1, 0.87, 9, 0, 0, 1], 32)
 host.submit(0, text(rows.join('\0') + '\0\0'), 0)
 host.submit(6, text(nodes.models.join('\0') + '\0\0'), 0)
 function plane(x: number, y: number) {
@@ -75,7 +77,8 @@ host.frame((dt, buttons, lx, ly, rx, ry) => {
   view.set([sy, -cy, 0, -cy * sp, -sy * sp, cp, cy * cp, sy * cp, sp, v.x, v.y, v.eye], 0)
   view.set([v.fov, 0.085, 790, 1, sun[0]!, sun[1]!, sun[2]!, sun[2]! > 0.004 ? 1 : 0, 16, 62, 110, 0], 12)
   plane(v.x + cy * 4, v.y + sy * 4)
-  view.set([1, s.wet > 0.02 ? 1 : 0, 1, 31], 28)
+  // Wet stone blurs what it mirrors, so that needs less detail than its pixels show.
+  view.set([1, s.wet > 0.02 ? 0.7 : 0, 31], 28)
   nodes.begin()
   nodes.sky()
   const eye = { x: v.x, y: v.y }

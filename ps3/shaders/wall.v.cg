@@ -74,9 +74,9 @@ OUT main(float4 at : ATTR0, float3 n : ATTR2, float4 color : ATTR3, float4 a : A
   float3 d = o[8].xyz - p;
   r.lamp0 = float4(FRAME(d) * o[8].w, b.x * o[11].x);
   d = o[9].xyz - p;
-  r.lamp1 = float4(FRAME(d) * o[9].w, b.y * o[11].y);
+  r.lamp1 = float4(FRAME(d) * o[9].w, b.y * o[12].x);
   d = o[10].xyz - p;
-  r.lamp2 = float4(FRAME(d) * o[10].w, b.z * o[11].z);
+  r.lamp2 = float4(FRAME(d) * o[10].w, b.z * o[13].x);
 #endif
 #ifdef FLOOR
   r.eye = float4(FRAME(eye), smoothstep(0.77, 0.965, n.z));

@@ -1,6 +1,5 @@
 #include "light.cg"
 uniform sampler2D map : TEXUNIT0;
-uniform sampler2D mirror_soft : TEXUNIT10;
 uniform sampler2D gloss : TEXUNIT14;
 half4 main(half4 color : COLOR0, float4 uv : TEXCOORD0, half4 around : TEXCOORD1, float4 shade : TEXCOORD3
 #ifdef FLOOR

@@ -1,4 +1,5 @@
 // The street's light in one place. The app folds exposure into every colour.
+#include "mirror.cg"
 uniform float4 e_shadow[5];
 uniform float4 e_shadow_far[3];
 uniform float4 e_sun;
@@ -58,9 +59,5 @@ half spark(half3 n, half3 h, half r2, half g) {
   half q = min(r2 / (r2 * r2 + dot(c, c)), 160);
   return min(q * g, 250) * q;
 }
-// For the mirror's picture: alpha is how much of the way lies before the mirror,
-// one where a thing touches it. The farther the rest, the more a rough ground
-// scatters it.
-half4 image_of(half3 c, float above) { return half4(sqrt(c * 0.25h), 1 / (1 + above)); }
 half4 display(half3 c) { return tex3D(tone_map, log2(max(c, 0.0002h)) * 0.0587126h + 0.7476h); }
 #endif

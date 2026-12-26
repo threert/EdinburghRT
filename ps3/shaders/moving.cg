@@ -39,7 +39,7 @@ OUT moving(float3 p, float3 n, float4 color) {
   r.normal = n;
 #ifdef MIRROR
   r.shade = shadow_far(p);
-  r.clip = dot(float4(p, 1), e_plane);
+  r.clip = over_mirror(p);
   r.above = beyond(r.clip);
 #else
   r.shade = shadow_place(p);

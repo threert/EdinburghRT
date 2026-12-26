@@ -93,8 +93,8 @@ def loose(pack, contact):
     for i in range(20):
         a, b = 1 + i, 1 + (i + 1) % 20
         idx += [0, a, b, a, a + 20, b + 20, a, b + 20, b]
-    first = pack.part((0, 0, 0), 1 / 32000, (1, 1, 1), contact, pack.add_vertices(raw.tobytes()), [(pack.add_indices(idx), len(idx))] * 5 + [(0, 0)] * 3)
-    pack.model("contact", first, 1, 3)
+    first = pack.part((0, 0, 0), 1 / 32000, (1, 1, 1), contact, pack.add_vertices(raw.tobytes()), [(pack.add_indices(idx), len(idx))])
+    pack.model("contact", first, 1, 1)
 
     count = 6800                                # one a cubic metre, as in the browser
     pack.layout("drop", 12, [(0, 0, 4, "s16n"), (1, 8, 4, "u8n")])
@@ -110,7 +110,7 @@ def loose(pack, contact):
 def dome(pack):
     pack.layout("dome", 16, [(0, 0, 4, "s16"), (8, 8, 2, "f16")])
     material = pack.material("sky", "dome", {"forward": ("sky", "sky"), "mirror": ("sky", "skym")}, {0: "clouds"},
-                             flags=["two_sided", "no_depth_write", "last", "no_shadow", "no_prepass"])
+                             flags=["two_sided", "no_depth_write", "sky", "no_shadow", "no_prepass"])
     rows, columns = 24, 64
     raw = np.zeros((rows + 1, columns + 1), [("p", ">i2", 4), ("uv", ">f2", 2), ("pad", "V4")])
     up = (np.linspace(0, 1, rows + 1) ** 1.5 * 0.5 * np.pi)[:, None]

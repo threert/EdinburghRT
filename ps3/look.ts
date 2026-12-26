@@ -11,7 +11,7 @@ type RGB = [number, number, number]
 /** Rows of parameters in the order of `rows`, four floats each. */
 export const rows = [
   'p_sky', 'p_tilt', 'p_sun', 'p_warm', 'p_power', 'p_haze', 'p_wet', 'p_basin',
-  'p_zenith', 'p_horizon', 'p_forward', 'p_disc', 'p_lens', 'p_mix', 'p_glow',
+  'p_zenith', 'p_horizon', 'p_forward', 'p_disc', 'p_mix', 'p_glow',
 ]
 export const params = new Float32Array(rows.length * 4)
 /** Towards the sun, in the survey's axes. */
@@ -119,10 +119,8 @@ export function light(s: Moment, places: Float32Array) {
   put(9, scale(horizon, environment * e), 0)
   put(10, scale(forward, e), 0)
   put(11, scale(colour, 3816 * transmission * rise * visibility * visibility * e), 0)
-  // Glow, vignette, the grey the glow begins at and what it gains from there.
-  params.set([0.05, 0.1, 0.87, 9], 48)
-  params.set([(1 - late) / 2, late / 2, 6.25 * street, 6.25 * manual], 52)
-  params[56] = e
+  params.set([(1 - late) / 2, late / 2, 6.25 * street, 6.25 * manual], 48)
+  params[52] = e
   const tint = (row: number, c: RGB, k: number) => {
     for (let i = 0; i < 3; i++) baked[row * 4 + i] = c[i]! * k
   }

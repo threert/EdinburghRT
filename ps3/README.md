@@ -35,7 +35,7 @@ The pictures are the console's own display buffer.
 * **Paving.** Every stone of the street is a box. `cook/street.py` measures how far down its joint an eye can look, cuts the sides there and replaces the stones' own beds with one coarse sheet. The RSX cannot reject single hidden pixels early, so this more than halved the pixels it shades for the ground.
 * **Light.** `cook/bake.py` traces the sky, two suns, the street circuit and the manual lamp for every vertex. The app blends them as the clock and the switches change. Direct sun comes from shadow maps and direct lamplight is computed per pixel. The street's light is also sampled every half metre for whatever moves through it.
 * **Shadows.** `cook/shade.py` finds the few triangles that throw the same shadows as the whole street at every hour.
-* **Ray tracing.** The console has no hardware for it, but five of its SPUs trace up to 148,000 rays a frame through 267,642 triangles of the street. `cook/tracing.py` writes them to `rays.pak` with their colour and the light baked for them, and `look.ts` says what that light is worth at the hour. The rays draw the still street in the wet ground. Around the player, the nearest cars and the eye they also make a picture of everything in sight, so paint, glass, the visor and wet stone mirror the street that is really there, and the light on a car or a suit comes from its surroundings. Without the file or the SPUs the walk still runs, with a mirror drawn by the RSX and the colour of the air in place of reflections.
+* **Ray tracing.** The console has no hardware for it, but five of its SPUs trace up to 154,000 rays a frame through 267,642 triangles of the street. `cook/tracing.py` writes them to `rays.pak` with their colour and the light baked for them, and `look.ts` says what that light is worth at the hour. The rays draw the still street in the wet ground. Around the player, the nearest cars and the eye they also make a picture of everything in sight, so paint, glass, the visor and wet stone mirror the street that is really there, and the light on a car or a suit comes from its surroundings. Without the file or the SPUs the walk still runs, with a mirror drawn by the RSX and the colour of the air in place of reflections.
 * **Wet ground.** The street mirrors itself in a plane that follows its slope. What stands on the ground meets its image sharply, and the image spreads with the height above it. Puddles, film, ripples and roughness come from the walk's own maps.
 * **People and cars.** The player and the pedestrians keep the skeletons of the original models, and the RSX bends them. `cook/cars.py` reduces the browser version's cars and keeps their normals within half a degree, or the paint would show every triangle. Their shader has roughness, metal and clearcoat.
 
@@ -45,11 +45,11 @@ The guided walk at its three settings, sampled about once a second on a PS3 with
 
 | Walk | Rendered width of 1440, mean | Lowest | RSX time, mean | Longest | Rays a frame, most | SPU time, longest |
 | --- | --- | --- | --- | --- | --- | --- |
-| As it starts: dry, then rain, then dusk | 1330 | 1152 | 28.0 ms | 30.9 ms | 145,000 | 23.8 ms |
-| From a rainy afternoon | 1311 | 1120 | 28.9 ms | 31.0 ms | 148,000 | 25.2 ms |
-| From a dry night | 1429 | 1344 | 27.5 ms | 30.5 ms | 13,000 | 6.5 ms |
+| As it starts: dry, then rain, then dusk | 1320 | 1168 | 28.2 ms | 30.9 ms | 154,000 | 25.3 ms |
+| From a rainy afternoon | 1300 | 1120 | 29.1 ms | 30.9 ms | 138,000 | 23.9 ms |
+| From a dry night | 1426 | 1344 | 27.7 ms | 30.6 ms | 12,000 | 6.3 ms |
 
-SPU time is what tracing takes on each of the five. When it grows too long the mirror gets fewer rays, down to a quarter of 640 × 360; in these walks it never went below about half. A start takes 13 seconds.
+SPU time is what tracing takes on each of the five. When it grows too long the mirror gets fewer rays, down to a quarter of 640 × 360; in these walks it never went below about a third. A start takes 13 seconds.
 
 ## Build
 

@@ -27,7 +27,7 @@ OUT main(float4 at : ATTR0, float3 n : ATTR2, float4 color : ATTR3, float4 a : A
   r.sun = float3(0, 0, saturate(dot(e_sun.xyz, n)));
   r.shade = shadow_place(p);
 #ifdef MIRROR
-  r.clip = dot(float4(p, 1), e_plane);
+  r.clip = over_mirror(p);
   r.above = beyond(r.clip);
 #else
   r.normal = n;

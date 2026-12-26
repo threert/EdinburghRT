@@ -4,8 +4,6 @@
 #include "around.cg"
 uniform sampler2D map : TEXUNIT0;
 uniform sampler2D bump : TEXUNIT1;
-uniform sampler2D mirror : TEXUNIT9;
-uniform sampler2D mirror_soft : TEXUNIT10;
 uniform sampler2D basin : TEXUNIT12;
 uniform sampler2D ripple : TEXUNIT13;
 uniform sampler2D gloss : TEXUNIT14;   // mean reflectance over the cosine and the roughness

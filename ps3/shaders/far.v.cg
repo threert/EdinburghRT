@@ -37,7 +37,7 @@ OUT main(float4 at : ATTR0, float3 n : ATTR2, float4 color : ATTR3, float4 a : A
   r.around.rgb += color.a * color.a * dot(o[4].xy, p_power.xy);
 #endif
 #ifdef LAMPS
-  r.around.rgb += p_warm.rgb * (bulb(p, n, o[8], b.x * o[11].x) + bulb(p, n, o[9], b.y * o[11].y) + bulb(p, n, o[10], b.z * o[11].z));
+  r.around.rgb += p_warm.rgb * (bulb(p, n, o[8], b.x * o[11].x) + bulb(p, n, o[9], b.y * o[12].x) + bulb(p, n, o[10], b.z * o[13].x));
 #endif
   r.shade = float4(shadow_far(p), dot(e_sun.xyz, n));
 #ifdef FLOOR
@@ -45,7 +45,7 @@ OUT main(float4 at : ATTR0, float3 n : ATTR2, float4 color : ATTR3, float4 a : A
   r.uv.z = lifted(p, r.eye.xyz);
 #endif
 #ifdef MIRROR
-  r.clip = dot(float4(p, 1), e_plane);
+  r.clip = over_mirror(p);
   r.above = beyond(r.clip);
 #endif
   return r;

@@ -923,4 +923,5 @@ def sight(pack, where, source, owner, parts, under, covers, workers):
     wide[~known] = False
     drawn = wide.sum(-1)[known]
     print("cells", int(known.sum()), "parts seen from one", int(drawn.mean()), "most", int(drawn.max()), flush=True)
-    pack.visibility(*((lo + 0.5) * survey.STEP), survey.STEP, wide)
+    # One layer: the walk is never above or below the ground it was surveyed from.
+    pack.visibility((*((lo + 0.5) * survey.STEP), 0), (survey.STEP, survey.STEP, 1e6), wide[None])

@@ -45,7 +45,7 @@ CAR main(float4 at : ATTR0, float3 n : ATTR2, float4 color : ATTR3, float4 finis
   r.eye = e_eye.xyz - p;
 #ifdef MIRROR
   r.shade = shadow_far(p);
-  r.clip = dot(float4(p, 1), e_plane);
+  r.clip = over_mirror(p);
   r.above = beyond(r.clip);
 #else
   r.shade = shadow_place(p);

@@ -12,7 +12,7 @@ import type { shower } from './rain.ts'
 import type { Moment } from './relight.ts'
 import type { buildScene } from './scene.ts'
 import { shadowMode } from './shadows.ts'
-import { metering } from './sky.ts'
+import { local as nearby, metering } from './sky.ts'
 import type { StillRays } from './still.ts'
 
 type Rain = ReturnType<typeof shower>
@@ -67,7 +67,7 @@ export function layered(renderer: T.WebGPURenderer, scene: T.Scene, camera: T.Pe
   const adapting = { ...metering, ...compared?.metering }
   const eye = active.createExposureMeter?.(source, adapting)
   const local = uniform(1)
-  const adapted = eye?.localGain?.({ strength: 0.258, shadows: 1.29, highlights: 1.55 })
+  const adapted = eye?.localGain?.(nearby)
   const gain = eye && adapted ? mix(eye.gain, adapted, local) : eye?.gain
   // Limit the energy scattered into the lens by a handful of intense hits.
   // Keep the original HDR source for metering and the beauty pass.

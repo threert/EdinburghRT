@@ -26,6 +26,8 @@ export type Sky = {
 }
 /** How the eye gets used to the light: ThreeRT's `ExposureOptions`. */
 export const metering = { middleGrey: 0.103, minimum: 0.75, maximum: 3.16, brighten: 0.42, dim: 0.16 }
+/** And to a part of the picture that is brighter or darker than the whole: `LocalExposureOptions`. */
+export const local = { strength: 0.258, shadows: 1.29, highlights: 1.55 }
 type Conditions = { hour: number; rain: number; cover?: number }
 export type Place = { latitude: number; declination: number; heading: number }
 

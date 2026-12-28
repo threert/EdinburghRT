@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { Color, DataTexture, HalfFloatType, RGBAFormat, type Vector3 } from 'three/webgpu'
 import quality from './quality.json' with { type: 'json' }
 import { cast, circuits, worth } from './shown.ts'
-import { metering, parts, sun } from './sky.ts'
+import { local, metering, parts, sun } from './sky.ts'
 import { gamepad, moreGamepad, title } from './words.ts'
 
 const full = worth()
@@ -17,7 +17,7 @@ export default {
   clouds: () => new DataTexture(Uint16Array.from(new Uint16Array(readFileSync(new URL('scene/sky.bin', import.meta.url)).buffer)), 2048, 1024, RGBAFormat, HalfFloatType),
   sun,
   // As the browser's eye (picture.ts).
-  adapts: metering,
+  adapts: { ...metering, local },
   squared: true,
   rains: true,
   // The curtains are painted by the walk itself (rooms.ts).

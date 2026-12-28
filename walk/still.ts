@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import { StillAir, StillLight, StillScene, stillLit, TRACED_LAYER, unite, type Plan } from '@threert/three/still'
 import { read } from './assets.ts'
-import { fixtures } from './arcade.ts'
+import { fixtures } from './lamps.ts'
 import { FULL, street } from './light.ts'
 import type { Moment } from './relight.ts'
 

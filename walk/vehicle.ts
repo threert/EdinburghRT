@@ -2,39 +2,10 @@ import * as T from 'three/webgpu'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { read } from './assets.ts'
 import { seatedDriver } from './citizen.ts'
-
-// Local +X drives forward, +Y is left, +Z is up. Axle offsets are measured
-// from the centre of the body, not the midpoint between the two axles.
-const modelY = {
-  model: 'model-y-performance-v2', halfLength: 2.395, halfWidth: 1.064,
-  front: { x: 1.48295, track: 1.60856 }, rear: { x: -1.42471, track: 1.60856 },
-  lamp: [2.262, 0.778, 0.641], projectorIntensity: 16,
-} as const
-
-export const ultraRed = {
-  ...modelY, direction: -1, cruise: 9.25, registration: 'SL17KBD',
-  driver: 'man-in-t-shirt', seat: [0.062, 0.4, 0.813], footDrop: 0.109,
-} as const
-export const pearlWhite = {
-  ...modelY, direction: 1, cruise: 7.12, registration: 'SF24RGT',
-  driver: 'teacher', seat: [0.078, 0.4, 0.813], footDrop: 0.09,
-} as const
-export type Vehicle = typeof ultraRed | typeof pearlWhite
-export type VehiclePose = {
-  x: number
-  y: number
-  z: number
-  yaw: number
-  pitch: number
-  roll: number
-  distance: number
-  turn: number
-  curvature: number
-  braking: boolean
-}
+import { pearlWhite, ultraRed, type Vehicle, type VehiclePose } from './vehicle-spec.ts'
 
 export async function loadCars() {
-  const { scene } = await new GLTFLoader().parseAsync(await read(`${modelY.model}.bin`), '')
+  const { scene } = await new GLTFLoader().parseAsync(await read(`${ultraRed.model}.bin`), '')
   // Clone the hierarchy before rigging either car. Both share geometry, not
   // transforms, mutable finishes, registrations or the driver's skeleton.
   const other = scene.clone()

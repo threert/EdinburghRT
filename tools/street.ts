@@ -16,7 +16,7 @@ import { smoothStone } from '../walk/masonry.ts'
 import { checkPlate, clearPlate } from '../walk/plaque.ts'
 import { lanterns } from '../walk/street-furniture.ts'
 import { actors, removeParasols } from '../walk/walkers.ts'
-import { origin } from '../walk/scene.ts'
+import { origin } from '../walk/site.ts'
 import type { Practical } from '../walk/arcade.ts'
 
 export const folder = join(import.meta.dirname, '..', 'walk', 'scene')

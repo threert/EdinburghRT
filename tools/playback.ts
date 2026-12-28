@@ -2,9 +2,8 @@ import type { Keyframe } from './rehearsal.ts'
 import type { WalkHooks } from '../viewer/main.ts'
 import type { Moment } from '../walk/relight.ts'
 import type { Movement } from '../walk/locomotion.ts'
-import type { play } from '../walk/play.ts'
+import type { View } from '../walk/play.ts'
 
-type View = ReturnType<ReturnType<typeof play>['place']>
 type Playback = WalkHooks & {
   timestep: number
   config?(): { pose: number[] }

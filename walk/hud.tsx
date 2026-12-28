@@ -11,24 +11,21 @@ import { registerTexture, type NodeMirror } from '@pocketjs/framework/renderer'
 import { createSignal, For, Show } from 'solid-js'
 import { walkControls } from './controls.ts'
 import { discPixels, iconPixels } from './icon.ts'
+import { stops } from './play.ts'
 import { session } from './session.ts'
 import { thumbStick } from './sticks.ts'
 
 const walk = session.walk!
 const { touch } = walkControls(walk)
 type Action = typeof touch.left
-const places = [
-  'Royal Mile', 'The arcade', 'Parliament Square', 'High Street', 'Cathedral porch',
-  'St Giles’ Cathedral', 'Tron Kirk', 'The east end', 'The close',
-]
 const top: Action[] = [
   {
     label: 'Tesla', icon: 'M3 15v-2.5l2.6-1L8.4 8h6.4l3.6 3.4 2.6 1V15zM8.8 16a1.9 1.9 0 1 1-3.8 0 1.9 1.9 0 1 1 3.8 0M19 16a1.9 1.9 0 1 1-3.8 0 1.9 1.9 0 1 1 3.8 0',
-    run: () => walk.tap('KeyH'),
+    run: () => walk.press('car'),
   },
   {
     label: 'Beams', icon: 'M10 6c5 0 8 2.7 8 6c0 3.3-3 6-8 6zM7 8.5L3 9.5M7 12H3M7 15.5l-4 1',
-    run: () => walk.tap('KeyU'), pressed: () => walk.sky.state.headlights,
+    run: () => walk.press('headlights'), pressed: () => walk.sky.state.headlights,
   },
   ...touch.top,
 ]
@@ -141,7 +138,7 @@ const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(
 
 function Hud() {
   draw()
-  const size = useViewport(), title = watch(() => walk.touring ? 'Guided walk' : places[walk.stage]!)
+  const size = useViewport(), title = watch(() => walk.touring ? 'Guided walk' : stops[walk.stage]!.name)
   const wide = () => size().w > size().h * 1.3
   // The sticks lie where the thumbs are and never move.
   const side = () => clamp(size().w * 0.044, 12, 54), floor = () => size().h - (wide() ? 14 : 24)

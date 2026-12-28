@@ -6,7 +6,7 @@ export type Moment = {
   porch: number
   wet: number
   rain: number
-  cover?: number
+  cover: number
   seconds: number
   traffic: number
   headlights: boolean
@@ -21,6 +21,7 @@ export function still(hour = 18.65): Moment {
     lamp: evening,
     street: Number(evening),
     rain: 0,
+    cover: 0,
     wet: 0.9,
     seconds: 0,
     traffic: -1,

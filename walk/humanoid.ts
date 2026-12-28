@@ -2,7 +2,8 @@ import * as T from 'three/webgpu'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { fitTexture, read, type TextureKind } from './assets.ts'
 import { walkingSpeed, type Movement } from './locomotion.ts'
-import { loop, runWeight } from './gait.ts'
+import { loop } from './gait.ts'
+import { runWeight } from './locomotion.ts'
 import { support } from './steps.ts'
 
 const { sin, cos, PI } = Math

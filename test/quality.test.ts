@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three/webgpu'
 import plan from '../walk/quality.json' with { type: 'json' }
 import manifest from '../threert.json' with { type: 'json' }
-import { adapt, room } from '../walk/quality.ts'
+import { adapt, budget, room } from '../walk/quality.ts'
 import { levels, type Draw } from '../walk/light.ts'
 import { crowds } from '../walk/walkers.ts'
 
@@ -30,11 +30,12 @@ test('threert.json says of the survey what the plan says', () => {
   assert.deepEqual(Object.values(manifest.needs), [{ watts: plan.axes.find((axis) => axis.name === 'street')!.watts![0] }])
 })
 
-test('every step of the crowd has people that are there, and nobody at the end', () => {
+test('every step of the crowd has people that are there, and at the end those who can be bumped into', () => {
   assert.equal(crowds.length, plan.axes.find((axis) => axis.name === 'crowd')!.steps.length)
   assert.deepEqual(crowds[0], { reach: Infinity, unhurried: Infinity })
   assert.ok(crowds.every((c, i) => !i || c.reach < crowds[i - 1]!.reach || c.unhurried < crowds[i - 1]!.unhurried))
-  assert.equal(crowds.at(-1)!.reach, 0)
+  // The camera makes room for people up to 5 m away (headroom.ts), whether they are drawn or not.
+  assert.equal(crowds.at(-1)!.reach, 5)
 })
 
 test('what was chosen before loading is said again with the rest, and without a controller all is as authored', async () => {
@@ -56,6 +57,15 @@ test('what was chosen before loading is said again with the rest, and without a 
     await room(() => Promise.reject(new Error('404')))
     assert.deepEqual(said[2]!.axes.map((axis) => axis.name), ['textures'])
   } finally { delete host.ThreeRT }
+})
+
+test('a page without a controller goes by the bytes it may take, whatever the device is called', async () => {
+  const none = () => Promise.reject(new Error('no light street'))
+  const textures = async (hand: boolean, memory?: number) => (await room(none, budget(hand, memory))).textures
+  // A phone that says nothing, a big one, a small one, the smallest; a computer that says nothing, a small one.
+  assert.deepEqual(await Promise.all([textures(true, 4), textures(true, 8), textures(true, 2), textures(true, 1)]), [1, 1, 1, 2])
+  assert.deepEqual(await Promise.all([textures(false, 8), textures(false, 4), textures(false, 2)]), [0, 0, 1])
+  assert.deepEqual(await room(async () => ({}), budget(true, 4)), { street: 1, textures: 1 })
 })
 
 test('a part is as coarse as its distance allows, and gone where nobody sees it', () => {

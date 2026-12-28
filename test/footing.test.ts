@@ -2,8 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Vector3, type SkinnedMesh } from 'three/webgpu'
 import { fixture } from './rig.ts'
-import { strideLength } from '../walk/gait.ts'
-import { walkingSpeed, type Movement } from '../walk/locomotion.ts'
+import { strideLength, walkingSpeed, type Movement } from '../walk/locomotion.ts'
 
 const height = (x: number, y: number) => 0.041 * x - 0.038 * y
 const still = (): Movement => ({ x: 0, y: 0, yaw: 0, speed: 0, cycle: 0, seconds: 0, continuous: true })

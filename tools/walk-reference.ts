@@ -2,10 +2,10 @@
 // These cameras are inspection points only. They are never engine inputs.
 import * as T from 'three/webgpu'
 import { prepareSky } from './path-view.ts'
-import { origin } from '../walk/scene.ts'
 import { neighbourhood } from '../walk/world.ts'
 import { still } from '../walk/relight.ts'
-import { streetPower } from '../walk/daylight.ts'
+import { origin, streetPower } from '../walk/site.ts'
+import { town } from '../walk/simulation.ts'
 import type { Movement } from '../walk/locomotion.ts'
 
 export type Look = {
@@ -148,6 +148,7 @@ export async function picture(look: Look) {
   const [angle, radius, eye, focus] = look.orbit
   const scene = new T.Scene()
   const world = await neighbourhood(scene)
+  const others = town(world.street)
   const z = world.street.elevation(x, y) - origin[2]
   const cam = new T.PerspectiveCamera(49, innerWidth / innerHeight, 0.085, 790)
   cam.position.set(x - radius * Math.cos(angle) - origin[0], z + eye, origin[1] - y + radius * Math.sin(angle))
@@ -172,10 +173,11 @@ export async function picture(look: Look) {
     state.traffic = look.traffic
     const travel = look.drive ?? 0
     for (let t = 0; t < travel; t += 0.25)
-      world.advance({ ...state, seconds: seconds - travel + t, traffic: (state.traffic + t) % 18 }, body)
+      others.advance({ ...state, seconds: seconds - travel + t, traffic: (state.traffic + t) % 18 }, body, 0)
     state.traffic = (state.traffic + travel) % 18
   }
-  world.advance(state, body)
+  others.advance(state, body, 0)
+  world.show({ weather: state, player: body, cars: others.cars, people: others.people })
   // Freeze visibility as well as transforms. The path compiler can visit
   // inactive subtrees, including hidden weather effects.
   const hidden: T.Object3D[] = []

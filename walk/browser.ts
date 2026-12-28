@@ -1,7 +1,7 @@
 import { loadStreet } from './stream.ts'
-import { textureLimit } from './assets.ts'
 import { releaseGeometry } from './memory.ts'
 import { funnel } from './hints.ts'
+import { budget, touch } from './quality.ts'
 import type { start as Start } from './start.ts'
 
 const status = document.getElementById('stage')!
@@ -22,12 +22,8 @@ for (const link of document.querySelectorAll('a[href^="threert:"]')) {
   })
 }
 
-// Phones and tablets. Safari on iPhone gives a tab a fraction of the memory a
-// desktop browser has, so they get smaller textures, and they ask before the
-// 220 MB download: the app is the better way to see this walk there.
-const handheld =
-  /iPhone|iPad|iPod|Android/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1)
-if (handheld) Object.assign(textureLimit, { city: 1024, player: 1024, crowd: 1024 })
+// Where a finger is the pointer, ask before the 220 MB download: the app is the better way to see this walk there.
+const ask = touch()
 
 function fail(error: unknown) {
   document.body.classList.add('failed')
@@ -50,6 +46,7 @@ async function walk() {
       import('three/addons/lighting/DynamicLighting.js'),
     ])
     started = await start({
+      budget: budget(),
       built: releaseGeometry,
       async prepare(renderer, view) {
         // Avoid compiling a copy of the BRDF for every lamp in every material.
@@ -102,7 +99,7 @@ function go() {
   walk().catch(fail)
 }
 
-if (handheld) {
+if (ask) {
   document.getElementById('loading')!.hidden = true
   document.getElementById('funnel')!.append(funnel())
   choose.hidden = false

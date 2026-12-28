@@ -13,7 +13,7 @@ import {
 import { parseGrid, read, shelterGrid } from './assets.ts'
 import type { RainField } from './rain.ts'
 import type { Moment } from './relight.ts'
-import { origin } from './scene.ts'
+import { origin } from './site.ts'
 import { street } from './light.ts'
 import type { Damp } from './surfaces.ts'
 import { rainfall } from './rainfall.ts'

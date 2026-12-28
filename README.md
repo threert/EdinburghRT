@@ -93,7 +93,7 @@ The first run fetches the simplified street, 400 MB when unpacked. Its light is 
 
 ## Development
 
-[Shared renderer](walk/start.ts) · [Street](walk/world.ts) · [Weather](walk/forecast.ts) · [Movement](walk/play.ts) · [Characters](notices/character/README.md) · [Traffic](walk/vehicle.ts)
+[Shared renderer](walk/start.ts) · [Street](walk/world.ts) · [Weather](walk/forecast.ts) · [Simulation](walk/simulation.ts) · [Movement](walk/play.ts) · [Characters](notices/character/README.md) · [Traffic](walk/traffic.ts)
 
 | Command | Purpose |
 |---|---|

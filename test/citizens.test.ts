@@ -3,7 +3,7 @@ import test from 'node:test'
 import { Box3, SkinnedMesh, Vector3, type Group } from 'three/webgpu'
 import { unpack } from './rig.ts'
 import { seat, walkingRig } from '../walk/citizen.ts'
-import { ultraRed, pearlWhite } from '../walk/vehicle.ts'
+import { ultraRed, pearlWhite } from '../walk/vehicle-spec.ts'
 import { cast } from '../walk/footpath.ts'
 import { umbrella } from '../walk/umbrella.ts'
 

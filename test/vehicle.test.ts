@@ -4,7 +4,8 @@ import { join } from 'node:path'
 import test from 'node:test'
 import * as T from 'three/webgpu'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { ultraRed, pearlWhite, rigCar, type Vehicle } from '../walk/vehicle.ts'
+import { ultraRed, pearlWhite, type Vehicle } from '../walk/vehicle-spec.ts'
+import { rigCar } from '../walk/vehicle.ts'
 import { motor } from '../walk/traffic.ts'
 
 async function fixture(spec: Vehicle) {
@@ -22,7 +23,7 @@ async function fixture(spec: Vehicle) {
   return { ...car, materials, parts, asset: gltf.asset }
 }
 
-const parked = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, distance: 0, turn: 0, curvature: 0, braking: false }
+const parked = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, distance: 0, turn: 0, curvature: 0, wheel: 0, steer: 0, braking: false }
 for (const spec of [ultraRed, pearlWhite]) {
   test(spec.registration + ' fits the collision bounds and carries its own finishes and attribution', async () => {
     const { root, materials, parts, asset } = await fixture(spec)

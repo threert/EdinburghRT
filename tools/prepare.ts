@@ -11,15 +11,17 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as T from 'three/webgpu'
 import { parseGrid } from '../walk/assets.ts'
-import { fixtures, type Practical } from '../walk/arcade.ts'
-import { site, solarVector } from '../walk/daylight.ts'
+import type { Practical } from '../walk/arcade.ts'
+import { moods } from '../walk/forecast.ts'
+import { fixtures } from '../walk/lamps.ts'
+import { origin, site, solarVector } from '../walk/site.ts'
+import { falloff } from '../walk/sky.ts'
 import { builtKey } from '../walk/still.ts'
-import { origin } from '../walk/scene.ts'
 import { folder, street, type Header } from './street.ts'
 
 const { prepare, save, describe } = await import(process.env.THREERT_PREPARE ?? '../../ThreeRT/packages/three/src/prepare/prepare.ts')
-/** The hours at which the sun's light is worked out, two of them those of the guided walk (walk/forecast.ts). In between it is blended. */
-const HOURS = [9.5, 13.24, 16.51, 17.3]
+/** The hours at which the sun's light is worked out, two of them those of the guided walk (walk/forecast.ts): dry, and after the rain. In between it is blended. */
+const HOURS = [9.5, moods[0]!.hour, moods[3]!.hour, 17.3]
 const { city, survey, built, extras, lights, signs, paths } = await street()
 
 city.static = true
@@ -43,9 +45,9 @@ for (const { at, cd, range, bank } of fixtures) {
   // One is switched by whoever walks past.
   city.add(describe(lamp, { changes: 'power', group: bank < 0 ? 'arcade' : 'street' }))
 }
-city.add(describe(new T.DirectionalLight(), { moves: { at: HOURS, towards: (hour: number) => solarVector(site.latitude, site.declination, hour, undefined, site.heading) } }))
-// The band along the horizon, as walk/daylight.ts has it. Below there is more ground, which the survey does not have.
-const band = (y: number) => Math.exp(-6.6 * Math.abs(y)), ground = (y: number) => (y < 0 ? 0.25 : 1)
+city.add(describe(new T.DirectionalLight(), { moves: { at: HOURS, towards: (hour: number) => solarVector(site.latitude, site.declination, hour, site.heading) } }))
+// The band along the horizon, as walk/sky.ts has it. Below there is more ground, which the survey does not have.
+const band = (y: number) => Math.exp(-falloff * Math.abs(y)), ground = (y: number) => (y < 0 ? 0.25 : 1)
 city.add(describe(new T.HemisphereLight(), { sky: { zenith: ({ y }: T.Vector3) => (1 - band(y)) * ground(y), horizon: ({ y }: T.Vector3) => band(y) * ground(y) } }))
 const { ox, oy, scale, width, height } = parseGrid(JSON.parse(readFileSync(join(folder, 'ground.json'), 'utf8')))
 city.add(describe(new T.PerspectiveCamera(), {

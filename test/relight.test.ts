@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three/webgpu'
+import { keyboard } from '../walk/keyboard.ts'
 import { duration, forecast, moods, passage } from '../walk/forecast.ts'
 import { installSky, outlets } from '../walk/arcade.ts'
-import { seasons, site } from '../walk/daylight.ts'
+import { seasons } from '../walk/daylight.ts'
+import { site } from '../walk/site.ts'
 import { recordings } from '../tools/rehearsal.ts'
 import { roomRecesses } from '../walk/rooms.ts'
 import type { Practical } from '../walk/arcade.ts'
@@ -78,8 +80,8 @@ test('each recessed window keeps one repeatable, padded fabric tile through a li
     const clock = forecast()
     light(clock.state)
     assert.ok(signs.every((s) => s.material.emissiveIntensity === 0))
-    clock.key('Space')
-    clock.key('Digit6')
+    clock.press('pause')
+    clock.press('mood', 5)
     light(clock.advance(0))
     assert.ok(signs.every((s, i) => s.material.emissiveMap === maps[i] && s.material.emissiveIntensity === s.intensity))
     return tiles
@@ -105,12 +107,16 @@ test('the recorded shelter controls isolate one bulb and then indirect diffuse',
     }
   }
   const recordingsAtSecond = []
+  const { key } = keyboard({ press: (action, n) => pressed.push(clock.press(action, n)), look() {}, zoom() {}, take() {}, touring: false, running: false })
+  const pressed: boolean[] = []
   const { keys, seconds } = recordings.shelter!
   for (let i = 0; i < seconds * 24; i++) {
-    for (const [t, code] of keys) if (i === t * 24) assert.ok(clock.key(code) || code === 'Tab')
+    for (const [t, code] of keys) if (i === t * 24) key(code)
     clock.advance(1 / 24)
     if (i % 24 === 0) recordingsAtSecond.push(sample())
   }
+  // Tab goes to the next stop. Everything else in the recording is for the sky and the lamps.
+  assert.deepEqual(pressed, keys.map(([, code]) => code !== 'Tab'))
   const on = recordingsAtSecond[19]!
   assert.ok(on.inputs.lamp && on.inputs.gi && on.room > 0)
   assert.ok(on.sources.every((pair) => pair.every((value) => value > 0)))
@@ -125,11 +131,11 @@ test('the recorded shelter controls isolate one bulb and then indirect diffuse',
 
 test('clock restart clears held time edits and restores automatic lighting', () => {
   const t = forecast()
-  t.key('KeyK')
-  t.key('KeyB')
-  t.key('Digit0')
-  t.key('KeyU')
-  t.key('Enter')
+  t.advance(1, 1)
+  t.press('streetlights')
+  t.press('arcade')
+  t.press('headlights')
+  t.press('film')
   assert.equal(t.state.street, 0)
   assert.equal(t.state.lamp, false)
   assert.equal(t.state.headlights, false)
@@ -142,35 +148,33 @@ test('clock restart clears held time edits and restores automatic lighting', () 
   assert.equal(t.state.street, 1)
   assert.equal(t.state.lamp, true)
   assert.equal(t.state.headlights, true)
-  t.key('Space')
-  t.key('KeyN')
+  t.press('pause')
+  t.press('night')
   const day = t.advance(0).hour
   assert.equal(day, moods[0]!.hour)
-  t.key('KeyK')
-  t.advance(1)
-  t.blur()
+  t.advance(1, 1)
   assert.equal(t.advance(5).hour, day + 0.91)
-  t.key('KeyT')
+  t.press('dusk')
   assert.equal(t.advance(0).hour, moods[4]!.hour)
 })
 
 test('weather, lamp circuits and headlights can be edited separately with time paused', () => {
   const t = forecast()
-  t.key('KeyP')
-  t.key('Digit3')
+  t.press('pause')
+  t.press('mood', 2)
   const wet = { ...t.advance(0) }
   assert.ok(wet.rain > 0.9 && wet.wet === 1 && wet.headlights)
-  t.key('KeyX')
+  t.press('weather')
   const clear = { ...t.advance(3) }
   assert.equal(clear.hour, wet.hour)
   assert.ok(clear.rain === 0 && clear.wet > 0.8 && !clear.headlights)
-  t.key('KeyH')
-  t.key('KeyB')
-  t.key('KeyY')
+  t.press('car')
+  t.press('streetlights')
+  t.press('porch')
   assert.deepEqual(t.advance(1), { ...clear, traffic: 6.28, headlights: true, street: 1, porch: 0 })
-  t.key('KeyU')
-  t.key('Digit0')
-  t.key('KeyI')
+  t.press('headlights')
+  t.press('arcade')
+  t.press('reflections')
   assert.deepEqual(t.advance(8), {
     ...clear,
     traffic: 6.28,

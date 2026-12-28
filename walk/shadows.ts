@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import { BasicShadowFilter, Fn, If, PCFShadowFilter, float, mix, normalWorld, pmremTexture, positionWorld, renderGroup, smoothstep, uniform, vec2, vec4 } from 'three/tsl'
-import type { Vehicle } from './vehicle.ts'
+import type { Vehicle } from './vehicle-spec.ts'
 
 export type Runtime = {
   readonly rayTracingEnabled?: boolean

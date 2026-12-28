@@ -8,7 +8,7 @@ import { BasicShadowFilter, If, Fn, cameraProjectionMatrix, cameraViewMatrix, fl
 import { read } from './assets.ts'
 import { FULL, FULL_AIR, HOURS, type LightScene } from './light.ts'
 import type { Moment } from './relight.ts'
-import { origin } from './scene.ts'
+import { origin } from './site.ts'
 import { Baked, Stonework, conditions, film, grey, packer, plain, REACH, shared, type Damp, type Glow, type Map as Chart, type Pbr } from './surfaces.ts'
 
 type Sky = { direction: T.Vector3; horizon: T.Color; forward: T.Color; falloff: number; exponent: number }

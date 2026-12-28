@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { Color, DataTexture, HalfFloatType, RGBAFormat, type Vector3 } from 'three/webgpu'
 import { cast, circuits, worth } from './shown.ts'
 import { metering, parts, sun } from './sky.ts'
+import { gamepad, moreGamepad, title } from './words.ts'
 
 const full = worth()
 
@@ -24,4 +25,5 @@ export default {
   water: (surface: string) => surface.startsWith('water/'),
   play: 'shown.ts',
   cast,
+  words: { title, under: 'After the rain', controls: gamepad, more: moreGamepad },
 }

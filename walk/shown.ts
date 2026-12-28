@@ -6,9 +6,10 @@ import { shortcuts } from './controls.ts'
 import type { Person } from './crowd.ts'
 import { cast as people } from './footpath.ts'
 import { fixtures, lampColour, lanternColour, lanternPower } from './lamps.ts'
+import { stops } from './play.ts'
 import { runWeight, walkingSpeed, type Player } from './locomotion.ts'
 import { lerp, smoothstep } from './math.ts'
-import { simulate } from './simulation.ts'
+import { simulate, type State } from './simulation.ts'
 import { origin } from './site.ts'
 import { around, falloff, overhead } from './sky.ts'
 import { pearlWhite, ultraRed, wheelRadius, type Vehicle, type VehiclePose } from './vehicle-spec.ts'
@@ -97,6 +98,12 @@ function shelter(it: Shown, cover: Shown, open: number) {
   cover.yaw = Math.atan2(-ahead, -left)
   cover.pitch = Math.acos(over)
 }
+const two = (n: number) => (n < 10 ? '0' : '') + n
+/** What there is to say of the street now, in plain letters. */
+function says({ weather, tour, stop, paused }: State) {
+  const minutes = Math.floor(weather.hour * 60 + 0.5), sky = weather.rain > 0.08 ? 'a shower' : weather.wet > 0.2 ? 'after the rain' : weather.cover > 0.6 ? 'overcast' : 'clear'
+  return `${two(Math.floor(minutes / 60) % 24)}:${two(minutes % 60)}, ${sky}${paused ? ', time stands still' : ''}   ${tour >= 0 ? 'Guided walk' : stops[stop]!.name.replace('\u2019', "'")}`
+}
 /** The wheels of a car stand on it: they turn about one centre, and one further out rolls further. */
 const corners = [ultraRed.front, ultraRed.rear].flatMap(({ x, track }) => [1, -1].map((left) => ({ ahead: x, left: (left * track) / 2, arm: x > 0 ? x - ultraRed.rear.x : 0 })))
 function roll(wheel: Shown, { ahead, left, arm }: { ahead: number; left: number; arm: number }, { distance, turn, curvature }: VehiclePose) {
@@ -107,7 +114,7 @@ function roll(wheel: Shown, { ahead, left, arm }: { ahead: number; left: number;
   wheel.pitch = -((distance - left * turn) / wheelRadius) % (2 * Math.PI)
 }
 
-const pad = { a: 'south', b: 'east', x: 'west', y: 'north', l1: 'l1', r1: 'r1', l2: 'l2', r3: 'r3', start: 'start', select: 'select' } as const
+const pad = { a: 'south', b: 'east', x: 'west', y: 'north', l1: 'l1', r1: 'r1', l2: 'l2', r3: 'r3', left: 'left', right: 'right', start: 'start', select: 'select' } as const
 const asked = (Object.keys(pad) as (keyof typeof pad)[]).map((name) => ({ bit: 1 << BUTTONS[pad[name]], action: shortcuts[name] as Action }))
 const white: Colour = { r: 1, g: 1, b: 1 }
 
@@ -150,7 +157,7 @@ const shown: Play = ({ inside, floor }) => {
     it.z = north - y
     it.yaw = -yaw
   }
-  const picture: Picture = { eye: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, fov: 49, at: 0, light, shown: list }
+  const picture: Picture = { eye: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, fov: 49, at: 0, light, shown: list, says: '' }
   function walking(who: Person, i: number) {
     const at = walkers[i]!, it = list[at]!
     put(it, who.x, who.y, who.z, who.yaw)
@@ -178,6 +185,7 @@ const shown: Play = ({ inside, floor }) => {
     picture.pitch = camera.pitch
     picture.fov = camera.fov
     picture.at = weather.hour
+    picture.says = says(state)
     light.towards = sky.sun
     tinted(light.sun, sky.sunlight, white, sky.power / Math.PI)
     tinted(light.sky[0]!, sky.zenith, clouds.zenith, sky.brightness)

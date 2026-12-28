@@ -6,7 +6,7 @@ import { nextButton, runButton } from './sticks.ts'
 /** What the buttons of a standard pad ask for. */
 export const shortcuts: Partial<Record<PadButton, Action>> = {
   a: 'tour', b: 'recentre', x: 'weather', y: 'night',
-  l1: 'previous', r1: 'next', l2: 'lights', r3: 'distance',
+  l1: 'previous', r1: 'next', left: 'previous', right: 'next', l2: 'lights', r3: 'distance',
   start: 'pause', select: 'restart',
 }
 /** What its sticks and held buttons mean, a thumb's as well as a pad's. */

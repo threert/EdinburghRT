@@ -118,7 +118,7 @@ const shown: Play = ({ inside, floor }) => {
     elevation: (x, y) => { const h = floor(x - east, north - y); return h === NOWHERE ? 0 : h + high },
   })
   const { state } = walk, input = idle()
-  const light = { exposure: 1.065, towards: { x: 0, y: 1, z: 0 }, sun: none(), sky: [none(), none()], lamps: circuits.map(none), haze: none(), reach: 1, wetness: 0, rain: 0 }
+  const light = { exposure: 1.065, towards: { x: 0, y: 1, z: 0 }, sun: none(), glare: none(), disc: none(), sky: [none(), none()], lamps: circuits.map(none), haze: none(), reach: 1, wetness: 0, rain: 0 }
   // The player, everybody else and what they carry, then the cars with their wheels.
   const list: Shown[] = [still(0)], player = list[0]!
   /** Of each of the people: where they are in the list. */
@@ -189,6 +189,8 @@ const shown: Play = ({ inside, floor }) => {
     tinted(light.lamps[3]!, beams, white, lit)
     // As vehicle.ts has the lamps in the rear, on average.
     for (let i = 0; i < cars.length; i++) tinted(light.lamps[4 + i]!, rear, white, state.cars[i]!.braking ? 1 : 0.4 * lit)
+    tinted(light.glare, sky.glare, clouds.zenith, sky.brightness)
+    tinted(light.disc, sky.sunlight, white, sky.disc * sky.brightness)
     light.haze = sky.haze
     light.reach = 1 / sky.density
     light.wetness = weather.wet

@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import { equirectUV, mix, positionWorldDirection, smoothstep, texture, uniform } from 'three/tsl'
 import type { Atmosphere } from './arcade.ts'
-import { clearSky, falloff, paintSky, type Colour } from './sky.ts'
+import { clearSky, falloff, paintSky, sun as disc, type Colour } from './sky.ts'
 
 const set = (to: T.Color, { r, g, b }: Colour) => to.setRGB(r, g, b)
 
@@ -16,7 +16,7 @@ export function seasons(latitude: number, declination: number, heading = 0): Atm
       horizon: new T.Color(),
       forward: new T.Color(),
       falloff,
-      exponent: 113,
+      exponent: disc.glare,
     }
     scene.userData.threeRTEnvironmentTint = zenith
     scene.userData.threeRTEnvironmentGradient = sky
@@ -32,8 +32,8 @@ export function seasons(latitude: number, declination: number, heading = 0): Atm
     const cloud = texture(scene.environment!, equirectUV()).rgb
     const radius = Number(sun.userData.angularDiameter) * T.MathUtils.DEG2RAD * 0.5
     const offset = dir.sub(uniform(sky.direction)).length()
-    const disc = smoothstep(radius * 0.84, radius * 1.16, offset).oneMinus()
-    scene.backgroundNode = cloud.mul(gradient).add(uniform(sunColour).mul(disc))
+    const inside = smoothstep(radius * 0.84, radius * 1.16, offset).oneMinus()
+    scene.backgroundNode = cloud.mul(gradient).add(uniform(sunColour).mul(inside))
     const now = clearSky()
     return (state) => {
       paintSky(now, state, { latitude, declination, heading })

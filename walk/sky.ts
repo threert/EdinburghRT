@@ -31,6 +31,8 @@ export type Place = { latitude: number; declination: number; heading: number }
 
 /** How fast the horizon gives way to the zenith: exp(-falloff * height). */
 export const falloff = 6.6
+/** How wide the sun looks, in degrees, and how fast the glare around it fades: as this power of the angle's cosine. */
+export const sun = { across: 0.5357, glare: 113 }
 /** How much of the zenith's colour and of the horizon's there is towards a direction this high. Below the horizon there is
  * more ground, which the survey does not have. */
 export const parts = {

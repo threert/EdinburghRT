@@ -63,15 +63,15 @@ The first run restores the compressed geometry and checks 41 assets. Reserve at 
 
 ## Native hybrid ray tracing
 
-Use a GPU with hardware ray queries, Rust and the [desktop prerequisites](https://github.com/meshy-dev/ThreeRT/blob/b115404ab81ce7a02afef5a1ab58bbdfada45687/webgpu/HYBRID.md). We tested the 2026 Model Y on Apple M5 with Metal and on an NVIDIA GeForce RTX 5070 Laptop GPU with Vulkan. The wet-paving comparison uses MetalFX on M5. From this checkout after `npm ci`, use a sibling SDK or set `THREERT_DIR`.
+Use a GPU with hardware ray queries, Rust and the [desktop prerequisites](https://github.com/meshy-dev/ThreeRT/blob/c6be54519bc7d8e0cfdd00e184b320b8f3f24caa/webgpu/HYBRID.md). We tested the 2026 Model Y on Apple M5 with Metal and on an NVIDIA GeForce RTX 5070 Laptop GPU with Vulkan. The wet-paving comparison uses MetalFX on M5. From this checkout after `npm ci`, use a sibling SDK or set `THREERT_DIR`.
 
 The SDK writes the lighting preset into the package as settings that older players understand. Packaging checks that every setting of [threert.json](threert.json) has arrived and stops before uploading if one is missing.
 
-ThreeRT 0.6.7 for macOS also plays complete installations of builds 3 and 4 offline. The first switch can take several seconds while the GPU prepares shaders and tracing structures. Let the picture resume before checking the switch. See [client and project compatibility](https://github.com/meshy-dev/ThreeRT/blob/b115404ab81ce7a02afef5a1ab58bbdfada45687/docs/HYBRID-PACKAGES.md).
+ThreeRT 0.6.7 for macOS also plays complete installations of builds 3 and 4 offline. The first switch can take several seconds while the GPU prepares shaders and tracing structures. Let the picture resume before checking the switch. See [client and project compatibility](https://github.com/meshy-dev/ThreeRT/blob/c6be54519bc7d8e0cfdd00e184b320b8f3f24caa/docs/HYBRID-PACKAGES.md).
 
 ```sh
 git clone --no-checkout https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
-git -C ../ThreeRT checkout --detach b115404ab81ce7a02afef5a1ab58bbdfada45687
+git -C ../ThreeRT checkout --detach c6be54519bc7d8e0cfdd00e184b320b8f3f24caa
 npm --prefix ../ThreeRT ci
 npm run build
 npm run test:native

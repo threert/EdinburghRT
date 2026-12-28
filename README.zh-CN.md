@@ -65,15 +65,15 @@ npm run dev
 
 ## 原生混合光追
 
-需要支持硬件光线查询的 GPU、Rust 和 [ThreeRT 桌面编译环境](https://github.com/meshy-dev/ThreeRT/blob/b115404ab81ce7a02afef5a1ab58bbdfada45687/webgpu/HYBRID.md)。2026 款 Model Y 已在 Apple M5（Metal）和 NVIDIA GeForce RTX 5070 Laptop GPU（Vulkan）上实测。湿路面闪烁对照使用 M5 和 MetalFX。执行 `npm ci` 后，在仓库旁放置以下 ThreeRT 版本，或通过 `THREERT_DIR` 指向已有的 SDK。
+需要支持硬件光线查询的 GPU、Rust 和 [ThreeRT 桌面编译环境](https://github.com/meshy-dev/ThreeRT/blob/c6be54519bc7d8e0cfdd00e184b320b8f3f24caa/webgpu/HYBRID.md)。2026 款 Model Y 已在 Apple M5（Metal）和 NVIDIA GeForce RTX 5070 Laptop GPU（Vulkan）上实测。湿路面闪烁对照使用 M5 和 MetalFX。执行 `npm ci` 后，在仓库旁放置以下 ThreeRT 版本，或通过 `THREERT_DIR` 指向已有的 SDK。
 
 SDK 打包时会把画质预设展开成旧客户端能读取的参数。打包脚本会检查 [threert.json](threert.json) 里的每项设置都已写入，缺少任何一项都会在上传前报错。
 
-macOS 0.6.7 也能离线打开已经完整安装的 Build 3 和 Build 4。第一次切换光追时，着色器和光追结构的准备可能需要十几秒。等画面恢复后再查看光追状态。详见[新旧项目的兼容设计](https://github.com/meshy-dev/ThreeRT/blob/b115404ab81ce7a02afef5a1ab58bbdfada45687/docs/HYBRID-PACKAGES.md)。
+macOS 0.6.7 也能离线打开已经完整安装的 Build 3 和 Build 4。第一次切换光追时，着色器和光追结构的准备可能需要十几秒。等画面恢复后再查看光追状态。详见[新旧项目的兼容设计](https://github.com/meshy-dev/ThreeRT/blob/c6be54519bc7d8e0cfdd00e184b320b8f3f24caa/docs/HYBRID-PACKAGES.md)。
 
 ```sh
 git clone --no-checkout https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
-git -C ../ThreeRT checkout --detach b115404ab81ce7a02afef5a1ab58bbdfada45687
+git -C ../ThreeRT checkout --detach c6be54519bc7d8e0cfdd00e184b320b8f3f24caa
 npm --prefix ../ThreeRT ci
 npm run build
 npm run test:native

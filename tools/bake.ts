@@ -6,8 +6,9 @@
 // Light of the sky, the sun, the lamps and the lit windows is followed over two more surfaces.
 import { availableParallelism } from 'node:os'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
-import { site, solarVector } from '../walk/daylight.ts'
-import { fixtures } from '../walk/arcade.ts'
+import { site, solarVector } from '../walk/site.ts'
+import { falloff as FALLOFF } from '../walk/sky.ts'
+import { fixtures } from '../walk/lamps.ts'
 import type { District } from '../walk/district.ts'
 import { FULL, HOURS } from '../walk/light.ts'
 import { blocker, tracer, tree, type Tree } from './sight.ts'
@@ -26,8 +27,6 @@ const LIFT = 0.08
 const NEAR = 100
 /** The rays that look around from each of those places. */
 const GLANCES = 120_000
-/** walk/daylight.ts: the band along the horizon. */
-const FALLOFF = 6.6
 
 const directions = Array.from({ length: DIRECTIONS }, (_, i) => {
   const up = 1 - (2 * i + 1) / DIRECTIONS, flat = Math.sqrt(1 - up * up), turn = i * Math.PI * (3 - Math.sqrt(5))
@@ -217,7 +216,7 @@ export async function bake(solid: Float32Array, corners: Uint32Array, pale: Floa
     bake: true, count, tree: tree(solid, Uint32Array.from({ length: triangles }, (_, i) => i)),
     plain: tree(solid, Uint32Array.from({ length: triangles }, (_, i) => i).filter((i) => !thin[i])),
     lamps: fixtures.map(({ at: [x, y, z], cd, range, bank }) => [x - origin[0]!, z - origin[2]!, origin[1]! - y, cd, range, bank < 0 ? 0 : 1]),
-    suns: HOURS.map((hour) => solarVector(site.latitude, site.declination, hour, undefined, site.heading).toArray() as [number, number, number]),
+    suns: HOURS.map((hour) => { const { x, y, z } = solarVector(site.latitude, site.declination, hour, site.heading); return [x, y, z] }),
     at: keep(at), corners: keep(corners), pale: keep(pale), glow: keep(glow),
     side: new SharedArrayBuffer(count), hits: new SharedArrayBuffer(4 * FRONT * count), light: new SharedArrayBuffer(4 * CHANNELS * count), open: new SharedArrayBuffer(4 * count),
     solid: keep(solid), eyes: keep(eyes), seen: new SharedArrayBuffer(count),

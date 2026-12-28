@@ -17,6 +17,6 @@
     { "name": "edges", "relieves": ["gpu"], "steps": ["4 samples", "1 sample"], "rank": [13] },
     { "name": "puddles", "relieves": ["gpu", "encode"], "steps": ["with the street", "without"], "rank": [9] },
     { "name": "rays", "relieves": ["gpu"], "steps": ["all", "half", "a quarter"], "rank": [2, 4] },
-    { "name": "crowd", "relieves": ["script", "encode", "gpu"], "steps": ["everyone", "the farther ones in fewer frames", "within 40 m", "within 25 m", "within 15 m", "nobody"], "rank": [1.5, 2.5, 3.5, 8, 11] }
+    { "name": "crowd", "relieves": ["script", "encode", "gpu"], "steps": ["everyone", "the farther ones in fewer frames", "within 40 m", "within 25 m", "within 15 m", "within 5 m"], "rank": [1.5, 2.5, 3.5, 8, 11] }
   ]
 }

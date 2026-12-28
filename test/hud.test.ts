@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { PerspectiveCamera } from 'three/webgpu'
 import { discPixels, iconPixels, outline } from '../walk/icon.ts'
 import { locationCount, play } from '../walk/play.ts'
 import { thumbStick } from '../walk/sticks.ts'
@@ -17,7 +16,7 @@ test('a drawn stick rests in its middle, reaches full strength at its edge and k
 })
 
 test('the walk says at which stop it is', () => {
-  const game = play(street, new PerspectiveCamera(49, 16 / 9))
+  const game = play(street, { aspect: 16 / 9 })
   const { touch } = walkControls(game)
   assert.equal(game.stage, 0)
   for (let n = 1; n <= locationCount; n++) {
@@ -27,7 +26,7 @@ test('the walk says at which stop it is', () => {
 })
 
 test('the icons of the controls become pixels, inside their box', () => {
-  const { touch } = walkControls(play(street, new PerspectiveCamera(49, 16 / 9)))
+  const { touch } = walkControls(play(street, { aspect: 16 / 9 }))
   for (const { label, icon } of [touch.left, touch.right, ...touch.top, ...touch.bottom]) {
     assert.ok(icon, label)
     const ends = outline(icon)

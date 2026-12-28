@@ -6,7 +6,7 @@
 // A gap of a few pixels far away can go unseen; walk/light.ts also asks the squares next to the camera's.
 import { availableParallelism } from 'node:os'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
-import { altitude, site, solarVector } from '../walk/daylight.ts'
+import { altitude, site, solarVector } from '../walk/site.ts'
 import type { District } from '../walk/district.ts'
 
 /** The side of a square in metres, and how many eyes it gets: at least, and at most. */
@@ -260,7 +260,10 @@ export type Sight = { square: number; from: [number, number]; size: [number, num
 /** `corners` in the scene's coordinates; `origin` leads from them to the survey's. */
 export async function sight(corners: Float32Array, part: Uint16Array, thin: Uint8Array, street: District, origin: readonly number[], area: [number, number, number, number]) {
   const suns: number[] = [], parts = thin.length
-  for (let hour = 7; hour <= 19; hour += 0.25) if (altitude(hour) > 0.02) suns.push(...solarVector(site.latitude, site.declination, hour, undefined, site.heading).toArray())
+  for (let hour = 7; hour <= 19; hour += 0.25) if (altitude(hour) > 0.02) {
+    const { x, y, z } = solarVector(site.latitude, site.declination, hour, site.heading)
+    suns.push(x, y, z)
+  }
   const shared: Shared = { ...tree(corners, part), suns: new Float32Array(suns), parts, thin }
   const [x0, y0, x1, y1] = area, size: [number, number] = [Math.ceil((x1 - x0) / SQUARE), Math.ceil((y1 - y0) / SQUARE)]
   const jobs: Float32Array[] = [], where: number[] = []

@@ -1,6 +1,6 @@
-import * as T from 'three/webgpu'
 import type { District } from './district.ts'
-import { ultraRed, pearlWhite, loadCars, type Vehicle, type VehiclePose } from './vehicle.ts'
+import { clamp, lerp } from './math.ts'
+import { ultraRed, pearlWhite, wheelRadius, type Vehicle, type VehiclePose } from './vehicle-spec.ts'
 import type { Moment } from './relight.ts'
 import type { Movement } from './locomotion.ts'
 
@@ -20,14 +20,14 @@ const centre: [[number, number], ...[number, number][]] = [
   [150, 320.41],
 ]
 export function roadCentre(x: number) {
-  const i = T.MathUtils.clamp(
+  const i = clamp(
     centre.findLastIndex(([at]) => at <= x),
     0,
     centre.length - 2,
   )
   const [l, a] = centre[i]!,
     [r, b] = centre[i + 1]!
-  return T.MathUtils.lerp(a, b, (x - l) / (r - l))
+  return lerp(a, b, (x - l) / (r - l))
 }
 
 type Point = Pick<Movement, 'x' | 'y'>
@@ -93,13 +93,16 @@ export function motor(street: Pick<District, 'elevation'>, vehicle: Vehicle, sta
     const arc = travel / (Math.abs(cos) * Math.cos(pitch))
     distance += arc
     turn += arc * curvature(x - sign * travel / 2)
+    const bend = curvature(x)
     return {
       x,
       y: lane(x),
-      z: T.MathUtils.lerp((rr + rl) / 2, (fr + fl) / 2, -rear.x / wheelbase),
+      z: lerp((rr + rl) / 2, (fr + fl) / 2, -rear.x / wheelbase),
       distance,
       turn,
-      curvature: curvature(x),
+      curvature: bend,
+      wheel: (distance / wheelRadius) % (2 * Math.PI),
+      steer: Math.atan(wheelbase * bend),
       braking,
       yaw,
       pitch,
@@ -107,8 +110,10 @@ export function motor(street: Pick<District, 'elevation'>, vehicle: Vehicle, sta
     } satisfies VehiclePose
   }
   function obstructed(px: number, py: number, r: number) {
-    const u = px - x,
-      v = py - lane(x)
+    const u = px - x
+    // Most of what is asked is nowhere near.
+    if (Math.abs(u) > halfLength + halfWidth + 2 * r) return false
+    const v = py - lane(x)
     const theta = Math.atan2(lane(x + 1.5) - lane(x - 1.5), 3)
     const c = Math.cos(theta),
       s = Math.sin(theta)
@@ -132,26 +137,26 @@ export function motor(street: Pick<District, 'elevation'>, vehicle: Vehicle, sta
   return { advance, obstructed, approach, reset }
 }
 
-export async function traffic(street: District, city: T.Group) {
+/** The two cars. The red one comes by with the clock of the weather, every 18 seconds. */
+export function traffic(street: Pick<District, 'elevation'>) {
   const west = motor(street, ultraRed, -22.12)
   const east = motor(street, pearlWhite, -124)
-  const [red, white] = await loadCars()
-  city.add(red.root, white.root)
+  const away = { x: 1e6, y: 1e6 }
+  const cars: [VehiclePose, VehiclePose] = [west.advance(0, away), east.advance(0, away)]
   let previous = -1,
     signal = -1
-  function update(s: Moment, player: Point) {
+  function advance(s: Pick<Moment, 'seconds' | 'traffic'>, player: Point) {
     const dt = s.seconds - previous
-    if (dt < 0 || dt > 0.25 || previous < 0) {
-      west.reset(80 - s.traffic * ultraRed.cruise)
-      east.reset(-124)
-    } else if (Math.abs(s.traffic - ((signal + dt) % 18)) > 0.0001) {
-      west.reset(80 - s.traffic * ultraRed.cruise)
-    }
+    // The clock went back, or stood still for so long that the cars start over.
+    const jump = dt < 0 || dt > 0.25 || previous < 0
+    if (jump || Math.abs(s.traffic - ((signal + dt) % 18)) > 0.0001) west.reset(80 - s.traffic * ultraRed.cruise)
+    if (jump) east.reset(-124)
     signal = s.traffic
     previous = s.seconds
-    const elapsed = dt > 0.25 ? 0 : Math.max(dt, 0)
-    red.update(west.advance(elapsed, player), s.headlights)
-    white.update(east.advance(elapsed, player), s.headlights)
+    const elapsed = jump ? 0 : dt
+    Object.assign(cars[0], west.advance(elapsed, player))
+    Object.assign(cars[1], east.advance(elapsed, player))
+    return jump
   }
   function approach(x: number, y: number, r: number) {
     return Math.min(west.approach(x, y, r), east.approach(x, y, r))
@@ -159,5 +164,5 @@ export async function traffic(street: District, city: T.Group) {
   function obstructed(x: number, y: number, r: number) {
     return west.obstructed(x, y, r) || east.obstructed(x, y, r)
   }
-  return { update, approach, obstructed, vehicles: [red, white] }
+  return { cars, advance, approach, obstructed }
 }

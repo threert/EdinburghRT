@@ -1,38 +1,27 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { cast, pathOf } from '../walk/footpath.ts'
-import { survey } from '../walk/district.ts'
-import { actors } from '../walk/walkers.ts'
+import { street } from './street.ts'
 import { promenade } from '../walk/promenade.ts'
-import { parseGrid } from '../walk/assets.ts'
-const base = join(import.meta.dirname, '../walk/scene')
-const grid = (name: string) => parseGrid(JSON.parse(readFileSync(join(base, name + '.json'), 'utf8')))
-const buf = (name: string) => new Uint8Array(readFileSync(join(base, name + '.bin'))).buffer
-const street = survey(
-  grid('ground'),
-  new Float32Array(buf('ground')),
-  grid('paving-height'),
-  new Uint16Array(buf('paving-height')),
-  actors,
-)
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Euler, PerspectiveCamera, Vector3 } from 'three/webgpu'
 import { duration, forecast, passage } from '../walk/forecast.ts'
-import { altitude, site, solarVector, streetPower } from '../walk/daylight.ts'
+import { altitude, origin, site, solarVector, streetPower } from '../walk/site.ts'
 import { retention } from '../walk/pavement.ts'
 import { rainfall } from '../walk/rainfall.ts'
 import { DataUtils } from 'three/webgpu'
-import { play, locationCount } from '../walk/play.ts'
+import { locationCount } from '../walk/play.ts'
+import { player as play } from './player.ts'
+import { aim } from '../walk/camera.ts'
 import { motor, roadCentre } from '../walk/traffic.ts'
-import { ultraRed, pearlWhite } from '../walk/vehicle.ts'
-import { origin } from '../walk/scene.ts'
+import { ultraRed, pearlWhite } from '../walk/vehicle-spec.ts'
 import { court, level, runs } from '../walk/close-grade.ts'
+
+const wide = { aspect: 16 / 9 }
 
 test('the camera anticipates a passing vehicle without stepping into it or popping back out', () => {
   for (const hz of [12, 30, 60]) {
     const car = motor(street, ultraRed, -22.12)
-    const game = play(street, new PerspectiveCamera(), car.obstructed, car.approach)
+    const game = play(street, { aspect: 1 }, car.obstructed, car.approach)
     game.key('Digit7')
     const start = game.lens.distance
     let previous = start, closest = start
@@ -58,9 +47,10 @@ test('calling a car keeps it in the cathedral shot on phones and respects a manu
     game.tap('KeyH')
     drive.reset(80 - game.sky.state.traffic * ultraRed.cruise)
     for (let i = 1; i <= 180; i++) {
-      const { body } = game.advance(1 / 30)
+      const { body, view } = game.advance(1 / 30)
       const p = drive.advance(1 / 30, body)
       if (i < 120) continue
+      aim(camera, view)
       camera.updateMatrixWorld(true)
       for (const side of [-1, 1]) {
         const lamp = new Vector3(ultraRed.lamp[0], side * ultraRed.lamp[1], ultraRed.lamp[2])
@@ -79,7 +69,7 @@ test('calling a car keeps it in the cathedral shot on phones and respects a manu
 
 test('freezing an approaching car holds the exact camera until the player takes over', () => {
   const car = motor(street, ultraRed, -28)
-  const game = play(street, new PerspectiveCamera(49, 16 / 9), car.obstructed, car.approach)
+  const game = play(street, wide, car.obstructed, car.approach)
   game.tap('Digit7')
   for (let i = 0; i < 24; i++) car.advance(1 / 30, game.advance(1 / 30).body)
   const before = game.advance(1 / 30)
@@ -101,7 +91,7 @@ test('freezing an approaching car holds the exact camera until the player takes 
 
 test('a stationary traffic clock does not push a distant camera forward', () => {
   const car = motor(street, ultraRed, -38)
-  const game = play(street, new PerspectiveCamera(), car.obstructed, car.approach)
+  const game = play(street, { aspect: 1 }, car.obstructed, car.approach)
   game.key('Digit7')
   game.key('Space')
   const { view } = game.advance(1 / 30)
@@ -110,7 +100,7 @@ test('a stationary traffic clock does not push a distant camera forward', () => 
 
 test('walk and run down the close, stop at the gate and climb back to the square', () => {
   for (const fast of [false, true]) {
-    const game = play(street, new PerspectiveCamera(49, 16 / 9, 0.085, 790))
+    const game = play(street, wide)
     game.key('Digit9')
     game.key('Tab')
     if (fast) game.key('ShiftLeft')
@@ -144,7 +134,7 @@ test('walk and run down the close, stop at the gate and climb back to the square
 })
 
 test('the three landmark keys preserve weather and leave both lanes clear', () => {
-  const game = play(street, new PerspectiveCamera(49, 16 / 9, 0.085, 790))
+  const game = play(street, wide)
   game.key('Space')
   game.key('Digit3')
   const rain = game.advance(0.04).s
@@ -185,7 +175,7 @@ test('the complete walk, all alternate stops and occupied footways stay on trave
     assert.ok(street.inside(x, y, 0.174), 'blocked entrance at ' + i / 60)
     assert.ok(street.elevation(x, y) > 80)
   }
-  const game = play(street, new PerspectiveCamera(49, 16 / 9, 0.085, 790))
+  const game = play(street, wide)
   for (let i = 0; i < locationCount; i++) {
     const { body, view } = game.advance(0.01)
     assert.ok(street.inside(body.x, body.y, 0.168), 'bad spawn ' + i)
@@ -208,7 +198,7 @@ test('the complete walk, all alternate stops and occupied footways stay on trave
 })
 
 test('the orbit retracts over the helmet at a wall and recovers on the open side', () => {
-  const game = play(street, new PerspectiveCamera(49, 16 / 9, 0.085, 790))
+  const game = play(street, wide)
   let retracted = 0,
     extended = 0
   for (let site = 0; site < locationCount; site++)
@@ -297,7 +287,7 @@ test('a stopped player gets the right of way, a driver moves again once clear', 
 })
 
 test('pause freezes the rig in mid-stride, free input retakes the camera and stops the sun', () => {
-  const game = play(street, new PerspectiveCamera(49, 16 / 9, 0.085, 790))
+  const game = play(street, wide)
   game.key('KeyM')
   for (let i = 0; i < 70; i++) game.advance(1 / 30)
   game.key('Space')
@@ -329,7 +319,7 @@ test('pause freezes the rig in mid-stride, free input retakes the camera and sto
 })
 
 test('a paused arch lamp comparison keeps the idle pose and camera fixed, then permits free movement', () => {
-  const game = play(street, new PerspectiveCamera(49, 16 / 9, 0.085, 790))
+  const game = play(street, wide)
   game.key('Tab')
   game.key('Digit6')
   for (let i = 0; i < 240; i++) game.advance(1 / 24)
@@ -348,8 +338,8 @@ test('a paused arch lamp comparison keeps the idle pose and camera fixed, then p
 test('sky direction, lamps, weather and passenger controls are independent', () => {
   for (let i = 0; i <= 96; i++) {
     const h = i / 4
-    const a = solarVector(site.latitude, site.declination, h, undefined, site.heading)
-    assert.ok(Math.abs(a.length() - 1) < 1e-6)
+    const a = solarVector(site.latitude, site.declination, h, site.heading)
+    assert.ok(Math.abs(Math.hypot(a.x, a.y, a.z) - 1) < 1e-6)
     assert.equal(a.y.toFixed(7), altitude(h).toFixed(7))
     assert.ok(streetPower(h) >= 0 && streetPower(h) <= 1)
   }
@@ -360,16 +350,16 @@ test('sky direction, lamps, weather and passenger controls are independent', () 
     last = hour
   }
   const f = forecast()
-  f.key('Space')
-  f.key('Digit6')
+  f.press('pause')
+  f.press('mood', 5)
   const before = structuredClone(f.advance(0.032))
-  f.key('KeyL')
+  f.press('lights')
   const after = f.advance(0.032)
   assert.deepEqual({ ...before, lamp: false, street: 0 }, after)
-  f.key('KeyX')
+  f.press('weather')
   assert.equal(f.advance(0.03).hour, before.hour)
   assert.equal(f.state.wet, 0)
-  f.key('KeyN')
+  f.press('night')
   assert.ok(f.advance(0).hour < 16)
   assert.ok(!f.state.lamp)
 })

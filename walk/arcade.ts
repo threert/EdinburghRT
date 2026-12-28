@@ -1,19 +1,6 @@
 import * as T from 'three/webgpu'
+import { fixtures, lightLamps } from './lamps.ts'
 import type { Moment } from './relight.ts'
-
-// The luminaire centres in the survey's Z-up metres.
-// Short range exterior bulbs, the three deep vaults and the cathedral pair
-// are different loads on the same street circuit.
-export const fixtures = [
-  { at: [-32.677, 302.023, 90.364], cd: 49, range: 10, radius: 0.04, bank: -1 },
-  { at: [-39.98, 302.505, 90.364], cd: 49, range: 10, radius: 0.04, bank: 0 },
-  { at: [-47.282, 302.987, 90.364], cd: 49, range: 10, radius: 0.04, bank: 0 },
-  { at: [-23.39, 305.71, 89.67], cd: 35, range: 11, radius: 0.038, bank: 1 },
-  { at: [-20.81, 305.54, 89.67], cd: 35, range: 11, radius: 0.038, bank: 1 },
-  { at: [15.849, 302.256, 90.293], cd: 32, range: 9, radius: 0.02, bank: 2 },
-  { at: [47.63, 331.214, 91.531], cd: 56, range: 12, radius: 0.045, bank: 3 },
-  { at: [48.076, 335.688, 91.531], cd: 56, range: 12, radius: 0.045, bank: 3 },
-] as const
 
 export type Fixture = {
   light: T.PointLight
@@ -83,16 +70,14 @@ export function installSky(scene: T.Scene, lamps: Fixture[], signs: Practical[],
   scene.add(sun)
   const update = atmosphere(scene, sun)
   const ramp = T.MathUtils.smoothstep
+  const powers: number[] = []
   return (state: Moment) => {
     update(state)
     const { street } = state
+    lightLamps(powers, state)
     for (const [i, { light, glass }] of lamps.entries()) {
-      const spec = fixtures[i]!
-      const start = 0.1 + 0.18 * spec.bank
-      const enabled = spec.bank !== 3 || (state.porch & (i === 6 ? 1 : 2)) !== 0
-      const power = spec.bank < 0 ? Number(state.lamp) : enabled ? ramp(street, start, start + 0.21) : 0
-      light.intensity = spec.cd * power
-      for (const bulb of glass) bulb.emissiveIntensity = 5.5 * power
+      light.intensity = fixtures[i]!.cd * powers[i]!
+      for (const bulb of glass) bulb.emissiveIntensity = 5.5 * powers[i]!
     }
     for (const item of signs) {
       item.material.emissiveIntensity = item.intensity * ramp(street, item.start, item.start + 0.24)

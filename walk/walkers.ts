@@ -1,8 +1,8 @@
 import * as T from 'three/webgpu'
-import { cast, pathOf, overlap } from './footpath.ts'
+import { cast } from './footpath.ts'
+import { pace, statures, type Person } from './crowd.ts'
 import type { District } from './district.ts'
 import { pedestrian } from './citizen.ts'
-import { strideLength } from './gait.ts'
 import { street as light } from './light.ts'
 import { umbrella } from './umbrella.ts'
 import type { Movement } from './locomotion.ts'
@@ -67,56 +67,50 @@ function still(root: T.Object3D) {
   }
 }
 
-/** The levels of the crowd in quality.json: how far from the player people are there, and from where on they move in fewer
- * frames. */
-export const crowds = [Infinity, Infinity, 40, 25, 15, 0].map((reach, level) => ({ reach, unhurried: level ? 12 : Infinity }))
+/** The levels of the crowd in quality.json: how far from the player people are drawn, and from where on they move in fewer
+ * frames. Whoever can be bumped into is always drawn. */
+export const crowds = [Infinity, Infinity, 40, 25, 15, 5].map((reach, level) => ({ reach, unhurried: level ? 12 : Infinity }))
 
+/** Shows the people of crowd.ts. Who is drawn is up to the picture and changes nothing about where anybody is. */
 export async function movingWalkers(city: T.Group, street: District) {
-  const people = await Promise.all(
+  const actors = await Promise.all(
     cast.map(async (person, i) => {
       const rig = await pedestrian(person.model, street.elevation)
-      const scale = 1 + 0.036 * Math.sin(i * 13.64)
-      rig.root.scale.setScalar(scale)
-      const pose = rig.pose
+      rig.root.scale.setScalar(statures[i]!)
       const cover = person.canopy === undefined ? undefined : umbrella(rig.root, rig.hand, person.canopy, light.known)
-      const body: Movement = { x: 0, y: 0, yaw: 0, speed: 0, cycle: 0, seconds: 0, continuous: false }
-      return { rig, person, body, pose, cover, scale, meeting: { side: 0 }, moved: still(rig.root) }
+      const body: Movement = { x: 0, y: 0, yaw: 0, speed: pace(i), cycle: 0, seconds: 0, continuous: false }
+      return { rig, body, cover, moved: still(rig.root) }
     }),
   )
-  for (const human of people) city.add(human.rig.root)
-  const positions = people.map(({ rig }) => rig.root.position)
+  for (const { rig } of actors) city.add(rig.root)
   let previous = -1, frame = 0
   return {
-    /** People further from the player than this many metres stay away. */
+    /** People further from the player than this many metres are not drawn. */
     reach: Infinity,
     /** From this many metres on people move in every second frame, and from twice as far in every third. */
     unhurried: Infinity,
-    roots: people.map(({ rig }) => rig.root),
-    update(seconds: number, rain: number, player: { x: number; y: number }) {
+    roots: actors.map(({ rig }) => rig.root),
+    show(people: readonly Person[], seconds: number, player: { x: number; y: number }) {
       const continuous = seconds >= previous && seconds - previous < 0.26
       frame++
-      for (const [i, { rig, pose, body, scale, person, meeting, cover, moved }] of people.entries()) {
-        if (!continuous) meeting.side = 0
-        const { travel, x, y, yaw } = pathOf(person, seconds, player, street, meeting)
+      for (const [i, { rig, body, cover, moved }] of actors.entries()) {
+        const { x, y, yaw, cycle, open } = people[i]!
         // Someone who is there stays a little longer, so nobody flickers at the edge.
         const { visible } = rig.root, distance = Math.hypot(x - player.x, y - player.y)
         rig.root.visible = distance < this.reach * (visible ? 1.06 : 1)
-        if (!rig.root.visible) { rig.root.position.set(1e4, 1e4, 0); if (visible) moved(); continue }
+        if (!rig.root.visible) continue
         const turns = distance < this.unhurried ? 1 : distance < 2 * this.unhurried ? 2 : 3
         if (continuous && visible && (frame + i) % turns) continue
-        const speed = (person.opposite ? 1.114 : 1.234) / scale
-        const cycle = travel / (strideLength(speed) * scale) + 0.274 * i
         const facing = 0.16 * Math.sin(0.872 * seconds + i) + 0.28 * Math.cos(i * 11.26 + seconds * 0.612)
-        Object.assign(body, { x, y, yaw, speed, cycle, seconds: seconds + 1.856 * i, facing, continuous: continuous && visible })
-        if (cover) body.parasol = T.MathUtils.smoothstep(rain, person.delay + 0.052, person.delay + 0.615)
+        Object.assign(body, { x, y, yaw, cycle, seconds: seconds + 1.856 * i, facing, continuous: continuous && visible })
+        if (cover) body.parasol = T.MathUtils.smoothstep(open, 0, 1)
         // It asks for the bones' places on the way.
         moved()
-        pose(body)
+        rig.pose(body)
         cover?.(body.parasol!)
         moved()
       }
       previous = seconds
     },
-    obstructed: (x: number, y: number, r: number) => overlap(positions, x, y, r),
   }
 }

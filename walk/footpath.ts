@@ -1,4 +1,4 @@
-import { MathUtils } from 'three/webgpu'
+import { smoothstep } from './math.ts'
 import type { Citizen } from './citizen.ts'
 import type { District } from './district.ts'
 
@@ -32,7 +32,7 @@ export const cast: Person[] = [
 
 // Continuous circuits around the forecourt and along the shopfronts.
 // Feet and heading use the tangent of the path, including on the return.
-const { sqrt, hypot, sin, cos, PI, atan2 } = Math
+const { sqrt, sin, cos, PI, atan2 } = Math
 function circuit(person: Person, travel: number) {
   const { opposite, shops, reverse, start } = person
   const left = shops ? -89.4 : opposite ? -44.32 : -70,
@@ -59,7 +59,7 @@ function circuit(person: Person, travel: number) {
     x = left - radius * sin(a)
     y = radius * cos(a)
   }
-  const tree = 1 - MathUtils.smoothstep(Math.abs(x + 18.93), 0.84, 4.2)
+  const tree = 1 - smoothstep(Math.abs(x + 18.93), 0.84, 4.2)
   const footway = shops
     ? 327.858 + 0.276 * sin((x + 45) * 0.38)
     : opposite
@@ -73,7 +73,7 @@ export function pathOf(
   person: Person,
   seconds: number,
   player?: Point,
-  district?: District,
+  district?: Pick<District, 'inside'>,
   meeting: Yield = { side: 0 },
 ) {
   const travel = seconds * (person.opposite ? 1.114 : 1.234)
@@ -89,7 +89,7 @@ export function pathOf(
     if (player && district) {
       const dy = p.y - player.y,
         dx = p.x - player.x
-      const near = 1 - MathUtils.smoothstep(Math.abs(dx), 0.4, 2.35)
+      const near = 1 - smoothstep(Math.abs(dx), 0.4, 2.35)
       const r = person.canopy !== undefined ? 1.03 : 0.715
       if (near && meeting.side && dy * meeting.side < r) {
         const side = meeting.side
@@ -109,5 +109,7 @@ export function pathOf(
   return { ...p, yaw: atan2(b.y - a.y, b.x - a.x), travel }
 }
 export function overlap(positions: readonly Point[], x: number, y: number, r: number) {
-  return positions.some((p) => hypot(x - p.x, y - p.y) < 0.239 + r)
+  const near = (0.239 + r) ** 2
+  for (const p of positions) if ((x - p.x) ** 2 + (y - p.y) ** 2 < near) return true
+  return false
 }

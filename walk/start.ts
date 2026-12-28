@@ -1,10 +1,13 @@
 import * as T from 'three/webgpu'
-import { origin } from './scene.ts'
+import { origin } from './site.ts'
 import { shower } from './rain.ts'
-import type { Movement } from './locomotion.ts'
-import { play } from './play.ts'
+import type { Movement, Player } from './locomotion.ts'
+import { simulate, type State } from './simulation.ts'
+import { both } from './actions.ts'
+import { aim } from './camera.ts'
+import { keyboard } from './keyboard.ts'
 import { mountTwinStickControls, type TwinStickControls } from '@threert/demo-kit'
-import { walkControls } from './controls.ts'
+import { padInput, walkControls } from './controls.ts'
 import { mountHints } from './hints.ts'
 import { neighbourhood } from './world.ts'
 import { crowds } from './walkers.ts'
@@ -21,8 +24,8 @@ type Review = WalkHooks & {
   timestep?: number
   state?(frame: number, state: Moment): void
   stats?(frame: number, stats: unknown): void
-  config?(): { body?: Partial<Movement>; pose?: number[]; pedestrians?: number }
-  inspect?(frame: number, body: Movement, view: ReturnType<ReturnType<typeof play>['place']>, tour: number): void
+  config?(): { body?: Partial<Player>; pose?: number[]; pedestrians?: number }
+  inspect?(frame: number, body: Movement, view: State['camera'], tour: number): void
   /** For comparisons: ray settings on top of the walk's own, how the eye measures, a picture of so many times the light
    * itself, and a street without walkers and cars. */
   hybrid?: object
@@ -38,6 +41,8 @@ type Browser = {
   built?(renderer: T.WebGPURenderer, statics: T.BufferGeometry[], scene: T.Scene): void
   /** Before the first frame, for instance to compile materials with progress. */
   prepare?(renderer: T.WebGPURenderer, view: T.PassNode): Promise<void>
+  /** Bytes the page may take. It has begun to load the survey, so there is no choice of streets. */
+  budget?: number
 }
 
 // Below this frame rate the simulation runs slower than real time instead of
@@ -68,10 +73,10 @@ const knownLight = {
 }
 
 /** The browser page passes hooks. The native clients call it without. */
-export async function start({ built, prepare }: Browser = {}) {
+export async function start({ built, prepare, budget }: Browser = {}) {
   const test = globalThis.WALK_TEST as Review | undefined
   // What fits in this device's memory is decided before it is loaded.
-  const fits = await room(() => read('light.json'))
+  const fits = await room(() => (budget ? Promise.reject() : read('light.json')), budget)
   const still = fits.street > 0 && await read('still.json').then(() => true, () => false)
   const renderer = new T.WebGPURenderer({ antialias: fits.street > 0, ...(still && { hybrid: { ...knownLight, ...test?.hybrid } }) } as ConstructorParameters<typeof T.WebGPURenderer>[0])
   document.body.appendChild(renderer.domElement)
@@ -93,7 +98,7 @@ export async function start({ built, prepare }: Browser = {}) {
     const side = fits.textures > 1 ? 512 : 1024
     Object.assign(textureLimit, { city: side, player: 1024, crowd: side })
   }
-  const { street, field, lighting, advance, blocked, approach, vehicles, crowd, detail, known, visitor, damp } = await neighbourhood(scene)
+  const { street, field, lighting, show, vehicles, crowd, detail, known, visitor, damp } = await neighbourhood(scene)
   if (test?.empty) for (const root of [...crowd.roots, ...vehicles.map((car) => car.root)]) Object.defineProperty(root, 'visible', { get: () => false, set() {} })
   const people = (level: number) => {
     Object.assign(crowd, crowds[level]!)
@@ -136,8 +141,9 @@ export async function start({ built, prepare }: Browser = {}) {
     // From here on the walk's plan sets the scale of the view, not the renderer's own target.
     if (declared) for (const name of ['resolution', 'crowd', 'detail']) hands[name]?.(declared.level[name] ?? 0)
   }
-  const game = play(street, camera, blocked, approach)
-  game.bind(renderer.domElement)
+  const walk = simulate(street, camera), { state, game } = walk
+  const keys = keyboard(game)
+  keys.bind(renderer.domElement)
   let sticks: TwinStickControls | undefined
   window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyZ' && !e.repeat) picture.regional?.()
@@ -149,13 +155,12 @@ export async function start({ built, prepare }: Browser = {}) {
     const dt = test ? (test.timestep ?? 1 / 30) : last ? T.MathUtils.clamp((now - last) / 1000, 0, longestStep) : 0
     last = now
     test?.before?.(tick)
-    const { s: moment, body: movement, view: shot, tour, restart } = game.advance(dt, sticks?.sample())
-    if (restart) picture.reset()
-    test?.state?.(tick, moment)
     const setup = test?.config?.()
-    if (setup?.body) Object.assign(movement, setup.body)
-    advance(moment, movement, setup?.pedestrians)
-    picture.follow(moment, dt)
+    if (walk.advance(dt, both(keys.sample(), padInput(sticks?.sample())), setup)) picture.reset()
+    aim(camera, state.camera)
+    test?.state?.(tick, state.weather)
+    show(state, setup?.pedestrians)
+    picture.follow(state.weather, dt)
     if (traced !== picture.traced) {
       traced = picture.traced
       if (!test) declare()
@@ -165,13 +170,13 @@ export async function start({ built, prepare }: Browser = {}) {
     if (known) known.found = traced && !!drawn?.active && !!drawn.visibleTriangles
     detail?.(camera, renderer.domElement.height * picture.scale, allowed.pixels, traced, ...picture.suns)
     if (setup?.pose) test?.frameCamera?.(camera, origin)
-    return { moment, movement, shot, tour, dt }
+    return dt
   }
-  function draw({ moment, movement, shot, tour, dt }: ReturnType<typeof update>) {
+  function draw(dt: number) {
     test?.change?.(scene, lighting.lamps)
-    picture.draw(moment, dt)
+    picture.draw(state.weather, dt)
     test?.stats?.(tick, (renderer as Runtime).getHybridStats?.())
-    test?.inspect?.(tick, movement, shot, tour)
+    test?.inspect?.(tick, state.player, state.camera, state.tour)
     tick++
   }
   if (prepare && picture.view) {

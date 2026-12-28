@@ -4,6 +4,7 @@ import { installSky, outlets, splitFixtures, type Atmosphere, type Practical } f
 import { roomRecesses, type Display } from './rooms.ts'
 import type { RainField } from './rain.ts'
 import type { Moment } from './relight.ts'
+import { origin } from './site.ts'
 import * as T from 'three/webgpu'
 import { removeParasols } from './walkers.ts'
 import { fitTexture, parseBlocks, read, type RGB } from './assets.ts'
@@ -103,8 +104,6 @@ async function surface(surfaces: Materials, field: RainField, tag: string, r: nu
   return mat
 }
 
-// The original file is Z-up, in metres. Rebase the square before tracing rays.
-export const origin = [-14, 320, 87] as const
 type Extension = (city: T.Group, signs: Practical[], texture: typeof map, fabric: T.Texture) => Promise<void>
 type Retail = (city: T.Group, signs: Practical[]) => Display
 export async function buildScene(

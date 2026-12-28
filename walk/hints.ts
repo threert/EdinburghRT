@@ -102,7 +102,7 @@ function rayStatus(renderer: Hybrid): RenderStatus {
 }
 
 /** Corner hints while walking, in the browser and in the ThreeRT clients. */
-export function mountHints(renderer: unknown, game: ReturnType<typeof play>, sticks: TwinStickControls) {
+export function mountHints(renderer: unknown, game: Pick<ReturnType<typeof play>, 'press'>, sticks: TwinStickControls) {
   const native = insideThreeRT()
   return mountDemoKit({
     title: 'Royal Mile',
@@ -118,19 +118,19 @@ export function mountHints(renderer: unknown, game: ReturnType<typeof play>, sti
       gamepad: moreGamepad,
     },
     actions: [
-      { label: 'Guided walk', run: () => game.tap('KeyM') },
-      { label: 'Recenter', run: () => game.tap('KeyC') },
-      { label: 'Back to start', run: () => game.tap('KeyR') },
-      { label: 'Freeze / resume time', run: () => game.tap('Space') },
+      { label: 'Guided walk', run: () => game.press('tour') },
+      { label: 'Recenter', run: () => game.press('recentre') },
+      { label: 'Back to start', run: () => game.press('restart') },
+      { label: 'Freeze / resume time', run: () => game.press('pause') },
       {
         label: 'Watch the red Model Y',
         run() {
-          game.tap('Digit7')
-          game.tap('KeyH')
+          game.press('stop', 5)
+          game.press('car')
         },
       },
-      { label: 'Switch headlights', run: () => game.tap('KeyU') },
-      ...(native ? [{ label: 'Switch reflections', run: () => game.tap('KeyI') }] : []),
+      { label: 'Switch headlights', run: () => game.press('headlights') },
+      ...(native ? [{ label: 'Switch reflections', run: () => game.press('reflections') }] : []),
     ],
     links: [
       { label: 'EdinburghRT', href: '/' },

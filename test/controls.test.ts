@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { PerspectiveCamera } from 'three/webgpu'
 import { readFileSync } from 'node:fs'
 import type { PadButton, TwinStickFrame } from '@threert/demo-kit'
-import { play } from '../walk/play.ts'
+import { player } from './player.ts'
 import { walkControls } from '../walk/controls.ts'
 
 const flat = { inside: () => true, elevation: () => 0, clear: () => true }
 function walk(aspect = 16 / 9) {
-  const game = play(flat, new PerspectiveCamera(49, aspect))
+  const game = player(flat, { aspect })
   game.tap('Home')
   return game
 }

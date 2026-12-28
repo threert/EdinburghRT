@@ -12,15 +12,25 @@ const axes: Axis[] = plan.axes
 const quality = () => (globalThis as { ThreeRT?: Runtime }).ThreeRT?.quality
 let loaded: Readonly<Record<string, number>> = {}
 
-/** Before anything is loaded: what this device has room for. Without ThreeRT's controller, everything as authored. A
- * package can come without the light street (npm run walk:light): then there is no choice of streets. */
-export async function room(light: () => Promise<unknown>) {
+/** Whether a finger is the main pointer here. */
+export const touch = () => matchMedia('(pointer: coarse)').matches
+/** The bytes a page may plan with where no controller measures them. A browser says little: its main pointer, and some
+ * have `deviceMemory` in GB. Systems for the hand end a page at 2 GB whatever the device has, so there it is half of
+ * that at most. The rule is that of ThreeRT's `estimate` (packages/three/src/start.ts there). */
+export function budget(hand = touch(), memory = (navigator as { deviceMemory?: number }).deviceMemory ?? (hand ? 4 : 8)) {
+  return (hand ? Math.min(1, memory / 4) : memory / 2) * 2 ** 30
+}
+
+/** Before anything is loaded: what this device has room for. ThreeRT's controller knows; without it `bytes` says, and
+ * without that everything is as authored. A package can come without the light street (npm run walk:light): then there
+ * is no choice of streets. */
+export async function room(light: () => Promise<unknown>, bytes = Infinity) {
   const controller = quality()
-  loaded = {}
-  if (controller?.declare) {
-    const whole = await light().then(() => true, () => false)
-    loaded = controller.declare({ axes: axes.filter((axis) => axis.needs && (whole || axis.name !== 'street')) }, {}).level
-  }
+  const whole = (controller?.declare || bytes < Infinity) && await light().then(() => true, () => false)
+  const choices = axes.filter((axis) => axis.needs && (whole || axis.name !== 'street'))
+  loaded = controller?.declare
+    ? controller.declare({ axes: choices }, {}).level
+    : Object.fromEntries(choices.map(({ name, needs }) => [name, needs!.findIndex((n) => n <= bytes)]))
   return { street: loaded.street ?? 0, textures: loaded.textures ?? 0 }
 }
 

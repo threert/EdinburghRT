@@ -21,7 +21,7 @@ import {
   vec4,
 } from 'three/tsl'
 import { read, shelterGrid } from './assets.ts'
-import { origin } from './scene.ts'
+import { origin } from './site.ts'
 import { ripples } from './ripples.ts'
 import type { Moment } from './relight.ts'
 

@@ -1,15 +1,4 @@
-import * as T from 'three/webgpu'
-import { runningSpeed, walkingSpeed } from './locomotion.ts'
-
-export function runWeight(speed: number) {
-  return T.MathUtils.smoothstep(speed, walkingSpeed + 0.16, runningSpeed - 0.12)
-}
-
-// Measured distance during ground contact, pulled back to a whole cycle.
-// The walk clip ends one sample before returning to the beginning.
-export function strideLength(speed: number) {
-  return T.MathUtils.lerp(1.502, 2.938, runWeight(speed))
-}
+import type * as T from 'three/webgpu'
 
 export function loop(clip: T.AnimationClip) {
   const result = clip.clone()

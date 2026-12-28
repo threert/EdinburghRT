@@ -5,9 +5,11 @@ import { join } from 'node:path'
 import * as T from 'three/webgpu'
 import { addShelter } from '../tools/shelter.ts'
 import { shelterGrid } from '../walk/assets.ts'
-import { fixtures, outlets, partition, installSky } from '../walk/arcade.ts'
+import { outlets, partition, installSky } from '../walk/arcade.ts'
+import { fixtures } from '../walk/lamps.ts'
 import { still } from '../walk/relight.ts'
-import { seasons, site } from '../walk/daylight.ts'
+import { seasons } from '../walk/daylight.ts'
+import { site } from '../walk/site.ts'
 
 const scene = join(import.meta.dirname, '../walk/scene')
 function uint16(name: string) {

@@ -1,9 +1,9 @@
 import * as T from 'three/webgpu'
-import { buildScene, origin } from './scene.ts'
+import { buildScene } from './scene.ts'
+import { origin, site } from './site.ts'
 import { rainField } from './rain.ts'
 import { playable } from './humanoid.ts'
-import type { Movement } from './locomotion.ts'
-import { seasons, site } from './daylight.ts'
+import { seasons } from './daylight.ts'
 import { weatherSurfaces } from './pavement.ts'
 import { district } from './district.ts'
 import { skyline } from './skyline.ts'
@@ -13,11 +13,13 @@ import { setts } from './setts.ts'
 import { shopfronts } from './shops.ts'
 import { refitPlate } from './plaque.ts'
 import { actors, movingWalkers } from './walkers.ts'
-import { traffic } from './traffic.ts'
+import { loadCars } from './vehicle.ts'
 import { levels, lightCar, lightPeople, street as street_ } from './light.ts'
-import type { Moment } from './relight.ts'
+import type { Movement } from './locomotion.ts'
+import type { State } from './simulation.ts'
 
-// Both native renderers use the same geometry, rig, weather and lamps.
+// The street as three.js objects, and what shows the state of the simulation in it. Both native renderers use the same
+// geometry, rig, weather and lamps.
 export async function neighbourhood(scene: T.Scene) {
   const field = await rainField()
   const street = await district(actors)
@@ -36,7 +38,8 @@ export async function neighbourhood(scene: T.Scene) {
   const lantern = lanterns(lighting.city)
   const crowd = await movingWalkers(lighting.city, street)
   refitPlate(lighting.city, !!lighting.light)
-  const cars = await traffic(street, lighting.city)
+  const vehicles = await loadCars()
+  for (const car of vehicles) lighting.city.add(car.root)
   lighting.light?.built()
   const light = lighting.light
   const road = await weatherSurfaces(scene, field)
@@ -44,25 +47,22 @@ export async function neighbourhood(scene: T.Scene) {
   const visitor = await playable(street.elevation)
   lighting.city.add(visitor.root)
   const chosen = light && levels(
-    [...light.draws, ...(await lightCar(cars.vehicles.map((car) => car.root), light.car)), ...(await lightPeople(lighting.city, light.people))],
+    [...light.draws, ...(await lightCar(vehicles.map((car) => car.root), light.car)), ...(await lightPeople(lighting.city, light.people))],
     (at, radians) => light.seen?.(at.x + origin[0], origin[1] - at.z, radians),
   )
   const detail = chosen && ((...[camera, height, pixels, traced, sun, moving]: Parameters<typeof chosen>) => {
     light.still?.scene.choose(camera as never, height, pixels, sun && { reach: sun.shadow.camera.right * Math.SQRT2 })
     chosen(camera, height, pixels, traced, sun, moving)
   })
-  function advance(moment: Moment, body: Movement, seconds = moment.seconds) {
-    cars.update(moment, body)
-    lighting.update(moment)
-    dial(moment.hour)
-    lantern(moment.street)
-    road.update(moment)
-    field.waves.update(moment.seconds, moment.rain)
-    crowd.update(seconds, moment.rain, body)
-    visitor.pose(body)
+  function show({ weather, player, cars, people }: Pick<State, 'weather' | 'cars' | 'people'> & { player: Movement }, seconds = weather.seconds) {
+    vehicles.forEach((car, i) => car.update(cars[i]!, weather.headlights))
+    lighting.update(weather)
+    dial(weather.hour)
+    lantern(weather.street)
+    road.update(weather)
+    field.waves.update(weather.seconds, weather.rain)
+    crowd.show(people, seconds, player)
+    visitor.pose(player)
   }
-  function blocked(x: number, y: number, r: number) {
-    return cars.obstructed(x, y, r) || (r > 0.2 && crowd.obstructed(x, y, r))
-  }
-  return { street, field, lighting, advance, blocked, crowd, detail, known, visitor: visitor.root, damp: road.damp, approach: cars.approach, vehicles: cars.vehicles }
+  return { street, field, lighting, show, crowd, detail, known, visitor: visitor.root, damp: road.damp, vehicles }
 }

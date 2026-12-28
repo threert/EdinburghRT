@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { PerspectiveCamera } from 'three/webgpu'
-import { origin } from '../walk/scene.ts'
+import { origin } from '../walk/site.ts'
 import { keyboard } from '../tools/playback.ts'
 import { height, luma, pavingChange, pixels, top, width, yawStep } from '../tools/paving.ts'
 

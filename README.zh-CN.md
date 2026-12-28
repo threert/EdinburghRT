@@ -95,7 +95,7 @@ npm run app -- build <platform>
 
 ## 项目结构
 
-[共享渲染流程](walk/start.ts) · [街区](walk/world.ts) · [天气](walk/forecast.ts) · [行走与相机](walk/play.ts) · [角色来源](notices/character/README.md)
+[共享渲染流程](walk/start.ts) · [街区](walk/world.ts) · [天气](walk/forecast.ts) · [模拟](walk/simulation.ts) · [行走与相机](walk/play.ts) · [角色来源](notices/character/README.md)
 
 | 命令 | 用途 |
 |---|---|

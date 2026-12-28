@@ -1,4 +1,4 @@
-import { MathUtils } from 'three/webgpu'
+import { clamp, lerp, smoothstep } from './math.ts'
 import { duration } from './forecast.ts'
 
 type Waypoint = [time: number, x: number, y: number, east: number, south: number]
@@ -29,7 +29,7 @@ function interpolate(t: number, a: number, b: number, da: number, db: number, in
   return a + (b - a) * t * t * (3 - 2 * t) + interval * t * (1 - t) * ((1 - t) * da - t * db)
 }
 export function position(t: number) {
-  const i = MathUtils.clamp(
+  const i = clamp(
     route.findLastIndex((k) => k[0] <= t),
     0,
     route.length - 2,
@@ -37,17 +37,15 @@ export function position(t: number) {
   const a = route[i]!,
     b = route[i + 1]!,
     span = b[0] - a[0]
-  const u = MathUtils.clamp((t - a[0]) / span, 0, 1)
+  const u = clamp((t - a[0]) / span, 0, 1)
   return { x: interpolate(u, a[1], b[1], a[3], b[3], span), y: interpolate(u, a[2], b[2], a[4], b[4], span) }
 }
-export const deltaAngle = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from))
 function tangent(t: number) {
   const u = position(t - 0.045),
     v = position(t + 0.045)
   return Math.atan2(v.y - u.y, v.x - u.x)
 }
 function rotation(t: number) {
-  const { lerp, smoothstep } = MathUtils
   if (t < 16.5) return tangent(t)
   if (t < 21.74) return lerp(tangent(16.48), tangent(21.75), smoothstep(t, 17.65, 19.77))
   if (t < 41.87) return tangent(t)
@@ -82,14 +80,14 @@ const lens: Lens[] = [
   [duration, -3.613, -0.056, 2.781, 0.301],
 ]
 export function promenade(t: number) {
-  const i = MathUtils.clamp(
+  const i = clamp(
     lens.findLastIndex((k) => k[0] <= t),
     0,
     lens.length - 2,
   )
   const a = lens[i]!,
     b = lens[i + 1]!
-  const s = MathUtils.smoothstep(t, a[0], b[0])
-  const k = (col: number) => MathUtils.lerp(a[col]!, b[col]!, s)
+  const s = smoothstep(t, a[0], b[0])
+  const k = (col: number) => lerp(a[col]!, b[col]!, s)
   return { ...position(t), yaw: rotation(t), angle: k(1), pitch: k(2), distance: k(3), side: k(4) }
 }

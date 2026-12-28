@@ -15,7 +15,7 @@ import {
   vec3,
   vec4,
 } from 'three/tsl'
-import { origin } from './scene.ts'
+import { origin } from './site.ts'
 
 // A point on the paving can see at most four impacts. The longest wave
 // travels less than half a cell. A different centre is picked every cycle.

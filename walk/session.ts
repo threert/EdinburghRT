@@ -6,7 +6,7 @@ type Thumb = { x: number; y: number }
  * the walk sets `walk` before the HUD starts and gives both thumbs to each
  * advance. Right and down are positive, and neither thumb exceeds length 1. */
 export const session: {
-  walk?: ReturnType<typeof play>
+  walk?: Pick<ReturnType<typeof play>, 'press' | 'sky' | 'running' | 'touring' | 'stage'>
   readonly move: Thumb
   readonly look: Thumb
   /** Ends the program, on a device without another way out. */

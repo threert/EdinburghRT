@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import type { Movement } from './locomotion.ts'
-import { deltaAngle } from './promenade.ts'
+import { deltaAngle } from './math.ts'
 
 const { sin, cos, PI, hypot, min, max, sqrt, abs } = Math
 const { clamp, lerp, smoothstep: smooth } = T.MathUtils

@@ -1,8 +1,8 @@
-import { MathUtils } from 'three/webgpu'
-import { altitude, streetPower } from './daylight.ts'
+import type { Action } from './actions.ts'
+import { clamp, lerp, smoothstep as ramp } from './math.ts'
+import { altitude, streetPower } from './site.ts'
 import { still, type Moment } from './relight.ts'
 
-const { smoothstep: ramp, lerp, clamp } = MathUtils
 export const duration = 57
 type Weather = { hour: number; rain: number; wet: number; cover: number }
 const daylight = { hour: 13.24, rain: 0, wet: 0, cover: 0 }
@@ -55,10 +55,9 @@ export function forecast() {
   let banks: boolean | undefined
   let beams: boolean | undefined
   let traffic = state.traffic
-  const held = new Set<string>()
   function stop() {
     if (film >= 0) {
-      goal = { hour: state.hour, cover: state.cover ?? 0, rain: state.rain, wet: state.wet }
+      goal = { hour: state.hour, cover: state.cover, rain: state.rain, wet: state.wet }
       weather = state.rain > 0.05 ? 1 : state.wet > 0.41 ? 2 : 0
       film = -1
     }
@@ -70,7 +69,6 @@ export function forecast() {
     state.headlights = beams ?? (altitude(state.hour) < 0.115 || state.rain > 0.32)
   }
   function start({ keepConditions = false } = {}) {
-    held.clear()
     paused = false
     // A player can follow the route in their own weather. The default
     // walkthrough and recorded light study still run the scripted sky.
@@ -93,88 +91,77 @@ export function forecast() {
     goal.hour = clamp(hour, 7, 22.5)
     if (paused) state.hour = goal.hour
   }
-  function key(code: string) {
-    if (code === 'Enter') {
-      start()
-      return true
+  /** Whether it was for the sky, the lamps or the clock. */
+  function press(action: Action, n = 0) {
+    switch (action) {
+      case 'film':
+        start()
+        return true
+      case 'pause':
+        paused = !paused
+        return true
+      case 'gi':
+        state.gi = !state.gi
+        return true
+      case 'reflections':
+        state.reflections = !state.reflections
+        return true
+      case 'arcade':
+        source = !state.lamp
+        lighting()
+        return true
+      case 'lights':
+        source = banks = !(state.lamp || state.street > 0.25)
+        lighting()
+        return true
+      case 'streetlights':
+        banks = !(state.street > 0.25)
+        lighting()
+        return true
+      case 'porch':
+        state.porch = (state.porch + 1) % 4
+        return true
+      case 'headlights':
+        beams = !state.headlights
+        lighting()
+        return true
+      case 'car':
+        traffic = 6.28
+        state.traffic = traffic
+        beams = true
+        lighting()
+        return true
+      case 'earlier':
+      case 'later':
+        stop()
+        seek(goal.hour + (action === 'earlier' ? -0.25 : 0.25))
+        return true
+      case 'night':
+        seek(altitude(film >= 0 ? state.hour : goal.hour) < 0 ? daylight.hour : moods[5]!.hour)
+        return true
+      case 'dusk':
+        seek(moods[4]!.hour)
+        return true
+      case 'weather':
+        stop()
+        weather = (weather + 1) % 3
+        Object.assign(goal, weather === 1 ? rain : weather === 2 ? after : clear)
+        break
+      case 'mood':
+        stop()
+        source = banks = beams = undefined
+        goal = { ...moods[n]! }
+        weather = goal.rain > 0 ? 1 : goal.wet > 0.45 ? 2 : 0
+        break
+      default:
+        return false
     }
-    if (code === 'KeyP' || code === 'Space') {
-      paused = !paused
-      return true
-    }
-    if (code === 'KeyG') {
-      state.gi = !state.gi
-      return true
-    }
-    if (code === 'KeyI') {
-      state.reflections = !state.reflections
-      return true
-    }
-    if (code === 'Digit0') {
-      source = !state.lamp
-      lighting()
-      return true
-    }
-    if (code === 'KeyL') {
-      source = banks = !(state.lamp || state.street > 0.25)
-      lighting()
-      return true
-    }
-    if (code === 'KeyB') {
-      banks = !(state.street > 0.25)
-      lighting()
-      return true
-    }
-    if (code === 'KeyY') {
-      state.porch = (state.porch + 1) % 4
-      return true
-    }
-    if (code === 'KeyU') {
-      beams = !state.headlights
-      lighting()
-      return true
-    }
-    if (code === 'KeyH') {
-      traffic = 6.28
-      state.traffic = traffic
-      beams = true
-      lighting()
-      return true
-    }
-    if (code === 'KeyJ' || code === 'KeyK') {
-      held.add(code)
-      stop()
-      return true
-    }
-    if (code === 'BracketLeft' || code === 'BracketRight') {
-      stop()
-      seek(goal.hour + (code === 'BracketLeft' ? -0.25 : 0.25))
-      return true
-    }
-    if (code === 'KeyN') {
-      seek(altitude(film >= 0 ? state.hour : goal.hour) < 0 ? daylight.hour : moods[5]!.hour)
-      return true
-    }
-    if (code === 'KeyT') {
-      seek(moods[4]!.hour)
-      return true
-    }
-    if (code === 'KeyX') {
-      stop()
-      weather = (weather + 1) % 3
-      Object.assign(goal, weather === 1 ? rain : weather === 2 ? after : clear)
-    } else if (/^Digit[1-6]$/.test(code)) {
-      stop()
-      source = banks = beams = undefined
-      goal = { ...moods[Number(code.slice(-1)) - 1]! }
-      weather = goal.rain > 0 ? 1 : goal.wet > 0.45 ? 2 : 0
-    } else return false
     if (paused) Object.assign(state, goal)
     return true
   }
-  function advance(dt: number) {
-    const drift = Number(held.has('KeyK')) - Number(held.has('KeyJ'))
-    if (drift) seek(goal.hour + dt * drift * 0.91)
+  /** `wind` turns the clock: 1 forward, -1 back. */
+  function advance(dt: number, wind = 0) {
+    if (wind) seek(goal.hour + dt * wind * 0.91)
     if (!paused) {
       state.seconds += dt
       traffic = (traffic + dt) % 18
@@ -187,7 +174,7 @@ export function forecast() {
         const follow = (v: number, t: number, rate: number) =>
           Math.abs(t - v) < 0.0001 ? t : lerp(v, t, 1 - Math.exp(-dt * rate))
         state.hour = follow(state.hour, goal.hour, 1.36)
-        state.cover = follow(state.cover ?? 0, goal.cover, 1.56)
+        state.cover = follow(state.cover, goal.cover, 1.56)
         state.rain = follow(state.rain, goal.rain, 1.46)
         state.wet = follow(state.wet, goal.wet, 0.79)
       }
@@ -197,7 +184,7 @@ export function forecast() {
   }
   return {
     advance,
-    key,
+    press,
     start,
     stop,
     state,
@@ -210,7 +197,5 @@ export function forecast() {
     get elapsed() {
       return film
     },
-    release: (code: string) => held.delete(code),
-    blur: () => held.clear(),
   }
 }

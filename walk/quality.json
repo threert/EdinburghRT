@@ -14,8 +14,8 @@
     { "name": "lens", "relieves": ["gpu"], "steps": ["film", "no glow", "smaller", "plain"], "rank": [2, 6, 13] },
     { "name": "materials", "relieves": ["gpu"], "steps": ["physical", "plain"], "rank": [6] },
     { "name": "sun shadows", "relieves": ["gpu", "encode"], "steps": ["3072 px, 84 m", "2048 px, 84 m", "1024 px, hard", "none"], "rank": [3, 5, 10] },
-    { "name": "edges", "relieves": ["gpu"], "steps": ["4 samples", "1 sample"], "rank": [13] },
-    { "name": "puddles", "relieves": ["gpu", "encode"], "steps": ["with the street", "without"], "rank": [9] },
+    { "name": "edges", "hand": "samples", "relieves": ["gpu"], "steps": ["4 samples", "1 sample"], "rank": [13] },
+    { "name": "puddles", "hand": "mirror", "relieves": ["gpu", "encode"], "steps": ["with the street", "without"], "rank": [9] },
     { "name": "rays", "relieves": ["gpu"], "steps": ["all", "half", "a quarter"], "rank": [2, 4] },
     { "name": "crowd", "relieves": ["script", "encode", "gpu"], "steps": ["everyone", "the farther ones in fewer frames", "within 40 m", "within 25 m", "within 15 m", "within 5 m"], "rank": [1.5, 2.5, 3.5, 8, 11] }
   ]

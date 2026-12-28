@@ -6,6 +6,7 @@ import { idle, type Action } from '../walk/actions.ts'
 import { shortcuts } from '../walk/controls.ts'
 import { cast as people } from '../walk/footpath.ts'
 import look from '../walk/look.ts'
+import { session } from '../walk/session.ts'
 import shown, { bodies, cast, circuits } from '../walk/shown.ts'
 import { simulate } from '../walk/simulation.ts'
 import { origin } from '../walk/site.ts'
@@ -98,4 +99,32 @@ test('an umbrella points where the browser has it', () => {
     seen.add(Math.round(open * 10))
   }
   assert.ok(seen.size > 5, [...seen].join())
+})
+test('thumbs on the HUD are as good as sticks, and the crowd gets smaller where a device asks for that', () => {
+  let left = 0
+  const { picture, advance, hands } = shown({ ...world, leave: () => { left++ } }), { eye } = picture
+  const run = (n: number) => { for (let i = 0; i < n; i++) advance(1 / 30, nothing) }
+  run(30)
+  const before = { ...eye }, { yaw } = picture
+  session.move.y = -1
+  run(30)
+  session.move.y = 0
+  assert.ok(Math.hypot(eye.x - before.x, eye.z - before.z) > 0.5)
+  session.look.x = 0.8
+  run(30)
+  session.look.x = 0
+  assert.ok(Math.abs(picture.yaw - yaw) > 0.3)
+  session.leave!()
+  assert.equal(left, 1)
+  // Everybody, then those nearby with what they carry.
+  const there = () => picture.shown.filter(({ hidden }) => !hidden), all = there().length, player = picture.shown[0]!
+  assert.equal(all, picture.shown.length)
+  hands!.crowd!(4)
+  run(1)
+  for (const it of picture.shown) if (it.on < 0 && it.hidden) assert.ok(Math.hypot(it.x - player.x, it.z - player.z) >= 15)
+  for (const it of picture.shown) if (it.on >= 0) assert.equal(it.hidden, picture.shown[it.on]!.hidden)
+  assert.ok(there().length < all)
+  hands!.crowd!(0)
+  run(1)
+  assert.equal(there().length, all)
 })

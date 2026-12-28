@@ -5,7 +5,7 @@ import plan from '../walk/quality.json' with { type: 'json' }
 import manifest from '../threert.json' with { type: 'json' }
 import { adapt, budget, room } from '../walk/quality.ts'
 import { levels, type Draw } from '../walk/light.ts'
-import { crowds } from '../walk/walkers.ts'
+import { crowds } from '../walk/crowd.ts'
 
 test('every axis of the plan can be read by any backend', () => {
   const known = ['gpu', 'script', 'encode', 'memory']

@@ -3,12 +3,13 @@
 import { BUTTONS, NOWHERE, still, type Colour, type Picture, type Play, type Shown } from '@threert/three/play'
 import { idle, type Action } from './actions.ts'
 import { shortcuts } from './controls.ts'
-import type { Person } from './crowd.ts'
+import { crowds, stays, type Person } from './crowd.ts'
 import { cast as people } from './footpath.ts'
 import { fixtures, lampColour, lanternColour, lanternPower } from './lamps.ts'
 import { stops } from './play.ts'
 import { runWeight, walkingSpeed, type Player } from './locomotion.ts'
 import { lerp, smoothstep } from './math.ts'
+import { session } from './session.ts'
 import { simulate, type State } from './simulation.ts'
 import { origin } from './site.ts'
 import { around, falloff, overhead } from './sky.ts'
@@ -118,13 +119,16 @@ const pad = { a: 'south', b: 'east', x: 'west', y: 'north', l1: 'l1', r1: 'r1', 
 const asked = (Object.keys(pad) as (keyof typeof pad)[]).map((name) => ({ bit: 1 << BUTTONS[pad[name]], action: shortcuts[name] as Action }))
 const white: Colour = { r: 1, g: 1, b: 1 }
 
-const shown: Play = ({ inside, floor }) => {
+const shown: Play = ({ inside, floor, leave }) => {
   const [east, north, high] = origin
   const walk = simulate({
     inside: (x, y, r) => inside(x - east, north - y, r),
     elevation: (x, y) => { const h = floor(x - east, north - y); return h === NOWHERE ? 0 : h + high },
   })
   const { state } = walk, input = idle()
+  // For a device whose HUD is hud.tsx.
+  session.walk = walk.game
+  if (leave) session.leave = leave
   const light = { exposure: 1.065, towards: { x: 0, y: 1, z: 0 }, sun: none(), glare: none(), disc: none(), sky: [none(), none()], lamps: circuits.map(none), haze: none(), reach: 1, wetness: 0, rain: 0 }
   // The player, everybody else and what they carry, then the cars with their wheels.
   const list: Shown[] = [still(0)], player = list[0]!
@@ -158,12 +162,17 @@ const shown: Play = ({ inside, floor }) => {
     it.yaw = -yaw
   }
   const picture: Picture = { eye: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, fov: 49, at: 0, light, shown: list, says: '' }
+  let reach = Infinity
   function walking(who: Person, i: number) {
-    const at = walkers[i]!, it = list[at]!
+    const at = walkers[i]!, it = list[at]!, covered = people[i]!.canopy !== undefined
     put(it, who.x, who.y, who.z, who.yaw)
     it.phase = who.cycle
     it.then = who.cycle
-    if (people[i]!.canopy !== undefined) shelter(it, list[at + 1]!, who.open)
+    it.hidden = !stays(Math.hypot(who.x - state.player.x, who.y - state.player.y), reach, !it.hidden)
+    if (covered) {
+      list[at + 1]!.hidden = it.hidden
+      shelter(it, list[at + 1]!, who.open)
+    }
   }
   function driving(car: VehiclePose, i: number) {
     const at = vehicles[i]!, it = list[at]!
@@ -209,13 +218,15 @@ const shown: Play = ({ inside, floor }) => {
     picture,
     advance(seconds, { move, look, held, pressed }) {
       for (const { bit, action } of asked) if (pressed & bit) walk.press(action)
-      input.move = move
-      input.look = look
+      // The thumbs on that HUD are as good as a pad's sticks.
+      input.move = move.x || move.y ? move : session.move
+      input.look = look.x || look.y ? look : session.look
       input.zoom = Number((held & (1 << BUTTONS.down)) !== 0) - Number((held & (1 << BUTTONS.up)) !== 0)
       input.run = (held & (1 << BUTTONS.r2)) !== 0
       walk.advance(seconds, input)
       show()
     },
+    hands: { crowd(level) { reach = crowds[level]!.reach } },
   }
 }
 export default shown

@@ -4,6 +4,7 @@
 /viewer/scene/*.part
 /viewer/.vite/
 /viewer/.threert/
+/build/
 /dist/
 /dist-walk/
 /web/dist/

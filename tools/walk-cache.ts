@@ -5,8 +5,8 @@ import shared from '../geometry/manifest.json' with { type: 'json' }
 import walk from '../walk/geometry/manifest.json' with { type: 'json' }
 
 const scene = { ...shared, ...walk }
-// tools/light-scene.ts makes these of the others, and light.json.
-export const made = ['light.bin', 'light-car.bin', 'light-people.bin', 'light-glass.bin', 'light-sight.bin', 'light-air.bin']
+// tools/light-scene.ts makes these of the others, and light.json; tools/still.ts makes still.bin, and still.json.
+export const made = ['still.bin', 'light.bin', 'light-car.bin', 'light-people.bin', 'light-glass.bin', 'light-sight.bin', 'light-air.bin']
 
 // Both packagers include the whole scene directory. A checkout can leave
 // decoded models behind after their .br files disappear. Preserve unlisted
@@ -42,7 +42,7 @@ export function pruneDesktopCopies(output: string) {
 /** Does something without the light street in the walk's folder, and puts it back. */
 export function withoutLight<R>(root: string, act: () => R): R {
   const folder = join(root, 'walk', 'scene'), away = mkdtempSync(join(root, 'walk', '.light-'))
-  const names = [...made, 'light.json'].filter((name) => existsSync(join(folder, name)))
+  const names = [...made, 'light.json', 'still.json'].filter((name) => existsSync(join(folder, name)))
   for (const name of names) renameSync(join(folder, name), join(away, name))
   try {
     return act()

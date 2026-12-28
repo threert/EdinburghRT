@@ -58,10 +58,10 @@ test('a package is made without the light street, which stays', () => {
   const root = mkdtempSync(join(tmpdir(), 'walk-')), folder = join(root, 'walk', 'scene')
   try {
     mkdirSync(folder, { recursive: true })
-    for (const name of ['light.json', 'light.bin', 'sky.bin']) writeFileSync(join(folder, name), name)
+    for (const name of ['light.json', 'light.bin', 'sky.bin', 'still.bin', 'still.json']) writeFileSync(join(folder, name), name)
     assert.deepEqual(withoutLight(root, () => readdirSync(folder)), ['sky.bin'])
     assert.throws(() => withoutLight(root, () => { throw new Error('no') }), /no/)
-    assert.deepEqual(readdirSync(folder).sort(), ['light.bin', 'light.json', 'sky.bin'])
+    assert.deepEqual(readdirSync(folder).sort(), ['light.bin', 'light.json', 'sky.bin', 'still.bin', 'still.json'])
     assert.deepEqual(readdirSync(join(root, 'walk')), ['scene'])
   } finally { rmSync(root, { recursive: true }) }
 })

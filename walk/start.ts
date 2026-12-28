@@ -7,7 +7,8 @@ import { mountTwinStickControls, type TwinStickControls } from '@threert/demo-ki
 import { walkControls } from './controls.ts'
 import { mountHints } from './hints.ts'
 import { neighbourhood } from './world.ts'
-import { flat, layered } from './picture.ts'
+import { crowds } from './walkers.ts'
+import { flat, layered, scales } from './picture.ts'
 import type { Runtime } from './shadows.ts'
 import { adapt, room } from './quality.ts'
 import { street as survey } from './light.ts'
@@ -22,6 +23,14 @@ type Review = WalkHooks & {
   stats?(frame: number, stats: unknown): void
   config?(): { body?: Partial<Movement>; pose?: number[]; pedestrians?: number }
   inspect?(frame: number, body: Movement, view: ReturnType<ReturnType<typeof play>['place']>, tour: number): void
+  /** For comparisons: ray settings on top of the walk's own, how the eye measures, a picture of so many times the light
+   * itself, and a street without walkers and cars. */
+  hybrid?: object
+  metering?: object
+  linear?: number
+  /** Just before a frame is drawn. */
+  change?(scene: T.Scene, lamps: T.PointLight[]): void
+  empty?: boolean
 }
 
 type Browser = {
@@ -39,12 +48,32 @@ type Browser = {
 // need no substeps. Tests and captures pass a fixed timestep instead.
 const longestStep = 0.25
 
+/** Where the light that stands still is known from the file (still.ts), rays are left for the sun, for what shines and for
+ * those who move. This takes the place of the settings in threert.json, which look for all of the light. */
+const knownLight = {
+  quality: 'high', effects: 'world', raySampling: 'sobol', denoiser: 'temporal', renderScale: scales.known, targetFps: 60,
+  // Whoever walks or drives there hides some of that light: rays that meet nobody else find how much.
+  ambientOcclusion: true, stillOcclusion: true, aoSamples: 6, aoRadius: 5, aoStrength: 1.1,
+  // Less than all of this is the quality controller's to choose (quality.json), and it lets the frame rate go first.
+  // Rays for each pixel, instead of for four, or more of them, cannot be told from this in the picture.
+  shadowSamples: 2, maxShadowLights: 2, reflectionSamples: 2, reflectionBounces: 1, reflectionRoughness: 0.67,
+  // Twigs and panes are not missed in a wet street, and testing for them slows every ray down.
+  solidReflections: true,
+  globalIllumination: false, radianceCache: false,
+  // The street that rays meet is up to 8 cm beside the one in the picture (still.ts).
+  proxyTolerance: 0.1, closedProxies: true,
+  // A figure's shadow on the other side of the street may be a frame late.
+  distantRefits: 8,
+  nearLights: true, leanVaryings: true, visibleTriangles: 'covered', tintedShadows: false, raySpread: 1,
+}
+
 /** The browser page passes hooks. The native clients call it without. */
 export async function start({ built, prepare }: Browser = {}) {
   const test = globalThis.WALK_TEST as Review | undefined
   // What fits in this device's memory is decided before it is loaded.
   const fits = await room(() => read('light.json'))
-  const renderer = new T.WebGPURenderer({ antialias: fits.street > 0 })
+  const still = fits.street > 0 && await read('still.json').then(() => true, () => false)
+  const renderer = new T.WebGPURenderer({ antialias: fits.street > 0, ...(still && { hybrid: { ...knownLight, ...test?.hybrid } }) } as ConstructorParameters<typeof T.WebGPURenderer>[0])
   document.body.appendChild(renderer.domElement)
   await renderer.init()
   const camera = new T.PerspectiveCamera(49, 1, 0.085, 790)
@@ -53,21 +82,35 @@ export async function start({ built, prepare }: Browser = {}) {
   const { rayTracing } = renderer as T.WebGPURenderer & Runtime
   survey.meshes = rayTracing?.available !== false && 'getHybridStats' in renderer || !(renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend
   survey.baked = survey.light && !survey.meshes
+  // A client that does not take the walk's own settings traces the light of the simplified street as before.
+  survey.known = still && survey.meshes && (renderer as { hybridSettings?: { diffuseSamples?: number } }).hybridSettings?.diffuseSamples === 0
+  if (survey.known) {
+    survey.meshes = false
+    // The upscaler smooths the edges. three.js reads this for every frame, and has no other way to set it after the first.
+    ;(renderer as unknown as { _samples: number })._samples = 0
+  }
   if (fits.textures) {
     const side = fits.textures > 1 ? 512 : 1024
     Object.assign(textureLimit, { city: side, player: 1024, crowd: side })
   }
-  const { street, field, lighting, advance, blocked, approach, vehicles, crowd, detail, visitor, damp } = await neighbourhood(scene)
+  const { street, field, lighting, advance, blocked, approach, vehicles, crowd, detail, known, visitor, damp } = await neighbourhood(scene)
+  if (test?.empty) for (const root of [...crowd.roots, ...vehicles.map((car) => car.root)]) Object.defineProperty(root, 'visible', { get: () => false, set() {} })
+  const people = (level: number) => {
+    Object.assign(crowd, crowds[level]!)
+    if (survey.known) crowd.unhurried = Math.min(crowd.unhurried, 25)
+  }
+  people(0)
   const statics = [...lighting.statics, ...(lighting.light?.statics ?? [])]
   built?.(renderer, statics, scene)
-  if (survey.light && !built) releaseGeometry(renderer, statics, scene)
+  // The records of what rays meet are made from the arrays: only the street that they never see can go.
+  if (survey.light && !built) releaseGeometry(renderer, survey.known ? lighting.light!.statics : statics, scene)
   const rain = shower(field, camera, lighting.lamps)
   const picture = survey.baked
     ? await flat(renderer, scene, camera, { rain, lighting, damp, movers: [
       { root: visitor, long: 0.42, wide: 0.42, dark: 0.62 }, ...crowd.roots.map((root) => ({ root, long: 0.4, wide: 0.4, dark: 0.55 })),
       ...vehicles.map(({ root, spec }) => ({ root, long: spec.halfLength + 0.35, wide: spec.halfWidth + 0.35, dark: 0.86 })),
     ] })
-    : layered(renderer, scene, camera, { rain, lighting, vehicles })
+    : layered(renderer, scene, camera, { rain, lighting, vehicles, still: known })
   function size() {
     const width = document.documentElement.clientWidth || innerWidth
     const height = document.documentElement.clientHeight || innerHeight
@@ -81,14 +124,17 @@ export async function start({ built, prepare }: Browser = {}) {
   // How each axis of quality.json is applied here. An axis without a hand is not one of this device.
   const allowed = { pixels: 1 }
   let traced: boolean | undefined
-  let declared: ReturnType<typeof adapt>
+  // With rays and without, each with the levels it had when it was last on.
+  const settled: Record<string, Readonly<Record<string, number>> | undefined> = {}
+  let declared: ReturnType<typeof adapt>, was = ''
   function declare() {
     const hands = picture.hands(!!traced)
-    hands.crowd = (level) => { crowd.reach = [Infinity, 40, 15, 0][level]! }
+    hands.crowd = people
     if (detail) hands.detail = (level) => { allowed.pixels = 2 ** level }
-    declared = adapt(hands, declared?.level)
+    if (declared) settled[was] = declared.level
+    declared = adapt(hands, settled[(was = String(traced))], !!traced)
     // From here on the walk's plan sets the scale of the view, not the renderer's own target.
-    if (declared) hands.resolution?.(declared.level.resolution ?? 0)
+    if (declared) for (const name of ['resolution', 'crowd', 'detail']) hands[name]?.(declared.level[name] ?? 0)
   }
   const game = play(street, camera, blocked, approach)
   game.bind(renderer.domElement)
@@ -114,11 +160,15 @@ export async function start({ built, prepare }: Browser = {}) {
       traced = picture.traced
       if (!test) declare()
     }
+    // As in the last picture: with rays switched on, the renderer first draws without them while it compiles.
+    const drawn = known && ((renderer as Runtime).getHybridStats?.() as { active?: boolean; visibleTriangles?: boolean } | null)
+    if (known) known.found = traced && !!drawn?.active && !!drawn.visibleTriangles
     detail?.(camera, renderer.domElement.height * picture.scale, allowed.pixels, traced, ...picture.suns)
     if (setup?.pose) test?.frameCamera?.(camera, origin)
     return { moment, movement, shot, tour, dt }
   }
   function draw({ moment, movement, shot, tour, dt }: ReturnType<typeof update>) {
+    test?.change?.(scene, lighting.lamps)
     picture.draw(moment, dt)
     test?.stats?.(tick, (renderer as Runtime).getHybridStats?.())
     test?.inspect?.(tick, movement, shot, tour)

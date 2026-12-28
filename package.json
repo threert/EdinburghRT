@@ -8,13 +8,22 @@
   "engines": {
     "node": ">=22.18.0"
   },
+  "threert": {
+    "repository": "https://github.com/meshy-dev/ThreeRT.git",
+    "commit": "3e680a7c119e8db3b035e18be8d70abfcffe9129"
+  },
   "scripts": {
+    "postinstall": "node tools/sdk.ts",
     "typecheck": "tsc --noEmit",
     "scene": "node tools/scene.ts",
     "dev": "npm run walk:scene && vite walk --host 127.0.0.1",
     "build": "npm run walk:build --",
     "start": "node tools/native.ts walk-start",
     "test": "npm run typecheck && npm run walk:scene && node --test test/*.test.ts",
+    "app": "npm run walk:scene && node tools/app.ts",
+    "walk:still": "npm run walk:scene && node tools/still.ts",
+    "walk:light:get": "node tools/light-files.ts get",
+    "walk:light:put": "node tools/light-files.ts put",
     "test:native": "node tools/smoke-walk.ts",
     "gallery": "node tools/gallery.ts",
     "web": "npm run walk:scene && node tools/web.ts build",

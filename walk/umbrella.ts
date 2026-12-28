@@ -34,7 +34,8 @@ function canopy(open: boolean) {
   g.computeVertexNormals()
   return g
 }
-export function umbrella(root: T.Group, hand: T.Bone, shade: number) {
+/** `one`: the shaft is part of the cloth, for a renderer that spends as long on an object as on what it draws. */
+export function umbrella(root: T.Group, hand: T.Bone, shade: number, one = false) {
   const group = new T.Group()
   const opened = canopy(true),
     closed = canopy(false)
@@ -55,7 +56,8 @@ export function umbrella(root: T.Group, hand: T.Bone, shade: number) {
     }),
   )
   fabric.castShadow = fabric.receiveShadow = parts.castShadow = parts.receiveShadow = true
-  group.add(parts, fabric)
+  if (one) sewn(fabric, parts)
+  group.add(...(one ? [fabric] : [parts, fabric]))
   root.add(group)
   return (opening: number) => {
     const up = T.MathUtils.smoothstep(opening, 0, 0.515)
@@ -65,4 +67,20 @@ export function umbrella(root: T.Group, hand: T.Bone, shade: number) {
     group.rotation.set(T.MathUtils.lerp(-0.23, 0.24, up), T.MathUtils.lerp(2.537, -0.31, up), 0, 'YXZ')
     fabric.morphTargetInfluences![0] = spread
   }
+}
+
+/** Puts a mesh into another one that changes its shape. What comes in stays as it is, in the other's finish. */
+function sewn(into: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>, other: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>) {
+  const [a, b] = [into, other].map(({ geometry, material }) => {
+    const g = geometry.clone(), count = g.getAttribute('position').count, own = material.vertexColors ? g.getAttribute('color') : undefined
+    const color = new Float32Array(3 * count)
+    for (let i = 0; i < count; i++) for (const [k, part] of material.color.toArray().entries()) color[3 * i + k] = part * (own ? own.getComponent(i, k) : 1)
+    g.setAttribute('color', new T.BufferAttribute(color, 3))
+    g.deleteAttribute('uv')
+    if (!g.morphAttributes.position) for (const name of ['position', 'normal'] as const) g.morphAttributes[name] = [g.getAttribute(name).clone() as T.BufferAttribute]
+    return g
+  })
+  into.geometry = mergeGeometries([a!, b!])
+  into.material.color.set(0xffffff)
+  into.updateMorphTargets()
 }

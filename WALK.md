@@ -27,6 +27,8 @@ A device without memory for the survey gets the light street. `npm run walk:ligh
 
 The files take 316 MiB and are not among the published ones yet. A package without them shows the survey on every device, as before.
 
+When such a device traces rays, the street and its light come from another file. `npm run walk:still` makes it with ThreeRT's [prepare tool](https://github.com/meshy-dev/ThreeRT/blob/main/docs/PREPARE.md): each part of the street is as fine as it needs to be from where you stand, and the light of the sky and the lamps is in its corners. Rays are left for the sun, the reflections and all that moves (`tools/prepare.ts`, `walk/still.ts`). `npm run walk:light:get` fetches this file and the cars, people, glass and air that go with it, 400 MB when unpacked, instead of making them.
+
 On a Moto G Play (2024, Adreno 610) with these files the walk opens at 15 fps, and the controller brings it to 30 within ten seconds: 92 % of 960 × 540 with four samples, geometry within 8 pixels, people within 40 m, the sun's shadows as baked.
 
 In a ThreeRT client, **Rendering Statistics** (⇧⌘I on a Mac, the game menu on Android) shows the frame, what limits it, and every step with its reason.

@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
 import type { MeshGroup, RGB } from '../viewer/assets.ts'
 import { read } from './assets.ts'
+import { unite } from '@threert/three/still'
 
 // The street for a device without room for the survey (tools/light-scene.ts): cells of 14 m that a camera can leave
 // out, each with up to four levels of detail over the same vertices and the error of each in metres.
@@ -11,6 +12,8 @@ export const street = {
   meshes: false,
   /** With the light that was worked out for every vertex (baked.ts), in the attributes light0 to light2. */
   baked: false,
+  /** From the prepared scene, for a renderer that traces rays (still.ts): what is known ahead is not looked for again. */
+  known: false,
 }
 
 /** tools/bake.ts: the hours at which the sun's light was worked out, */
@@ -20,6 +23,8 @@ export const HOURS = [9.5, 13, 15.4, 17.3] as const
 export const FULL = [1, 1, 16, 16, ...HOURS.map(() => 1), ...HOURS.map(() => 0.5)]
 /** and the side of a square of air, in metres. */
 export const AIR = 1
+/** What the light in the air was written with, whatever a street brings of its own (still.ts). */
+export const FULL_AIR = [...FULL]
 
 type Header = [tag: string, roughness: number, metalness: number, emission: number, tint?: RGB]
 type Block = [vertices: number, position: number, normal: number, color: number, uv: number, bytes: 2 | 4, index: number, indices: number, light?: number]
@@ -235,7 +240,16 @@ export async function lightCar(cars: T.Object3D[], { names, block, pieces }: Lig
       draws.push({ mesh, parts: [own], moves: true })
     }
   }
-  return draws
+  if (!street.known) return draws
+  // The camera, the depth before it and the rays each take a car's body for one object, and a wheel for another.
+  const of = new Map(draws.map((draw) => [draw.mesh, draw]))
+  const levels = (mesh: T.Mesh) => { const [, , starts, counts, errors] = of.get(mesh)!.parts[0]!.piece; return starts.map((start, k) => ({ start, count: counts[k]!, error: errors[k]! })) }
+  for (const { mesh, levels: all, from, update } of unite(of.keys(), levels, { shining: true, together: true })) {
+    for (const old of from) of.delete(old)
+    const g = mesh.geometry, { center: { x, y, z }, radius } = g.boundingSphere!
+    of.set(mesh, { mesh, moves: true, ...(update && { update }), parts: [part([0, g.getAttribute('position').count, all.map((l) => l.start), all.map((l) => l.count), all.map((l) => l.error), [x, y, z, radius]])] })
+  }
+  return [...of.values()]
 }
 
 /** The same for whoever walks. Several share a model: vertices and triangles stay shared, what is drawn of them not. */
@@ -255,7 +269,33 @@ export async function lightPeople(city: T.Object3D, people: LightScene['people']
     ranged(mesh, own)
     draws.push({ mesh, parts: [own], moves: true })
   })
+  // A driver keeps still in the seat, and one without bones is not posed anew in every picture.
+  if (street.known) for (const draw of draws) if (draw.mesh.userData.seated) draw.mesh = stiff(draw.mesh as T.SkinnedMesh)
   return draws
+}
+
+/** A mesh in the pose that this one has now, in its place. The bones go. */
+function stiff(mesh: T.SkinnedMesh) {
+  mesh.updateWorldMatrix(true, true)
+  mesh.skeleton.bones[0]!.updateWorldMatrix(true, true)
+  mesh.updateMatrixWorld(true)
+  const g = mesh.geometry.clone(), from = mesh.geometry.getAttribute('position'), n = mesh.geometry.getAttribute('normal')
+  const position = new Float32Array(3 * from.count), normal = new Float32Array(3 * from.count), a = new T.Vector3(), b = new T.Vector3()
+  for (let i = 0; i < from.count; i++) {
+    mesh.applyBoneTransform(i, a.fromBufferAttribute(from, i)).toArray(position, 3 * i)
+    // Weights and bones only turn it: a step along the normal shows where that goes.
+    b.fromBufferAttribute(n, i).normalize().multiplyScalar(1e-2).add(new T.Vector3().fromBufferAttribute(from, i))
+    mesh.applyBoneTransform(i, b).sub(a).normalize().toArray(normal, 3 * i)
+  }
+  g.setAttribute('position', new T.BufferAttribute(position, 3)).setAttribute('normal', new T.BufferAttribute(normal, 3))
+  g.deleteAttribute('skinIndex').deleteAttribute('skinWeight')
+  const to = new T.Mesh(g, mesh.material), { name, castShadow, receiveShadow, frustumCulled, renderOrder, position: at, quaternion, scale, parent, userData } = mesh
+  Object.assign(to, { name, castShadow, receiveShadow, frustumCulled, renderOrder, userData })
+  to.position.copy(at); to.quaternion.copy(quaternion); to.scale.copy(scale)
+  mesh.skeleton.bones.filter((o) => !(o.parent as Partial<T.Bone>)?.isBone).forEach((o) => o.removeFromParent())
+  mesh.removeFromParent()
+  parent!.add(to)
+  return to
 }
 
 /** The vertices of the levels: everything that a model has at each, but for the normal. */
@@ -275,13 +315,17 @@ function cornersOf(model: T.BufferGeometry, data: ArrayBuffer, { bytes, index, i
 }
 
 function ranged(mesh: T.Mesh, own: Part) {
+  // Without a map of the sun there is one range, and levels() sets it. A callback could change anything in what is drawn, so
+  // the renderer would trace every lamp for it.
+  if (street.known) return
   mesh.onBeforeRender = (_, __, camera) => {
     const [start, count] = camera instanceof T.OrthographicCamera ? own.sun : own.view
     mesh.geometry.setDrawRange(start, count)
   }
 }
 
-export type Draw = { mesh: T.Mesh; parts: Part[]; moves?: boolean }
+/** `update`: before each picture, of a mesh with lamps in it that are switched. */
+export type Draw = { mesh: T.Mesh; parts: Part[]; moves?: boolean; update?: () => void }
 
 /** Chooses what of each part is drawn: the coarsest level whose error stays below so many pixels, a coarser one for
  * the sun's map. Parts out of the camera's sight, behind others, or smaller than a few pixels, go. Rays find what the
@@ -294,6 +338,7 @@ export function levels(draws: Draw[], sight: (at: T.Vector3, radians: number) =>
     while (k + 1 < errors.length && errors[k + 1]! <= error) k++
     return runs[k]!
   }
+  const single = street.known
   return (camera: T.PerspectiveCamera, height: number, pixels: number, traced: boolean, sun?: T.DirectionalLight, moving = sun) => {
     const focal = height / (2 * Math.tan((camera.fov * Math.PI) / 360))
     camera.updateMatrixWorld()
@@ -307,7 +352,8 @@ export function levels(draws: Draw[], sight: (at: T.Vector3, radians: number) =>
     // More than this and walls open: the parts behind a window are small, and are seen.
     const sliver = Math.min(pixels, 4)
     const seen = traced ? undefined : sight(eye, sliver / focal)
-    for (const { mesh, parts, moves } of draws) {
+    for (const { mesh, parts, moves, update } of draws) {
+      update?.()
       if (moves || !parts[0]?.world) mesh.updateWorldMatrix(true, false)
       const reach = moves ? movers : street
       let any = false, changed = false
@@ -317,7 +363,7 @@ export function levels(draws: Draw[], sight: (at: T.Vector3, radians: number) =>
         if (sees || shades) {
           // The street stands still.
           const at = moves ? moved.copy(centre).applyMatrix4(mesh.matrixWorld) : (part.world ??= centre.clone().applyMatrix4(mesh.matrixWorld)), away = eye.distanceTo(at)
-          if (traced || (radius * focal) / Math.max(0.5, away - radius) > 2.5 * sliver) {
+          if ((traced && !single) || (radius * focal) / Math.max(0.5, away - radius) > 2.5 * sliver) {
             // Measured from halfway to its middle: the camera stands inside the part it walks on.
             // A car's coat mirrors the street, and a face is known: an error shows there long before the same in a wall.
             const error = ((moves ? Math.min(pixels, 1.5) : pixels) * Math.max(1.5, away - radius / 2)) / focal
@@ -334,6 +380,7 @@ export function levels(draws: Draw[], sight: (at: T.Vector3, radians: number) =>
         any ||= view[1] > 0 || cast[1] > 0
       }
       mesh.visible = any
+      if (single && any) mesh.geometry.setDrawRange(...parts[0]!.view)
       if (changed && any && mesh instanceof Cells) mesh.chosen()
     }
   }

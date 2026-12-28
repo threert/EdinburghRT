@@ -5,15 +5,17 @@
 //   npm run walk:scene && node tools/prepare.ts [folder]     writes prepared.json and prepared.bin, into walk/scene without a folder
 //
 // It needs a checkout of ThreeRT beside this one, or THREERT_PREPARE with the path of its packages/three/src/prepare/prepare.ts,
-// and 24 GB of memory (node --max-old-space-size=24000). PREPARE_CACHE names a folder that keeps finished parts for the next run.
+// and 24 GB of memory (node --max-old-space-size=24000). PREPARE_CACHE names a folder that keeps finished parts for the next run,
+// and PREPARE_GROWTH says how far apart the levels are (docs/PREPARE.md in ThreeRT).
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as T from 'three/webgpu'
 import { parseGrid } from '../walk/assets.ts'
 import { fixtures, type Practical } from '../walk/arcade.ts'
 import { site, solarVector } from '../walk/daylight.ts'
+import { builtKey } from '../walk/still.ts'
 import { origin } from '../walk/scene.ts'
-import { builtKey, folder, street, type Header } from './street.ts'
+import { folder, street, type Header } from './street.ts'
 
 const { prepare, save, describe } = await import(process.env.THREERT_PREPARE ?? '../../ThreeRT/packages/three/src/prepare/prepare.ts')
 /** The hours at which the sun's light is worked out, two of them those of the guided walk (walk/forecast.ts). In between it is blended. */
@@ -66,7 +68,8 @@ function lit({ material: { emissive, emissiveMap }, intensity }: Practical) {
   }
 }
 
-const began = performance.now(), done = await prepare(city, { log: console.log, ...(process.env.PREPARE_CACHE && { cache: process.env.PREPARE_CACHE }) })
+const { PREPARE_CACHE: cache, PREPARE_GROWTH: growth } = process.env
+const began = performance.now(), done = await prepare(city, { log: console.log, ...(cache && { cache }), ...(growth && { growth: +growth }) })
 save(done, join(process.argv[2] ?? folder, 'prepared'))
 const { plan } = done
 console.log(`${plan.surfaces.length} surfaces, ${plan.runs} runs, ${(plan.bytes / 1048576).toFixed(0)} MiB, ${((performance.now() - began) / 1000).toFixed(0)} s, ${plan.source.slice(0, 12)}`)

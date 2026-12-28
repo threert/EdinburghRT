@@ -6,7 +6,7 @@
 import * as T from 'three/webgpu'
 import { BasicShadowFilter, If, Fn, cameraProjectionMatrix, cameraViewMatrix, float, instancedBufferAttribute, lightShadowMatrix, positionLocal, shadow, smoothstep, uv, vec4 } from 'three/tsl'
 import { read } from './assets.ts'
-import { FULL, HOURS, type LightScene } from './light.ts'
+import { FULL, FULL_AIR, HOURS, type LightScene } from './light.ts'
 import type { Moment } from './relight.ts'
 import { origin } from './scene.ts'
 import { Baked, Stonework, conditions, film, grey, packer, plain, REACH, shared, type Damp, type Glow, type Map as Chart, type Pbr } from './surfaces.ts'
@@ -22,7 +22,7 @@ const STRIDE = 6
 async function air({ square, from: [x0, y0], size: [wide, high] }: LightScene['air']) {
   const data = new Uint8Array(await read('light-air.bin')), kinds = data.length / (2 * wide * high)
   // As baked: the sky's two colours, two circuits, the sun's shine at each hour.
-  const full = [...FULL.slice(0, 4), ...FULL.slice(8)], out = new Float32Array(2 * kinds)
+  const full = [...FULL_AIR.slice(0, 4), ...FULL_AIR.slice(8)], out = new Float32Array(2 * kinds)
   const has = (cell: number) => !!(data[2 * kinds * cell] || data[2 * kinds * cell + 1] || data[2 * kinds * cell + kinds])
   // The nearest square with light, for places without: a car waits further down the street than anyone walks.
   const nearest = new Int32Array(wide * high).fill(-1), queue: number[] = []

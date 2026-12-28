@@ -18,7 +18,10 @@
     "renderScale": 0.75,
     "volumetricFog": true
   },
-  "resolution": 900,
+  "resolution": 1080,
+  "needs": {
+    "walk/scene/block*.bin": { "watts": 20 }
+  },
   "poster": "docs/after-rain.webp",
   "web": "https://edinburgh.threert.app/play/",
   "package": "https://edinburgh.threert.app/threert/v2/",

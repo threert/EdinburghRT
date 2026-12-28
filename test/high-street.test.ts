@@ -140,13 +140,16 @@ test('the tower clears the ridge, its two clock hands advance at different rates
   const boundary = new T.Box3().setFromObject(city.getObjectByName('High Street roof')!)
   assert.ok(Math.abs(boundary.max.z - crest) < 0.005)
   const time = clockwork(city)
-  const dials = city.children.filter((o) => o instanceof T.Group && o.position.z === clockHeight)
-  assert.equal(dials.length, 2)
+  const hands = city.getObjectByName('Hands') as T.Mesh
+  assert.equal(hands.position.z, clockHeight)
   time(15.25)
-  for (const [i, d] of dials.entries()) {
-    assert.equal(d.children.length, 4)
-    const arm = d.children[0]!.children[0]!
-    assert.ok(Math.abs(arm.rotation.y - 15.25 * (i ? 2 * Math.PI : Math.PI / 6)) < 1e-7)
+  // The tip of a hand lies furthest from the axis of its face: at a quarter past three both point the same way, nearly.
+  const place = hands.geometry.getAttribute('position'), each = place.count / 8
+  for (const [k, angle] of [[0, 15.25 * Math.PI / 6], [4, 15.25 * 2 * Math.PI]] as const) {
+    const tip = [...Array(each).keys()].map((i) => new T.Vector3().fromBufferAttribute(place, k * each + i)).filter((p) => Math.hypot(p.x, p.z) > 0.8)
+    assert.equal(tip.length, each / 2)
+    const at = tip.reduce((sum, p) => sum.add(p), new T.Vector3()).divideScalar(tip.length)
+    assert.ok(Math.abs(Math.sin(Math.atan2(at.x, at.z) - angle)) < 1e-5 && Math.cos(Math.atan2(at.x, at.z) - angle) > 0)
   }
   const circuit = lanterns(city)
   const lights = city.children.filter((o): o is T.PointLight => o instanceof T.PointLight)

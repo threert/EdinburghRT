@@ -65,15 +65,15 @@ npm run dev
 
 ## 原生混合光追
 
-需要支持硬件光线查询的 GPU、Rust 和 [ThreeRT 桌面编译环境](https://github.com/meshy-dev/ThreeRT/blob/c6be54519bc7d8e0cfdd00e184b320b8f3f24caa/webgpu/HYBRID.md)。2026 款 Model Y 已在 Apple M5（Metal）和 NVIDIA GeForce RTX 5070 Laptop GPU（Vulkan）上实测。湿路面闪烁对照使用 M5 和 MetalFX。执行 `npm ci` 后，在仓库旁放置以下 ThreeRT 版本，或通过 `THREERT_DIR` 指向已有的 SDK。
+需要支持硬件光线查询的 GPU、Rust 和 [ThreeRT 桌面编译环境](https://github.com/meshy-dev/ThreeRT/blob/3e680a7c119e8db3b035e18be8d70abfcffe9129/webgpu/HYBRID.md)。2026 款 Model Y 已在 Apple M5（Metal）和 NVIDIA GeForce RTX 5070 Laptop GPU（Vulkan）上实测。湿路面闪烁对照使用 M5 和 MetalFX。执行 `npm ci` 后，在仓库旁放置以下 ThreeRT 版本，或通过 `THREERT_DIR` 指向已有的 SDK。
 
 SDK 打包时会把画质预设展开成旧客户端能读取的参数。打包脚本会检查 [threert.json](threert.json) 里的每项设置都已写入，缺少任何一项都会在上传前报错。
 
-macOS 0.6.7 也能离线打开已经完整安装的 Build 3 和 Build 4。第一次切换光追时，着色器和光追结构的准备可能需要十几秒。等画面恢复后再查看光追状态。详见[新旧项目的兼容设计](https://github.com/meshy-dev/ThreeRT/blob/c6be54519bc7d8e0cfdd00e184b320b8f3f24caa/docs/HYBRID-PACKAGES.md)。
+macOS 0.6.7 也能离线打开已经完整安装的 Build 3 和 Build 4。第一次切换光追时，着色器和光追结构的准备可能需要十几秒。等画面恢复后再查看光追状态。详见[新旧项目的兼容设计](https://github.com/meshy-dev/ThreeRT/blob/3e680a7c119e8db3b035e18be8d70abfcffe9129/docs/HYBRID-PACKAGES.md)。
 
 ```sh
 git clone --no-checkout https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
-git -C ../ThreeRT checkout --detach c6be54519bc7d8e0cfdd00e184b320b8f3f24caa
+git -C ../ThreeRT checkout --detach 3e680a7c119e8db3b035e18be8d70abfcffe9129
 npm --prefix ../ThreeRT ci
 npm run build
 npm run test:native
@@ -81,6 +81,17 @@ npm start
 ```
 
 请保留 `dist-walk/` 下的运行时、场景和授权说明。启动日志应出现 `hardware ray queries: true`。[原生配置](threert.json)以 `high` 为基础，采用 Sobol 采样，灯光会照亮雾气。自动上采样的初始渲染比例为 0.75。设备能提供 GPU 计时时，渲染器可以降低这一比例，以 60 FPS 为目标。[漫游指南](WALK.md) 包含固定步长录制和十一组路径追踪对照的复现说明。
+
+## 独立应用
+
+漫游也可以装成一个独立的应用：点开图标就进入街道，不需要再下载。应用由 `../ThreeRT` 里的 ThreeRT 构建，支持哪些平台、各需要什么，见[它的命令行说明](https://github.com/meshy-dev/ThreeRT/blob/main/cli/README.md)。
+
+```sh
+npm run app -- run <platform>
+npm run app -- build <platform>
+```
+
+第一次运行会下载简化的街道，解压后 400 MB。光照已经写在文件里：天空和灯光照到每个顶点的光。光线因此只用于太阳、反射和会动的东西（[`walk/still.ts`](walk/still.ts)）。改动街道以后，用 `npm run walk:light` 和 `npm run walk:still` 重新生成，需要几分钟，内存最多用到 24 GB。
 
 ## 项目结构
 

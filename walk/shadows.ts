@@ -56,7 +56,7 @@ function filteredSky(scene: T.Scene, vehicles: Car[]) {
     // Broaden the forward lobe without increasing its integrated energy.
     const lobe = d.dot(sun).saturate().pow(exponent).mul(exponent.add(1)).div(p + 1)
     const light = cloud.rgb.mul(mix(tint, band, horizon).add(forward.mul(lobe)))
-    return builder.material.userData.weatherSurface ? light.mul(ground) : light
+    return builder.material?.userData.weatherSurface ? light.mul(ground) : light
   })()
 }
 

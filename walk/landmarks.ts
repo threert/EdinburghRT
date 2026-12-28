@@ -165,26 +165,33 @@ function belfry(m: StreetMaterials) {
 // Separate moving hands use the same apparent time as the sun.
 export function clockwork(city: T.Group) {
   const material = new T.MeshStandardMaterial({ color: 0x191716, roughness: 0.42, metalness: 0.675 })
-  const hands = [0.912, 1.218].map((length, j) => {
-    const arm = new T.BoxGeometry(j ? 0.094 : 0.15, 0.07, length + 0.235)
-    arm.translate(0, 0, (length - 0.235) / 2)
-    const dial = new T.Group()
-    dial.position.set(centerX, centerY, clockHeight)
-    city.add(dial)
-    return [0, 1, 2, 3].map((i) => {
-      const pivot = new T.Group()
-      pivot.rotation.z = i * Math.PI * 0.5
-      dial.add(pivot)
-      const blade = new T.Mesh(arm, material)
-      blade.position.y = -3.408 - j * 0.085
-      blade.castShadow = blade.receiveShadow = true
-      pivot.add(blade)
-      return blade
-    })
-  })
+  // One mesh: a renderer spends as long on each of eight as on all the triangles of the tower's crown.
+  const arms = [0.912, 1.218].map((length, j) => new T.BoxGeometry(j ? 0.094 : 0.15, 0.07, length + 0.235).translate(0, 0, (length - 0.235) / 2))
+  const each = arms[0]!.getAttribute('position').count, geometry = new T.BufferGeometry(), index: number[] = []
+  const [position, normal] = [0, 1].map(() => new T.BufferAttribute(new Float32Array(3 * 8 * each), 3)) as [T.BufferAttribute, T.BufferAttribute]
+  for (let k = 0; k < 8; k++) for (const v of arms[k >> 2]!.index!.array) index.push(k * each + v)
+  geometry.setAttribute('position', position).setAttribute('normal', normal).setIndex(index)
+  const hands = new T.Mesh(geometry, material), pivot = new T.Matrix4(), turn = new T.Matrix4(), point = new T.Vector3()
+  hands.name = 'Hands'
+  hands.position.set(centerX, centerY, clockHeight)
+  hands.castShadow = hands.receiveShadow = true
+  city.add(hands)
+  let shown = NaN
   return (hour: number) => {
-    for (const [i, set] of hands.entries())
-      for (const hand of set) hand.rotation.y = hour * (i ? 2 * Math.PI : Math.PI / 6)
+    // A degree of the long hand, two centimetres at its tip.
+    if (Math.abs(hour - shown) < 1 / 360) return
+    shown = hour
+    for (let k = 0; k < 8; k++) {
+      const long = k >> 2, arm = arms[long]!
+      // Around the axis of its face, one of four.
+      pivot.makeRotationZ((k & 3) * Math.PI * 0.5).multiply(turn.makeRotationY(hour * (long ? 2 * Math.PI : Math.PI / 6)).setPosition(0, -3.408 - long * 0.085, 0))
+      for (let i = 0; i < each; i++) {
+        point.fromBufferAttribute(arm.getAttribute('position'), i).applyMatrix4(pivot).toArray(position.array, 3 * (k * each + i))
+        point.fromBufferAttribute(arm.getAttribute('normal'), i).transformDirection(pivot).toArray(normal.array, 3 * (k * each + i))
+      }
+    }
+    position.needsUpdate = normal.needsUpdate = true
+    geometry.computeBoundingSphere()
   }
 }
 

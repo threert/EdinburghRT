@@ -85,5 +85,6 @@ export function seat(scene: T.Group, drop: number) {
 
 export async function seatedDriver(role: Citizen, drop: number) {
   const { scene } = await instance(role)
+  scene.traverse((o) => { if ((o as T.SkinnedMesh).isSkinnedMesh) o.userData.seated = true })
   return seat(scene, drop)
 }

@@ -1,8 +1,12 @@
 {
   "rates": [60, 30, 20],
   "rateRank": [4, 12],
+  "traced": {
+    "rateRank": [1, 12],
+    "ranks": { "rays": [2, 4], "crowd": [3, 7, 8, 9, 13], "resolution": [5, 6, 10, 14], "detail": [7.5, 14, 15] }
+  },
   "axes": [
-    { "name": "street", "relieves": ["memory"], "steps": ["survey", "simplified"], "needs": [2600000000, 0] },
+    { "name": "street", "relieves": ["memory"], "steps": ["survey", "simplified"], "needs": [2600000000, 0], "watts": [20, 0] },
     { "name": "textures", "relieves": ["memory"], "steps": ["as painted", "1024 px", "512 px"], "needs": [1500000000, 350000000, 0] },
     { "name": "resolution", "relieves": ["gpu"], "steps": ["100 %", "85 %", "72 %", "60 %", "50 %"], "rank": [1, 2, 6, 9] },
     { "name": "pixels", "relieves": ["gpu"], "steps": ["all of the display's", "92 %", "85 %", "72 %", "60 %"], "rank": [6.5, 9, 14, 16] },
@@ -13,6 +17,6 @@
     { "name": "edges", "relieves": ["gpu"], "steps": ["4 samples", "1 sample"], "rank": [13] },
     { "name": "puddles", "relieves": ["gpu", "encode"], "steps": ["with the street", "without"], "rank": [9] },
     { "name": "rays", "relieves": ["gpu"], "steps": ["all", "half", "a quarter"], "rank": [2, 4] },
-    { "name": "crowd", "relieves": ["script", "encode", "gpu"], "steps": ["everyone", "within 40 m", "within 15 m", "nobody"], "rank": [5, 8, 11] }
+    { "name": "crowd", "relieves": ["script", "encode", "gpu"], "steps": ["everyone", "the farther ones in fewer frames", "within 40 m", "within 25 m", "within 15 m", "nobody"], "rank": [1.5, 2.5, 3.5, 8, 11] }
   ]
 }

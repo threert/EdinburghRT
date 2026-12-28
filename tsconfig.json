@@ -17,7 +17,8 @@
     "noImplicitReturns": true,
     "forceConsistentCasingInFileNames": true,
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
-    "types": ["node", "@webgpu/types"]
+    "types": ["node", "@webgpu/types"],
+    "paths": { "@threert/three/still": ["./types/threert-still.d.ts"] }
   },
-  "include": ["viewer/**/*.ts", "walk/**/*.ts", "tools/**/*.ts", "test/**/*.ts", "web/**/*.ts"]
+  "include": ["viewer/**/*.ts", "walk/**/*.ts", "tools/**/*.ts", "test/**/*.ts", "web/**/*.ts", "types/**/*.ts"]
 }

@@ -12,16 +12,21 @@ import type { shower } from './rain.ts'
 import type { Moment } from './relight.ts'
 import type { buildScene } from './scene.ts'
 import { shadowMode } from './shadows.ts'
+import type { StillRays } from './still.ts'
 
 type Rain = ReturnType<typeof shower>
 type Lighting = Awaited<ReturnType<typeof buildScene>>
 const shares = [1, 0.85, 0.72, 0.6, 0.5]
+/** Pixels of the scene to one of the picture, along a side. Where the light is known the pixels have little noise, and the
+ * frames before fill in what fewer of them leave out. */
+export const scales = { fine: 0.75, known: 0.75 }
 
-export function layered(renderer: T.WebGPURenderer, scene: T.Scene, camera: T.PerspectiveCamera, { rain, lighting, vehicles }: { rain: Rain; lighting: Lighting; vehicles: Parameters<typeof shadowMode>[2] }) {
+export function layered(renderer: T.WebGPURenderer, scene: T.Scene, camera: T.PerspectiveCamera, { rain, lighting, vehicles, still }: { rain: Rain; lighting: Lighting; vehicles: Parameters<typeof shadowMode>[2]; still?: StillRays | undefined }) {
   renderer.toneMapping = T.AgXToneMapping
   renderer.toneMappingExposure = 1.065
   const shadows = shadowMode(renderer, scene, vehicles)
   const active = renderer as T.WebGPURenderer & {
+    readonly hybridSettings?: { renderScale?: number }
     setIndirectDiffuseVisible?(show: boolean): void
     setIndirectSpecularVisible?(show: boolean): void
     setViewScale?(share: number | null): void
@@ -44,14 +49,21 @@ export function layered(renderer: T.WebGPURenderer, scene: T.Scene, camera: T.Pe
       reset(): void
     }
   }
+  const compared = (globalThis as { WALK_TEST?: { metering?: object; linear?: number } }).WALK_TEST
   const view = pass(scene, camera)
-  view.setResolutionScale(0.75)
+  const whole = (still && active.hybridSettings?.renderScale) || (still ? scales.known : scales.fine)
+  view.setResolutionScale(whole)
   view.setMRT(mrt({ output, velocity }))
+  if (still) {
+    view.contextNode = still.context as never
+    // Their light is in the street already.
+    for (const lamp of lighting.lamps) lamp.visible = false
+  }
   const inputs = [view.getTextureNode(), view.getTextureNode('depth'), view.getTextureNode('velocity'), camera] as const
   const resolve = active.createMotionResolve?.(...inputs)
   const temporal = resolve ?? taau(...inputs)
   const source = temporal.getTextureNode()
-  const metering = { middleGrey: 0.103, minimum: 0.75, maximum: 3.16, brighten: 0.42, dim: 0.16 }
+  const metering = { middleGrey: 0.103, minimum: 0.75, maximum: 3.16, brighten: 0.42, dim: 0.16, ...compared?.metering }
   const eye = active.createExposureMeter?.(source, metering)
   const local = uniform(1)
   const adapted = eye?.localGain?.({ strength: 0.258, shadows: 1.29, highlights: 1.55 })
@@ -60,6 +72,8 @@ export function layered(renderer: T.WebGPURenderer, scene: T.Scene, camera: T.Pe
   // Keep the original HDR source for metering and the beauty pass.
   const lens = source.rgb.div(luminance(source.rgb).div(41).add(1))
   const glow = bloom(vec4(lens, 1), 0.021, 0.394, 3.66)
+  // A veil this faint and wide looks the same from fewer pixels.
+  if (still) glow.setResolutionScale(0.35)
   const colour = sharpen(source, 0.732, true)
   const frame = rain.combine(colour, view.getTextureNode('depth').r)
   // Veiling glare is shared by the entire lens. Apply the regional response
@@ -74,9 +88,14 @@ export function layered(renderer: T.WebGPURenderer, scene: T.Scene, camera: T.Pe
   // All but the last step at two thirds of the display's width: a phone fills those pixels in half the time.
   const small = rtt(vec4(rain.combine(source, inputs[1].r).rgb.mul(gain ?? 1), 1)).setResolutionScale(2 / 3)
   const lenses = [film, vec4(sharp, 1), small, vec4(exposure ? plain.rgb.mul(exposure.gain) : plain.rgb, 1)]
-  const pipeline = new T.RenderPipeline(renderer, film)
+  const pipeline = new T.RenderPipeline(renderer, lenses[0]!)
+  // For comparisons: so many times the light itself, without an eye, a lens or a film.
+  if (compared?.linear) {
+    renderer.toneMapping = T.NoToneMapping
+    pipeline.outputNode = vec4(source.rgb.mul(compared.linear), 1)
+  }
   /** Pixels of the scene to one of the picture. */
-  let scale = 0.75
+  let scale: number = whole
   return {
     view,
     get scale() { return scale },
@@ -86,9 +105,9 @@ export function layered(renderer: T.WebGPURenderer, scene: T.Scene, camera: T.Pe
     hands(traced: boolean) {
       const hands: Hands = {
         resolution(level) {
-          scale = 0.75 * shares[level]!
+          scale = whole * shares[level]!
           if (traced) active.setViewScale?.(shares[level]!)
-          else view.setResolutionScale(0.75 * shares[level]!)
+          else view.setResolutionScale(whole * shares[level]!)
         },
       }
       if (!traced) hands.lens = (level) => {
@@ -108,6 +127,7 @@ export function layered(renderer: T.WebGPURenderer, scene: T.Scene, camera: T.Pe
       active.setIndirectDiffuseVisible?.(moment.gi)
     },
     draw(moment: Moment, dt: number) {
+      still?.set(renderer, scene, moment, lighting.lamps)
       rain.draw(renderer, moment, lighting.ambient)
       if (pipeline.outputNode === lenses[3]) exposure?.advance(dt)
       else eye?.advance(dt)

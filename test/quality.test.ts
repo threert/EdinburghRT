@@ -2,23 +2,39 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three/webgpu'
 import plan from '../walk/quality.json' with { type: 'json' }
+import manifest from '../threert.json' with { type: 'json' }
 import { adapt, room } from '../walk/quality.ts'
 import { levels, type Draw } from '../walk/light.ts'
+import { crowds } from '../walk/walkers.ts'
 
 test('every axis of the plan can be read by any backend', () => {
   const known = ['gpu', 'script', 'encode', 'memory']
   assert.equal(new Set(plan.axes.map((axis) => axis.name)).size, plan.axes.length)
   assert.equal(plan.rateRank.length, plan.rates.length - 1)
-  for (const axis of plan.axes as { name: string; relieves: string[]; steps: string[]; rank?: number[]; needs?: number[] }[]) {
+  for (const axis of plan.axes as { name: string; relieves: string[]; steps: string[]; rank?: number[]; needs?: number[]; watts?: number[] }[]) {
     assert.ok(axis.steps.length > 1 && axis.relieves.length && axis.relieves.every((r) => known.includes(r)), axis.name)
     // Decided before loading by what it needs, or on the way by its rank.
     if (axis.needs) {
       assert.equal(axis.needs.length, axis.steps.length, axis.name)
       assert.equal(axis.needs.at(-1), 0, `${axis.name}: the last step fits everywhere`)
+      if (axis.watts) assert.deepEqual([axis.watts.length, axis.watts.at(-1)], [axis.steps.length, 0], axis.name)
     } else assert.equal(axis.rank!.length, axis.steps.length - 1, axis.name)
+    const traced = (plan.traced.ranks as Record<string, number[]>)[axis.name]
+    if (traced) assert.ok(traced.length === axis.rank!.length && traced.every((n, i) => n > (traced[i - 1] ?? plan.traced.rateRank[0]!)), `${axis.name}: traced, the frame rate goes first`)
     const order = axis.needs ? axis.needs.map((bytes) => -bytes) : axis.rank!
     assert.ok(order.every((n, i) => !i || n > order[i - 1]!), `${axis.name}: each step costs the game more than the one before`)
   }
+})
+
+test('threert.json says of the survey what the plan says', () => {
+  assert.deepEqual(Object.values(manifest.needs), [{ watts: plan.axes.find((axis) => axis.name === 'street')!.watts![0] }])
+})
+
+test('every step of the crowd has people that are there, and nobody at the end', () => {
+  assert.equal(crowds.length, plan.axes.find((axis) => axis.name === 'crowd')!.steps.length)
+  assert.deepEqual(crowds[0], { reach: Infinity, unhurried: Infinity })
+  assert.ok(crowds.every((c, i) => !i || c.reach < crowds[i - 1]!.reach || c.unhurried < crowds[i - 1]!.unhurried))
+  assert.equal(crowds.at(-1)!.reach, 0)
 })
 
 test('what was chosen before loading is said again with the rest, and without a controller all is as authored', async () => {
@@ -34,6 +50,8 @@ test('what was chosen before loading is said again with the rest, and without a 
     adapt({ crowd() {} }, { crowd: 1 })
     const level = Object.fromEntries(said[1]!.axes.map((axis) => [axis.name, axis.level]))
     assert.deepEqual([level.street, level.textures, level.crowd, level.lens], [1, 2, 1, undefined])
+    adapt({}, {}, true)
+    assert.equal((said.pop() as unknown as { rateRank: number[] }).rateRank[0], plan.traced.rateRank[0])
     // A package without the light street.
     await room(() => Promise.reject(new Error('404')))
     assert.deepEqual(said[2]!.axes.map((axis) => axis.name), ['textures'])

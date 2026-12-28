@@ -26,8 +26,6 @@ export type Header = [tag: string, roughness: number, metalness: number, emissio
 export type Extra = { mesh: T.Mesh; key: string; glass?: boolean }
 /** Lamp glass and windows as they are in the survey: walk/arcade.ts and walk/rooms.ts read their triangles. */
 export type Panes = { groups: [count: number, tag: string, roughness: number, metalness: number, emission: number, hue?: RGB][]; bytes: Uint8Array[] }
-/** What a mesh is called that the walk builds while it loads. */
-export const builtKey = ({ name, geometry }: T.Mesh) => `built ${name}#${(geometry.index ?? geometry.getAttribute('position')).count}`
 const keys = [['position', 3], ['normal', 3], ['color', 3], ['uv', 2]] as const
 
 export async function street() {

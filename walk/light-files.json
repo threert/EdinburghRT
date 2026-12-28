@@ -1,0 +1,42 @@
+{
+  "light.json": {
+    "path": "scene/light-010d0590e0d4.json",
+    "bytes": 221306,
+    "sha256": "010d0590e0d4c17967221de5823f015944a08838eaa63a4abdf6594950b91fd9"
+  },
+  "light-air.bin": {
+    "path": "scene/light-air-62ea56aa048b.bin",
+    "bytes": 138880,
+    "sha256": "62ea56aa048bde179c85541bd7396a6771df61130a0ce97ab7fd23b99d517263"
+  },
+  "light-car.bin": {
+    "path": "scene/light-car-4f6ee4f6acbc.bin",
+    "bytes": 4593896,
+    "sha256": "4f6ee4f6acbc7cf0ed9b04585bd618a9b3137b00b271aad06269be6c8f52d357"
+  },
+  "light-glass.bin": {
+    "path": "scene/light-glass-47fa5a24c3ff.bin",
+    "bytes": 1957560,
+    "sha256": "47fa5a24c3ff29b66e13c49c6a67334753013a65517d605d3f85570d62ed1f82"
+  },
+  "light-people.bin": {
+    "path": "scene/light-people-4dbbe5180d2b.bin",
+    "bytes": 2606148,
+    "sha256": "4dbbe5180d2bf45651669697c13b74438b03e882481239f4221ae879c26bc9b8"
+  },
+  "light-sight.bin": {
+    "path": "scene/light-sight-7cb1072888b1.bin",
+    "bytes": 1536032,
+    "sha256": "7cb1072888b1dbcdb959f7ec4b7d2b976e797582ddde2b7891647ffd4f5801c2"
+  },
+  "still.json": {
+    "path": "scene/still-1e982836413d.json",
+    "bytes": 97895,
+    "sha256": "1e982836413d1b3b277fa46dbb43435adf3bddb15f3266efb9ebe642963e6d21"
+  },
+  "still.bin": {
+    "path": "scene/still-92458e2df999.bin",
+    "bytes": 386955368,
+    "sha256": "92458e2df9990dcfefc4bcfbb6a91796965828d04f7ac643e57fc1189a61724d"
+  }
+}

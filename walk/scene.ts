@@ -8,6 +8,7 @@ import * as T from 'three/webgpu'
 import { removeParasols } from './walkers.ts'
 import { fitTexture, parseBlocks, read, type RGB } from './assets.ts'
 import { lightCells, street, type LightScene } from './light.ts'
+import { stillStreet } from './still.ts'
 
 async function environment(name: 'clouds' | 'sky') {
   const texture = new T.DataTexture(
@@ -61,7 +62,7 @@ async function surface(surfaces: Materials, field: RainField, tag: string, r: nu
   const cached = surfaces.get(id)
   if (cached) return cached
   const ground = ['road', 'flags', 'paving', 'water'].includes(tag)
-  const Material = ground ? T.MeshStandardNodeMaterial : T.MeshStandardMaterial
+  const Material = ground || street.known ? T.MeshStandardNodeMaterial : T.MeshStandardMaterial
   const mat = new Material({
     vertexColors: true,
     roughness: Math.max(0.07, r),
@@ -96,7 +97,7 @@ async function surface(surfaces: Materials, field: RainField, tag: string, r: nu
   }
   if (ground) {
     mat.userData.weatherSurface = true
-    if (mat instanceof T.MeshStandardNodeMaterial) mat.normalNode = field.waves.normal(tag === 'water')
+    if (ground) (mat as T.MeshStandardNodeMaterial).normalNode = field.waves.normal(tag === 'water')
   }
   surfaces.set(id, mat)
   return mat
@@ -180,7 +181,8 @@ export async function buildScene(
     }
     if (offset !== data.byteLength) throw Error('bad ' + part.name)
   }
-  const cells = light && (await lightCells(city, light, ([tag, r, m, e, hue]) => surface(surfaces, field, tag, r, m, e, hue)))
+  const still = light && (street.baked || street.known) ? await stillStreet(city, (tag, r, m, e, hue) => surface(surfaces, field, tag, r, m, e, hue)) : undefined
+  const cells = light && !still ? await lightCells(city, light, ([tag, r, m, e, hue]) => surface(surfaces, field, tag, r, m, e, hue)) : undefined
   if (lamps.some((l) => !l.glass.length)) throw Error('Missing luminous glass in the survey')
   const fabric = rooms.finish()
   await extend?.(city, signs, map, fabric)
@@ -212,5 +214,5 @@ export async function buildScene(
       if (pool) mat.metalness = 0
     }
   }
-  return { update, city, lamps: lamps.map((l) => l.light), ambient, paving, statics, light: light && { ...cells!, car: light.car, people: light.people, air: light.air } }
+  return { update, city, lamps: lamps.map((l) => l.light), ambient, paving, statics, light: light && { get statics() { return still?.statics ?? cells!.statics }, draws: cells?.draws ?? [], built: still?.built ?? cells!.built, seen: cells?.seen, still, car: light.car, people: light.people, air: light.air } }
 }

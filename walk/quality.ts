@@ -4,7 +4,7 @@
 import plan from './quality.json' with { type: 'json' }
 
 export type Hands = Record<string, (level: number) => void>
-type Axis = { name: string; relieves: string[]; steps: string[]; rank?: number[]; needs?: number[]; level?: number }
+type Axis = { name: string; relieves: string[]; steps: string[]; rank?: number[]; needs?: number[]; watts?: number[]; level?: number }
 type Declared = { readonly level: Readonly<Record<string, number>>; readonly target: number }
 type Runtime = { quality?: { declare?(plan: { rates?: number[]; rateRank?: number[]; axes: Axis[] }, hands: Hands): Declared } }
 
@@ -24,11 +24,13 @@ export async function room(light: () => Promise<unknown>) {
   return { street: loaded.street ?? 0, textures: loaded.textures ?? 0 }
 }
 
-/** Once the walk can be drawn, and again when ray tracing is switched: only axes with a hand can be moved. */
-export function adapt(hands: Hands, level: Readonly<Record<string, number>> = {}) {
-  const now = { ...level, ...loaded }
+/** Once the walk can be drawn, and again when ray tracing is switched: only axes with a hand can be moved. Whoever switches
+ * rays on wants to see what they do. So a device that cannot trace the whole picture sixty times a second does it thirty
+ * times, before anything is taken out of the picture; without rays the street is played more smoothly first. */
+export function adapt(hands: Hands, level: Readonly<Record<string, number>> = {}, traced = false) {
+  const now = { ...level, ...loaded }, ranks: Partial<Record<string, number[]>> = traced ? plan.traced.ranks : {}
   return quality()?.declare?.(
-    { rates: plan.rates, rateRank: plan.rateRank, axes: axes.map((axis) => (now[axis.name] === undefined ? axis : { ...axis, level: now[axis.name]! })) },
+    { rates: plan.rates, rateRank: (traced ? plan.traced : plan).rateRank, axes: axes.map(({ rank, ...axis }) => ({ ...axis, ...(rank && { rank: ranks[axis.name] ?? rank }), ...(now[axis.name] !== undefined && { level: now[axis.name]! }) })) },
     hands,
   )
 }

@@ -14,10 +14,12 @@ const ERRORS = [0.002, 0.008, 0.024, 0.07]
 const TURN: Record<string, number> = { paint: 0.12, window: 0.08, roof: 0.08 }, ELSE = 0.04
 /** Letters and what they stand on: few triangles, and a stroke is as wide as an error. */
 const PRINT = new Set(['ink', 'plates', 'badge'])
-/** Places around the car to look at it from. */
-const EYES = 90
+/** Places around the car to look at it from, */
+const EYES = 320
+/** and below it: without its floor a low sun shines in there and out of the windows, into the car's own shadow. */
+const BELOW = 80
 
-/** Which triangles somebody outside can see. The windows can be seen through. */
+/** Which triangles somebody outside can see, or light from outside meets. The windows can be seen through. */
 function outside(meshes: { points: Float32Array; index: Uint32Array; clear: boolean }[]) {
   const all = meshes.flatMap(({ clear, index }, k) => (clear ? [] : [{ k, n: index.length / 3 }])), total = all.reduce((s, { n }) => s + n, 0)
   const solid = new Float32Array(9 * total)
@@ -28,6 +30,10 @@ function outside(meshes: { points: Float32Array; index: Uint32Array; clear: bool
     const turn = i * Math.PI * (3 - Math.sqrt(5)), high = 0.25 + 3.2 * ((i * 0.7548776662) % 1), far = 3.2 + 6 * ((i * 0.569840291) % 1)
     return [far * Math.cos(turn), high, far * Math.sin(turn)] as const
   })
+  for (let i = 0; i < BELOW; i++) {
+    const turn = i * Math.PI * (3 - Math.sqrt(5)), far = 3.4 * Math.sqrt((i + 0.5) / BELOW)
+    eyes.push([far * Math.cos(turn), -0.4 - 1.6 * ((i * 0.7548776662) % 1), far * Math.sin(turn)])
+  }
   return meshes.map(({ points, index }) => {
     const kept: number[] = []
     for (let t = 0; t < index.length; t += 3) {

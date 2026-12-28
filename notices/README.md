@@ -1,5 +1,7 @@
 # Scene provenance and credits
 
+EdinburghRT’s own code is under the [MIT License](../LICENSE). What follows is not: each part keeps the licence of its author.
+
 ## Edinburgh Through the Lens
 
 [Edinburgh Through the Lens](https://github.com/w1379/Edinburgh-Through-the-Lens) by **w1379** is the source of the street and architectural models. The export used [revision 1bc5166](https://github.com/w1379/Edinburgh-Through-the-Lens/tree/1bc516634d71f6487d7174be3d831fadf5babc07). See the [original credits](https://github.com/w1379/Edinburgh-Through-the-Lens/blob/1bc516634d71f6487d7174be3d831fadf5babc07/THIRD_PARTY.md).

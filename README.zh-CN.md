@@ -102,7 +102,9 @@ npm start
 
 [对比滑块](https://edinburgh.threert.app/#light)还提供两组原生 ThreeRT 对照。可以在拱廊中单独切换光追，也可以保持光追开启，只切换街灯。
 
-## 署名
+## 许可与署名
+
+代码采用 [MIT 许可](LICENSE)。街景、车辆、人物、贴图和字体来自其他作者，仍按下文和 [`notices/`](notices/README.md) 中各自的许可使用。**两辆车仅限非商业使用。**
 
 红白两辆车都采用 [BloxBloger](https://sketchfab.com/BloxBloger) 创作的 [2026 Tesla Model Y Performance](https://sketchfab.com/3d-models/2026-tesla-model-y-performance-8a0bc252f9da4015a02a7bd99efd4847) 模型，按 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 许可，仅限非商业使用。EdinburghRT 调整了车漆、灯光和车辆动画。详见[模型来源与改动](notices/README.md#vehicles)。
 

@@ -3,6 +3,7 @@ import { bin, lamps, pavementSigns, phone } from './forecourt.ts'
 import { Elevation, Stonework, type StreetMaterials } from './millwork.ts'
 import { board, highStreet } from './tenements.ts'
 import { sconces } from './close.ts'
+import { lanternColour, lanternPower } from './lamps.ts'
 
 const black = 0x232729,
   patina = 0x32433e,
@@ -274,7 +275,7 @@ export function lanterns(city: T.Group) {
       ],
       6,
     )
-    const lamp = new T.PointLight(amber ? 0xffb870 : 0xffd1a6, 0, 13.4, 2)
+    const lamp = new T.PointLight(amber ? lanternColour.warm : lanternColour.cool, 0, 13.4, 2)
     lamp.position.set(x, y, z + 4.18)
     lamp.shadow.autoUpdate = false
     lamp.castShadow = true
@@ -294,7 +295,7 @@ export function lanterns(city: T.Group) {
       ],
       6,
     )
-    const bulb = new T.PointLight(0xffb870, 0, 8.6, 2)
+    const bulb = new T.PointLight(lanternColour.warm, 0, 8.6, 2)
     bulb.position.set(x, y, z)
     bulb.shadow.autoUpdate = false
     bulb.castShadow = true
@@ -304,7 +305,7 @@ export function lanterns(city: T.Group) {
   })
   const diffusers = [warm, cool].map((mesh, i) => {
     const material = new T.MeshStandardMaterial({
-      emissive: i ? 0xffd1a6 : 0xffb870,
+      emissive: i ? lanternColour.cool : lanternColour.warm,
       emissiveIntensity: 0,
       color: 0x8a8474,
       roughness: 0.228,
@@ -317,7 +318,7 @@ export function lanterns(city: T.Group) {
     return material
   })
   return (street: number) => {
-    const on = T.MathUtils.smoothstep(street, 0.14, 0.42)
+    const on = lanternPower(street)
     for (const bulb of bulbs) bulb.intensity = on * 96
     for (const bulb of brackets) bulb.intensity = on * 38
     for (const mat of diffusers) mat.emissiveIntensity = on * 9.12

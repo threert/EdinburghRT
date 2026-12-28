@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import { fixtures, lightLamps } from './lamps.ts'
+import { fixtures, lampColour, lightLamps } from './lamps.ts'
 import type { Moment } from './relight.ts'
 
 export type Fixture = {
@@ -9,7 +9,7 @@ export type Fixture = {
 
 export function outlets(city: T.Group): Fixture[] {
   return fixtures.map(({ at, radius, range, bank }) => {
-    const light = new T.PointLight(bank < 1 ? 0xffbf84 : bank === 3 ? 0xffcc98 : 0xffac65, 0, range, 2)
+    const light = new T.PointLight(lampColour(bank), 0, range, 2)
     light.position.fromArray(at)
     light.castShadow = true
     light.shadow.autoUpdate = false

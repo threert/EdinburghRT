@@ -15,7 +15,7 @@ import type { Practical } from '../walk/arcade.ts'
 import { moods } from '../walk/forecast.ts'
 import { fixtures } from '../walk/lamps.ts'
 import { origin, site, solarVector } from '../walk/site.ts'
-import { falloff } from '../walk/sky.ts'
+import { parts } from '../walk/sky.ts'
 import { builtKey } from '../walk/still.ts'
 import { folder, street, type Header } from './street.ts'
 
@@ -46,9 +46,7 @@ for (const { at, cd, range, bank } of fixtures) {
   city.add(describe(lamp, { changes: 'power', group: bank < 0 ? 'arcade' : 'street' }))
 }
 city.add(describe(new T.DirectionalLight(), { moves: { at: HOURS, towards: (hour: number) => solarVector(site.latitude, site.declination, hour, site.heading) } }))
-// The band along the horizon, as walk/sky.ts has it. Below there is more ground, which the survey does not have.
-const band = (y: number) => Math.exp(-falloff * Math.abs(y)), ground = (y: number) => (y < 0 ? 0.25 : 1)
-city.add(describe(new T.HemisphereLight(), { sky: { zenith: ({ y }: T.Vector3) => (1 - band(y)) * ground(y), horizon: ({ y }: T.Vector3) => band(y) * ground(y) } }))
+city.add(describe(new T.HemisphereLight(), { sky: { zenith: ({ y }: T.Vector3) => parts.zenith(y), horizon: ({ y }: T.Vector3) => parts.horizon(y) } }))
 const { ox, oy, scale, width, height } = parseGrid(JSON.parse(readFileSync(join(folder, 'ground.json'), 'utf8')))
 city.add(describe(new T.PerspectiveCamera(), {
   within: {

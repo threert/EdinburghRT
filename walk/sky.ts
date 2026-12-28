@@ -29,6 +29,12 @@ export type Place = { latitude: number; declination: number; heading: number }
 
 /** How fast the horizon gives way to the zenith: exp(-falloff * height). */
 export const falloff = 6.6
+/** How much of the zenith's colour and of the horizon's there is towards a direction this high. Below the horizon there is
+ * more ground, which the survey does not have. */
+export const parts = {
+  zenith: (y: number) => (1 - Math.exp(-falloff * Math.abs(y))) * (y < 0 ? 0.25 : 1),
+  horizon: (y: number) => Math.exp(-falloff * Math.abs(y)) * (y < 0 ? 0.25 : 1),
+}
 /** The upper half of clouds.bin over a white floor. Its gradient is linear in the zenith's colour and the horizon's,
  * so two integrals hold all of it. */
 export const overhead: Colour = { r: 1.5944, g: 1.77263, b: 2.10266 }

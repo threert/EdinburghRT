@@ -17,13 +17,15 @@ import { checkPlate, clearPlate } from '../walk/plaque.ts'
 import { lanterns } from '../walk/street-furniture.ts'
 import { actors, removeParasols } from '../walk/walkers.ts'
 import { origin } from '../walk/site.ts'
-import type { Practical } from '../walk/arcade.ts'
+import { partition, type Practical } from '../walk/arcade.ts'
+import { fixtures, lampColour } from '../walk/lamps.ts'
+import { luminance } from '../walk/stones.ts'
 
 export const folder = join(import.meta.dirname, '..', 'walk', 'scene')
 export type Header = [tag: string, roughness: number, metalness: number, emission: number, hue?: RGB]
 /** What the walk's own renderers draw apart from the street, because it changes: the glass of the lamps, the lanterns and the
  *  hands of the clock. Others take them with the street. */
-export type Extra = { mesh: T.Mesh; key: string; glass?: boolean }
+export type Extra = { mesh: T.Mesh; key: string; glass?: boolean; circuit?: string }
 /** Lamp glass and windows as they are in the survey: walk/arcade.ts and walk/rooms.ts read their triangles. */
 export type Panes = { groups: [count: number, tag: string, roughness: number, metalness: number, emission: number, hue?: RGB][]; bytes: Uint8Array[] }
 const keys = [['position', 3], ['normal', 3], ['color', 3], ['uv', 2]] as const
@@ -68,9 +70,10 @@ export async function street() {
     }
   }
   checkPlate(letters, panels)
-  const survey: T.Mesh[] = []
+  const survey: T.Mesh[] = [], maps = new Map<string, T.Texture>(), named = (name: string) => maps.get(name) ?? maps.set(name, Object.assign(new T.Texture(), { name })).get(name)!
   for (const [id, { header, geometries }] of parts) for (const g of geometries) {
-    const mesh = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: header[1], metalness: header[2] }))
+    const [tag, roughness, metalness] = header, mean = luminance[tag]
+    const mesh = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness, metalness, ...(mean && { map: named(tag), color: new T.Color().setScalar(1 / mean) }) }))
     mesh.name = id
     mesh.userData.header = header
     survey.push(mesh)
@@ -86,8 +89,9 @@ export async function street() {
     g.setAttribute('position', new T.BufferAttribute(new Float32Array(bytes.slice(0, 12 * corners).buffer), 3))
     rooms.add(g)
   }
-  const maps = new Map<string, T.Texture>(), map = async (name: string) => maps.get(name) ?? maps.set(name, Object.assign(new T.Texture(), { name })).get(name)!
-  await skyline(city, signs, map, Object.assign(rooms.finish(), { name: 'fabric' }))
+  const map = async (name: string) => named(name)
+  const fabric = Object.assign(rooms.finish(), { name: 'fabric' })
+  await skyline(city, signs, map, fabric)
   const continuation = new T.Mesh(setts(paths), new T.MeshStandardMaterial({ vertexColors: true, map: await map('paving') }))
   continuation.name = 'Downhill setts'
   city.add(continuation)
@@ -106,12 +110,23 @@ export async function street() {
       g.setAttribute(key, new T.BufferAttribute(new Float32Array(bytes.slice(at, at + 4 * corners * width).buffer), width))
       at += 4 * corners * width
     }
-    const mesh = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true }))
-    city.add(mesh)
-    extras.push({ mesh, key: [tag, ...rest].join('/'), glass: true })
+    // Each circuit's by itself, shining as walk/arcade.ts has it. What is near none of them is switched with the street's.
+    const [, , power, hue] = rest, own = new T.Color(...(hue ?? [1, 1, 1])), parts = new Map<string, { lamp?: T.Color; index: number[] }>()
+    partition(g).forEach((index, n) => {
+      const fixture = fixtures[n - 1], circuit = fixture && fixture.bank < 0 ? 'arcade' : 'street', name = fixture ? `${circuit} ${fixture.bank}` : circuit
+      if (!index.length) return
+      const part = parts.get(name) ?? parts.set(name, { index: [], ...(fixture && { lamp: new T.Color(lampColour(fixture.bank)) }) }).get(name)!
+      for (const v of index) part.index.push(v)
+    })
+    for (const [name, { lamp, index }] of parts) {
+      const some = g.clone().setIndex(index)
+      const mesh = new T.Mesh(some, new T.MeshStandardMaterial({ vertexColors: true, roughness: rest[0], emissive: lamp ?? own, emissiveIntensity: lamp ? 5.5 : 1.4 * power }))
+      city.add(mesh)
+      extras.push({ mesh, key: [tag, ...rest, name].join('/'), glass: true, circuit: name.split(' ')[0]! })
+    }
   }
   const lights = city.children.filter((o): o is T.PointLight => (o as T.PointLight).isPointLight)
   city.add(...survey)
   city.updateMatrixWorld(true)
-  return { city, survey, built, extras, lights, signs, paths, panes }
+  return { city, survey, built, extras, lights, signs, paths, panes, fabric }
 }

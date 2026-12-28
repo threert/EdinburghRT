@@ -10,8 +10,9 @@ import { join, resolve } from 'node:path'
 const root = resolve(import.meta.dirname, '..'), sdk = resolve(process.env.THREERT_DIR ?? join(root, '../ThreeRT'))
 const prepare = join(sdk, 'packages/three/src/prepare'), work = join(root, '.local/still'), out = resolve(process.argv[2] ?? join(root, 'walk/scene'))
 if (!existsSync(join(prepare, 'prepare.ts'))) throw new Error('Point THREERT_DIR at a ThreeRT checkout.')
-// Bytes for the street, bytes per corner and per index, how small a thing may be to be seen, and which lights stay apart.
-const share = { geometry: 370_000_000, vertex: 44, index: 4, radians: 0.00127, light: ['sky', { kind: 'lamps', of: ['arcade', 'street'] }, 'sun', 'sun-sent'] }
+// Bytes for the street, bytes per corner and per index, how small a thing may be to be seen, and which lights stay apart. The
+// walk moves its people and cars itself.
+const share = { geometry: 370_000_000, vertex: 44, index: 4, radians: 0.00127, light: ['sky', { kind: 'lamps', of: ['arcade', 'street'] }, 'sun', 'sun-sent'], bodies: false }
 // All of it is in memory at once, so the levels are few and the finest of them stay (PREPARE_GROWTH).
 const node = (memory: number, ...args: string[]) => {
   const env = { ...process.env, THREERT_PREPARE: join(prepare, 'prepare.ts'), PREPARE_CACHE: process.env.PREPARE_CACHE ?? join(work, 'cache'), PREPARE_GROWTH: '2.2' }

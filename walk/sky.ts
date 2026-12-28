@@ -24,6 +24,8 @@ export type Sky = {
   /** Of an exponential squared fog. */
   density: number
 }
+/** How the eye gets used to the light: ThreeRT's `ExposureOptions`. */
+export const metering = { middleGrey: 0.103, minimum: 0.75, maximum: 3.16, brighten: 0.42, dim: 0.16 }
 type Conditions = { hour: number; rain: number; cover?: number }
 export type Place = { latitude: number; declination: number; heading: number }
 

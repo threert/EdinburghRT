@@ -100,7 +100,9 @@ The [30-second demo](https://edinburgh.threert.app/hybrid/) opens with the red M
 
 The [slider](https://edinburgh.threert.app/#light) also lets you isolate two changes within ThreeRT. Switch ray tracing off and on in the passage, or switch the street lamps while ray tracing stays on.
 
-## Credits
+## Licence and credits
+
+The code is under the [MIT License](LICENSE). The street, the cars, the people, the textures and the fonts are other people’s work and keep the licences named here and in [`notices/`](notices/README.md). **The two cars are for noncommercial use only.**
 
 Both cars use the [2026 Tesla Model Y Performance](https://sketchfab.com/3d-models/2026-tesla-model-y-performance-8a0bc252f9da4015a02a7bd99efd4847) by [BloxBloger](https://sketchfab.com/BloxBloger), licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) for noncommercial use. EdinburghRT adapted the paint, lights and motion. See the [full list of changes](notices/README.md#vehicles).
 

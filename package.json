@@ -2,6 +2,7 @@
   "name": "edinburghrt",
   "version": "2.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Walk Edinburgh’s Royal Mile in third person through a rain shower, sunset and nightfall with Three.js and ThreeRT.",
   "type": "module",
   "engines": {

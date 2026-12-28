@@ -1,5 +1,5 @@
 // What this walk can do with less of (quality.json), from what it gives up first to what it gives up last. The file
-// says it for every device alike, a ray traced desktop or a Raspberry Pi: ThreeRT measures which stage of a frame is
+// says it for every device alike, the fastest and the slowest: ThreeRT measures which stage of a frame is
 // too slow and chooses the level (docs/STATS.md there). Here is how a level is applied where three.js draws the walk.
 import plan from './quality.json' with { type: 'json' }
 

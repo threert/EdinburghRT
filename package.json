@@ -10,7 +10,7 @@
   },
   "threert": {
     "repository": "https://github.com/meshy-dev/ThreeRT.git",
-    "commit": "77dd42edc0532aefb06e282317e925fb78ef9a95"
+    "commit": "3e680a7c119e8db3b035e18be8d70abfcffe9129"
   },
   "scripts": {
     "postinstall": "node tools/sdk.ts",

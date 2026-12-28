@@ -73,7 +73,6 @@ async function surface(surfaces: Materials, field: RainField, tag: string, r: nu
     mat.emissiveIntensity = 0
   } else if (tag === 'window') {
     mat.transparent = true
-    mat.userData.threeRTThinReflection = true
     mat.depthWrite = false
     mat.opacity = 0.26
     mat.metalness = 0.09

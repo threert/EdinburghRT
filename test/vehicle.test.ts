@@ -42,7 +42,7 @@ for (const spec of [ultraRed, pearlWhite]) {
     assert.ok(paint instanceof T.MeshPhysicalMaterial && paint.clearcoat > 0 && paint.vertexColors)
     for (const name of ['window', 'roof', 'lens', 'ruby']) {
       const glass = materials.get(name)!
-      assert.ok(glass.transparent && !glass.depthWrite && glass.userData.threeRTThinReflection)
+      assert.ok(glass.transparent && !glass.depthWrite)
       assert.ok(!parts.some((part) => part.material === glass && part.castShadow))
     }
     assert.ok(parts.length <= 42)

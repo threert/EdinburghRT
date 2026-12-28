@@ -11,7 +11,6 @@ export type Moment = {
   traffic: number
   headlights: boolean
   gi: boolean
-  scattering?: boolean
   reflections: boolean
 }
 export function still(hour = 18.65): Moment {

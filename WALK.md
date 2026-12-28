@@ -48,7 +48,7 @@ In a ThreeRT client, **Rendering Statistics** (⇧⌘I on a Mac, the game menu o
 | Jump between afternoon and night, jump to dusk | N, T |
 | Toggle the first arch lamp, all lamps, street circuit, porch fixtures | 0, L, B, Y |
 | Headlights, bring a car past | U, H |
-| Indirect diffuse, indirect specular, scattering, local exposure | G, I, V, Z |
+| Indirect diffuse, indirect specular, local exposure | G, I, Z |
 
 Press **4** and **7** to see the cathedral in the low sun. Start walking to ease the camera up to shoulder height. Turning or zooming by hand gives you control. Press **8** and **3** to watch headlights approach in the rain. Move from **5** to **6**, let the sky settle and press **Space**. Try **B** with the sun, traffic and pose frozen. Check the lit rooms, lanterns, paving and armour as you orbit. The location keys preserve the weather.
 
@@ -107,7 +107,7 @@ After `npm run build`, run `npm run walk:paving` with FFmpeg on your path. After
 
 Both columns use the same Tesla build and camera on Apple M5 with MetalFX at 960 × 540 internal resolution. Only the native reconstruction mask changes. At narrow edges, jitter can sample a different surface on each frame. Letting MetalFX use depth and motion there keeps the joints sharp. A sudden local light change still discards old lighting.
 
-For the right column use the [pinned SDK build](README.md#native-hybrid-ray-tracing). To reproduce the left column, make a second copy of that SDK with only [pack.wgsl from 2352dff](https://github.com/meshy-dev/ThreeRT/blob/2352dff6eab3c341d9513ea1b3509c0f10075fc3/gpu/crates/reconstruction/src/pack.wgsl) substituted. Point `THREERT_DIR` to that copy, rebuild the native app and repeat `npm run walk:paving`.
+For the right column use [commit 1436f74](https://github.com/threert/EdinburghRT/commit/1436f74ddaeda4a7b942e0bbe1af161963fa5343) of this repository with [ThreeRT b115404](https://github.com/meshy-dev/ThreeRT/commit/b115404ab81ce7a02afef5a1ab58bbdfada45687). To reproduce the left column, make a second copy of that SDK with only [pack.wgsl from 2352dff](https://github.com/meshy-dev/ThreeRT/blob/2352dff6eab3c341d9513ea1b3509c0f10075fc3/gpu/crates/reconstruction/src/pack.wgsl) substituted. Point `THREERT_DIR` to that copy, rebuild the native app and repeat `npm run walk:paving`.
 
 The upper row shows frame 75 of a fixed view. Below it, brighter pixels mean more variation. Each pixel shows the mean absolute change in 8-bit luma across frames 40–79, multiplied by 12 for visibility. Across the foreground strip (x 32–1247, y 662–712 at 1280 × 720), the unscaled value fell from 3.22 to 0.52 by day and from 2.23 to 0.56 at dusk.
 
@@ -141,7 +141,7 @@ Compare the red doors on the westbound car and the lower panels of the pearl whi
 
 On Apple M5, the mean absolute RGB error against the 96-sample path reference changed from 15.60 to 9.17 on the red car and from 9.98 to 8.75 on the white car. We measured 8-bit values in the lossless captures before WebP encoding. Both crops are 608 × 304 pixels, starting at (22, 115) for Ultra Red and (145, 115) for Pearl White. The path trace still has sampling noise.
 
-To reproduce the centre and right columns, set `THREERT_REFERENCE_SIZE=768x432` and run the last command. For the left column, use the same executable with the JavaScript from [ThreeRT 2352dff](https://github.com/meshy-dev/ThreeRT/commit/2352dff6eab3c341d9513ea1b3509c0f10075fc3) by pointing `THREERT_DIR` to a separate checkout. Run `node tools/check-walk.ts --resolved ultra-red pearl-white` and save the PNGs before changing SDKs.
+To reproduce the centre and right columns, build [commit 1436f74](https://github.com/threert/EdinburghRT/commit/1436f74ddaeda4a7b942e0bbe1af161963fa5343) of this repository with [ThreeRT b115404](https://github.com/meshy-dev/ThreeRT/commit/b115404ab81ce7a02afef5a1ab58bbdfada45687), set `THREERT_REFERENCE_SIZE=768x432` and run the last command. For the left column, use the same executable with the JavaScript from [ThreeRT 2352dff](https://github.com/meshy-dev/ThreeRT/commit/2352dff6eab3c341d9513ea1b3509c0f10075fc3) by pointing `THREERT_DIR` to a separate checkout. Run `node tools/check-walk.ts --resolved ultra-red pearl-white` and save the PNGs before changing SDKs.
 
 The two vehicle views, `ultra-red` and `pearl-white`, frame the paint, wheels and glazing from the front quarter. The nine street views are `arch-off`, `arch-on`, `stroll`, `sunset`, `windows`, `display`, `mile`, `crown` and `close`. The last three cover the distant belfry at dusk, the backlit cathedral and the lanterns along the lower passage. The output under `out/walk-reference/` contains ungraded comparisons with a fixed exposure and common AgX tone mapping. Both renderers use the same scene state, pose, camera and environment. Hybrid inherits the lighting settings from `threert.json` and disables upscaling for a fixed pixel grid. The script checks the input records, mesh counts and geometry totals. The path run uses four bounces and disables the denoiser. The default is 96 samples at 640 × 360. Use `THREERT_REFERENCE_SPP=192` and `THREERT_REFERENCE_SIZE=896x504` for a larger comparison.
 

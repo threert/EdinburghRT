@@ -113,10 +113,7 @@ export function rigCar(spec: Vehicle, scene: T.Group) {
       m.roughness = 0.36
     }
     if (m.name === 'badge') m.map = plaque
-    if (m.transparent) {
-      m.depthWrite = false
-      m.userData.threeRTThinReflection = true
-    }
+    if (m.transparent) m.depthWrite = false
     o.castShadow = o.receiveShadow = !m.transparent
     surfaces.set(m.name, m)
   })

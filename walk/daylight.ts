@@ -43,8 +43,6 @@ export function seasons(latitude: number, declination: number, heading = 0): Atm
     }
     scene.userData.threeRTEnvironmentTint = zenith
     scene.userData.threeRTEnvironmentGradient = sky
-    const scattering = { albedo: 0.63, anisotropy: 0.35 }
-    scene.userData.threeRTFogScattering = scattering
     const air = new T.FogExp2(0x93a1ac, 0.002)
     scene.fog = air
     const sunColour = new T.Color()
@@ -105,7 +103,6 @@ export function seasons(latitude: number, declination: number, heading = 0): Atm
       sunColour
         .copy(sun.color)
         .multiplyScalar((3816 * transmission * rise * visibility ** 2) / scene.backgroundIntensity)
-      scattering.albedo = state.scattering === false ? 0 : lerp(0.58, 0.71, cover)
       air.density = lerp(0.00248, 0.00184, day) + 0.00143 * twilight + 0.0023 * cover + 0.0047 * state.rain
       air.color
         .copy(sky.horizon)

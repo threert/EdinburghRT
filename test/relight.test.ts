@@ -171,7 +171,6 @@ test('weather, lamp circuits and headlights can be edited separately with time p
   t.key('KeyU')
   t.key('Digit0')
   t.key('KeyI')
-  t.key('KeyV')
   assert.deepEqual(t.advance(8), {
     ...clear,
     traffic: 6.28,
@@ -179,6 +178,5 @@ test('weather, lamp circuits and headlights can be edited separately with time p
     street: 1,
     porch: 0,
     reflections: false,
-    scattering: false,
   })
 })

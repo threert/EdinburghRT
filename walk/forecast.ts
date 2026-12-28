@@ -110,10 +110,6 @@ export function forecast() {
       state.reflections = !state.reflections
       return true
     }
-    if (code === 'KeyV') {
-      state.scattering = state.scattering === false
-      return true
-    }
     if (code === 'Digit0') {
       source = !state.lamp
       lighting()

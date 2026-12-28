@@ -29,7 +29,7 @@ const scene = new T.Scene()
 const gate = uniform(new T.Vector2(1, 1))
 const view = pass(scene, camera)
 const swatch = Fn((builder) =>
-  vec4(0, 0, builder.geometry.hasAttribute('rainwear') ? attribute('rainwear', 'vec2').x : 0, 1),
+  vec4(0, 0, builder.geometry?.hasAttribute('rainwear') ? attribute('rainwear', 'vec2').x : 0, 1),
 )()
 view.setMRT(mrt({ output, swatch }))
 const mask = view.getTextureNode('swatch')

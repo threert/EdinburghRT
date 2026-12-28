@@ -33,11 +33,11 @@
   },
   "dependencies": {
     "@threert/demo-kit": "https://codeload.github.com/threert/demo-kit/tar.gz/cdfb76f4a59601278746a04a8aa55942bc4581d6",
-    "three": "0.187.0"
+    "three": "0.188.0"
   },
   "devDependencies": {
     "@types/node": "24.19.2",
-    "@types/three": "0.187.0",
+    "@types/three": "0.188.0",
     "@webgpu/types": "0.1.74",
     "meshoptimizer": "^1.1.1",
     "typescript": "5.9.3",

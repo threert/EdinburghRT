@@ -187,7 +187,6 @@ export async function picture(look: Look) {
   prepareSky(scene)
   delete scene.userData.threeRTEnvironmentGradient
   delete scene.userData.threeRTEnvironmentTint
-  delete scene.userData.threeRTFogScattering
   scene.updateMatrixWorld(true)
   cam.updateMatrixWorld(true)
   let faces = 0,

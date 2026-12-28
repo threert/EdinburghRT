@@ -215,7 +215,6 @@ export async function installFrontages(
   m.metal.mount(city, 'Ironwork', std({ metalness: 0.638, roughness: 0.39 }))
   m.brass.mount(city, 'Brass', std({ metalness: 0.825, roughness: 0.304 }))
   const glass = std({ transparent: true, opacity: 0.15, metalness: 0.86, roughness: 0.114, depthWrite: false })
-  glass.userData.threeRTThinReflection = true
   m.glass.mount(city, 'Crown glass', glass)
   m.shade.mount(city, 'Curtains', std({ map: fabric, roughness: 0.831 }))
   const lamps = [0xffbd7b, 0xffdbad, 0xffa564]

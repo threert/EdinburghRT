@@ -11,7 +11,7 @@ const VERTEX = 1 // three.js AttributeType.VERTEX
  * the bounds that culling needs. The page then holds one copy of the street instead
  * of two, which is what Safari on iPhone ran out of.
  *
- * Uses three.js r187's attribute cache (pinned in package.json). Without it, nothing
+ * Uses three.js r188's attribute cache (pinned in package.json). Without it, nothing
  * is released and the walk behaves as before.
  */
 export function releaseGeometry(renderer: WebGPURenderer, geometries: BufferGeometry[], scene: Object3D) {

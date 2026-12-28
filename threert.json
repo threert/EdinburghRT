@@ -13,15 +13,10 @@
     "quality": "high",
     "upscaler": "auto",
     "targetFps": 60,
-    "effects": "world",
     "raySampling": "sobol",
     "denoiser": "temporal",
     "renderScale": 0.75,
-    "coverageRepair": true,
-    "maxShadowLights": 11,
-    "reflectionSamples": 4,
-    "reflectionBounces": 1,
-    "diffuseBounces": 1
+    "volumetricFog": true
   },
   "resolution": 900,
   "poster": "docs/after-rain.webp",

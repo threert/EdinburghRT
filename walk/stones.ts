@@ -12,3 +12,6 @@ export const luminance: Record<string, number> = {
   rubble: 0.438,
   stone: 0.305,
 }
+/** How deep the relief of a map is on the streets, as `normalScale`; and on what the walk builds beside them. */
+export const depth = (map: string) => (['road', 'flags', 'paving'].includes(map) ? 0.21 : 0.32)
+export const built: Record<string, number> = { blocks: 0.52, stone: 0.43, roof: 0.39, flags: 0.22, road: 0.25 }

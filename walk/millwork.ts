@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
 import type { Practical } from './arcade.ts'
 import { sashUV } from './drapery.ts'
+import { built } from './stones.ts'
 
 // The authored elevations are in metres. u follows an anticlockwise footprint,
 // z is height above survey datum and d increases towards the street.
@@ -195,22 +196,22 @@ export async function installFrontages(
 ) {
   const common = { side: T.DoubleSide, vertexColors: true }
   const std = (opts: T.MeshStandardMaterialParameters) => new T.MeshStandardMaterial({ ...common, ...opts })
-  async function stone(batch: Stonework, name: string, avg: number, roughness: number, depth: number) {
+  async function stone(batch: Stonework, name: string, avg: number, roughness: number) {
     const opts = { ...common, map: await map(name), normalMap: await map(name + '-n'), roughness }
     const mat = name === 'road' || name === 'flags' ? new T.MeshStandardNodeMaterial(opts) : std(opts)
     mat.color.setScalar(1 / avg)
-    mat.normalScale.setScalar(depth)
+    mat.normalScale.setScalar(built[name]!)
     if (name === 'road' || name === 'flags') {
       mat.roughnessMap = await map(name + '-r')
       mat.userData.weatherSurface = true
     }
     batch.mount(city, 'High Street ' + name, mat)
   }
-  await stone(m.wall, 'blocks', 0.414, 0.867, 0.52)
-  await stone(m.dress, 'stone', 0.305, 0.804, 0.43)
-  await stone(m.slate, 'roof', 0.425, 0.702, 0.39)
-  await stone(m.flags, 'flags', 0.414, 0.76, 0.22)
-  await stone(m.road, 'road', 0.417, 0.81, 0.25)
+  await stone(m.wall, 'blocks', 0.414, 0.867)
+  await stone(m.dress, 'stone', 0.305, 0.804)
+  await stone(m.slate, 'roof', 0.425, 0.702)
+  await stone(m.flags, 'flags', 0.414, 0.76)
+  await stone(m.road, 'road', 0.417, 0.81)
   m.timber.mount(city, 'Painted timber', std({ roughness: 0.58 }))
   m.metal.mount(city, 'Ironwork', std({ metalness: 0.638, roughness: 0.39 }))
   m.brass.mount(city, 'Brass', std({ metalness: 0.825, roughness: 0.304 }))

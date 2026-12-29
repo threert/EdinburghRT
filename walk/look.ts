@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs'
 import { Color, DataTexture, HalfFloatType, RGBAFormat, type Vector3 } from 'three/webgpu'
 import quality from './quality.json' with { type: 'json' }
 import { cast, circuits, worth } from './shown.ts'
-import { local, metering, parts, sun } from './sky.ts'
+import { glow, local, metering, parts, sun } from './sky.ts'
+import { built, depth, luminance } from './stones.ts'
 import { gamepad, moreGamepad, title } from './words.ts'
 
 const full = worth()
@@ -18,10 +19,17 @@ export default {
   sun,
   // As the browser's eye (picture.ts).
   adapts: { ...metering, local },
+  glows: glow,
   squared: true,
   rains: true,
   // The curtains are painted by the walk itself (rooms.ts).
-  map: (_: string, { map }: { map?: string }) => (map ? { file: `scene/${map}.${map === 'fabric' ? 'png' : 'jpg'}` } : undefined),
+  map: (surface: string, { map }: { map?: string }) =>
+    map
+      ? {
+          file: `scene/${map}.${map === 'fabric' ? 'png' : 'jpg'}`,
+          ...(map in luminance && { relief: { file: `scene/${map}-n.jpg`, depth: (surface.startsWith('built ') && built[map]) || depth(map) } }),
+        }
+      : undefined,
   wets: (surface: string) => Number(/^(road|paving|flags|water)\/|setts|flags|road/.test(surface)),
   water: (surface: string) => surface.startsWith('water/'),
   play: 'shown.ts',

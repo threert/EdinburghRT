@@ -12,7 +12,7 @@ import type { shower } from './rain.ts'
 import type { Moment } from './relight.ts'
 import type { buildScene } from './scene.ts'
 import { shadowMode } from './shadows.ts'
-import { local as nearby, metering } from './sky.ts'
+import { glow as scattered, local as nearby, metering } from './sky.ts'
 import type { StillRays } from './still.ts'
 
 type Rain = ReturnType<typeof shower>
@@ -72,7 +72,7 @@ export function layered(renderer: T.WebGPURenderer, scene: T.Scene, camera: T.Pe
   // Limit the energy scattered into the lens by a handful of intense hits.
   // Keep the original HDR source for metering and the beauty pass.
   const lens = source.rgb.div(luminance(source.rgb).div(41).add(1))
-  const glow = bloom(vec4(lens, 1), 0.021, 0.394, 3.66)
+  const glow = bloom(vec4(lens, 1), scattered.strength, scattered.radius, scattered.threshold)
   // A veil this faint and wide looks the same from fewer pixels.
   if (still) glow.setResolutionScale(0.35)
   const colour = sharpen(source, 0.732, true)

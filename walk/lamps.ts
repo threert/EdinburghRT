@@ -16,6 +16,13 @@ export const fixtures = [
   { at: [48.076, 335.688, 91.531], cd: 56, range: 12, radius: 0.045, bank: 3 },
 ] as const
 
+/** The colours of their light, as a display has them. */
+export const lampColour = (bank: number) => (bank < 1 ? 0xffbf84 : bank === 3 ? 0xffcc98 : 0xffac65)
+/** Of the lanterns along the High Street: those with old glass, and the others. */
+export const lanternColour = { warm: 0xffb870, cool: 0xffd1a6 }
+/** How much of their power the lanterns have, which hang on the street's circuit too. */
+export const lanternPower = (street: number) => smoothstep(street, 0.14, 0.42)
+
 /** Writes how much of its power each fixture has, 0 to 1. The first hangs on a switch of its own. The banks of the
  * street's circuit come on one after the other, and the cathedral's pair can be switched lamp by lamp. */
 export function lightLamps(power: number[], { street, lamp, porch }: Pick<Moment, 'street' | 'lamp' | 'porch'>) {

@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import { cast } from './footpath.ts'
-import { pace, statures, type Person } from './crowd.ts'
+import { pace, statures, stays, type Person } from './crowd.ts'
 import type { District } from './district.ts'
 import { pedestrian } from './citizen.ts'
 import { street as light } from './light.ts'
@@ -67,10 +67,6 @@ function still(root: T.Object3D) {
   }
 }
 
-/** The levels of the crowd in quality.json: how far from the player people are drawn, and from where on they move in fewer
- * frames. Whoever can be bumped into is always drawn. */
-export const crowds = [Infinity, Infinity, 40, 25, 15, 5].map((reach, level) => ({ reach, unhurried: level ? 12 : Infinity }))
-
 /** Shows the people of crowd.ts. Who is drawn is up to the picture and changes nothing about where anybody is. */
 export async function movingWalkers(city: T.Group, street: District) {
   const actors = await Promise.all(
@@ -95,9 +91,8 @@ export async function movingWalkers(city: T.Group, street: District) {
       frame++
       for (const [i, { rig, body, cover, moved }] of actors.entries()) {
         const { x, y, yaw, cycle, open } = people[i]!
-        // Someone who is there stays a little longer, so nobody flickers at the edge.
         const { visible } = rig.root, distance = Math.hypot(x - player.x, y - player.y)
-        rig.root.visible = distance < this.reach * (visible ? 1.06 : 1)
+        rig.root.visible = stays(distance, this.reach, visible)
         if (!rig.root.visible) continue
         const turns = distance < this.unhurried ? 1 : distance < 2 * this.unhurried ? 2 : 3
         if (continuous && visible && (frame + i) % turns) continue

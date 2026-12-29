@@ -20,6 +20,11 @@ export type Person = {
 /** How tall somebody is, times the model. */
 export const statures = cast.map((_, i) => 1 + 0.036 * Math.sin(i * 13.64))
 export const pace = (i: number) => (cast[i]!.opposite ? 1.114 : 1.234) / statures[i]!
+/** The levels of the crowd in quality.json: how far from the player people are shown, and from where on they move in fewer
+ * frames. Whoever can be bumped into is always shown. */
+export const crowds = [Infinity, Infinity, 40, 25, 15, 5].map((reach, level) => ({ reach, unhurried: level ? 12 : Infinity }))
+/** Someone who is there stays a little longer, so nobody flickers at the edge. */
+export const stays = (distance: number, reach: number, there: boolean) => distance < reach * (there ? 1.06 : 1)
 
 const nobody = (): Person => ({ x: 0, y: 0, z: 0, yaw: 0, cycle: 0, open: 0 })
 function write(to: Person, from: Person) {

@@ -330,7 +330,8 @@ export function play(
       if (tour === duration) takeControl()
     } else steer(dt, input)
     const travel = hypot(body.x - prevX, body.y - prevY)
-    const metresPerSecond = dt ? travel / dt : 0
+    // A picture of no time shows somebody who walks as the one before it did.
+    const metresPerSecond = dt ? travel / dt : lastSpeed
     if (dt > 0) {
       body.turn = lerp(body.turn, deltaAngle(prevYaw, body.yaw) / dt, 1 - exp(-dt * 8.4))
       body.acceleration = lerp(

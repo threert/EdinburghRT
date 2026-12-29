@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
-import { fixtures, lightLamps } from './lamps.ts'
+import { fixtures, lampColour, lightLamps } from './lamps.ts'
 import type { Moment } from './relight.ts'
+import { sun as disc } from './sky.ts'
 
 export type Fixture = {
   light: T.PointLight
@@ -9,7 +10,7 @@ export type Fixture = {
 
 export function outlets(city: T.Group): Fixture[] {
   return fixtures.map(({ at, radius, range, bank }) => {
-    const light = new T.PointLight(bank < 1 ? 0xffbf84 : bank === 3 ? 0xffcc98 : 0xffac65, 0, range, 2)
+    const light = new T.PointLight(lampColour(bank), 0, range, 2)
     light.position.fromArray(at)
     light.castShadow = true
     light.shadow.autoUpdate = false
@@ -65,7 +66,7 @@ export type Atmosphere = (scene: T.Scene, sun: T.DirectionalLight) => (state: Mo
 export function installSky(scene: T.Scene, lamps: Fixture[], signs: Practical[], atmosphere: Atmosphere) {
   const sun = new T.DirectionalLight(0xffe4c7, 1)
   sun.castShadow = true
-  sun.userData.angularDiameter = 0.5357
+  sun.userData.angularDiameter = disc.across
   sun.shadow.autoUpdate = false
   scene.add(sun)
   const update = atmosphere(scene, sun)

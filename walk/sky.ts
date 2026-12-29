@@ -24,11 +24,25 @@ export type Sky = {
   /** Of an exponential squared fog. */
   density: number
 }
+/** How the eye gets used to the light: ThreeRT's `ExposureOptions`. */
+export const metering = { middleGrey: 0.103, minimum: 0.75, maximum: 3.16, brighten: 0.42, dim: 0.16 }
+/** And to a part of the picture that is brighter or darker than the whole: `LocalExposureOptions`. */
+export const local = { strength: 0.258, shadows: 1.29, highlights: 1.55 }
+/** What bright things scatter in the lens: the numbers of three.js's `bloom`. */
+export const glow = { strength: 0.021, radius: 0.394, threshold: 3.66 }
 type Conditions = { hour: number; rain: number; cover?: number }
 export type Place = { latitude: number; declination: number; heading: number }
 
 /** How fast the horizon gives way to the zenith: exp(-falloff * height). */
 export const falloff = 6.6
+/** How wide the sun looks, in degrees, and how fast the glare around it fades: as this power of the angle's cosine. */
+export const sun = { across: 0.5357, glare: 113 }
+/** How much of the zenith's colour and of the horizon's there is towards a direction this high. Below the horizon there is
+ * more ground, which the survey does not have. */
+export const parts = {
+  zenith: (y: number) => (1 - Math.exp(-falloff * Math.abs(y))) * (y < 0 ? 0.25 : 1),
+  horizon: (y: number) => Math.exp(-falloff * Math.abs(y)) * (y < 0 ? 0.25 : 1),
+}
 /** The upper half of clouds.bin over a white floor. Its gradient is linear in the zenith's colour and the horizon's,
  * so two integrals hold all of it. */
 export const overhead: Colour = { r: 1.5944, g: 1.77263, b: 2.10266 }

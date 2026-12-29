@@ -7,6 +7,7 @@ import {
   roughness, smoothstep, specularColor, texture, uniform, uv, varying, vec2, vec3, vec4, vertexColor,
 } from 'three/tsl'
 import { FULL } from './light.ts'
+import { local } from './sky.ts'
 
 export type Pbr = T.MeshStandardMaterial | T.MeshStandardNodeMaterial
 /** The light around something that moves: from above, from below, and how much of the sky is open there. */
@@ -57,7 +58,7 @@ const display = (light: Vector) => {
 }
 /** How far the eye opens for a part of the picture that is this bright without its texture: a little further for a dark
  * one, by as much as in the layered picture (picture.ts, localGain). */
-const opened = (around: Scalar, { exposure, level }: Conditions) => pow(around.mul(level).max(1e-4), -0.258).clamp(2 ** -1.55, 2 ** 1.29).mul(exposure) as unknown as Scalar
+const opened = (around: Scalar, { exposure, level }: Conditions) => pow(around.mul(level).max(1e-4), -local.strength).clamp(2 ** -local.highlights, 2 ** local.shadows).mul(exposure) as unknown as Scalar
 /** From light to what the display shows. */
 export const film = (light: Vector, around: Scalar, now: Conditions) => display(light.mul(opened(around, now)) as unknown as Vector)
 

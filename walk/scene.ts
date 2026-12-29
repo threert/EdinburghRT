@@ -8,6 +8,7 @@ import { origin } from './site.ts'
 import * as T from 'three/webgpu'
 import { removeParasols } from './walkers.ts'
 import { fitTexture, parseBlocks, read, type RGB } from './assets.ts'
+import { depth, luminance } from './stones.ts'
 import { lightCells, street, type LightScene } from './light.ts'
 import { stillStreet } from './still.ts'
 
@@ -39,21 +40,6 @@ function map(name: string): Promise<T.Texture> {
   })
   textures.set(name, texture)
   return texture
-}
-
-// The vertex colours carry the authored linear albedo. These greyscale
-// detail maps were stored in sRGB. Divide by the mean *decoded* luminance
-// to preserve the base colour instead of darkening it on every bounce.
-const luminance: Record<string, number> = {
-  blocks: 0.414,
-  flags: 0.414,
-  kirk: 0.465,
-  paving: 0.418,
-  plaster: 0.413,
-  road: 0.417,
-  roof: 0.425,
-  rubble: 0.438,
-  stone: 0.305,
 }
 
 type Pbr = T.MeshStandardMaterial | T.MeshStandardNodeMaterial
@@ -90,11 +76,8 @@ async function surface(surfaces: Materials, field: RainField, tag: string, r: nu
     mat.map = await map(tag)
     mat.color.setScalar(1 / (luminance[tag] ?? 1))
     mat.normalMap = await map(tag + '-n')
-    mat.normalScale.setScalar(0.32)
-    if (['road', 'flags', 'paving'].includes(tag)) {
-      mat.roughnessMap = await map(tag + '-r')
-      mat.normalScale.setScalar(0.21)
-    }
+    mat.normalScale.setScalar(depth(tag))
+    if (['road', 'flags', 'paving'].includes(tag)) mat.roughnessMap = await map(tag + '-r')
   }
   if (ground) {
     mat.userData.weatherSurface = true

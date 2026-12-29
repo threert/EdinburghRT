@@ -12,6 +12,7 @@ import type { shower } from './rain.ts'
 import type { Moment } from './relight.ts'
 import type { buildScene } from './scene.ts'
 import { shadowMode } from './shadows.ts'
+import { glow as scattered, local as nearby, metering } from './sky.ts'
 import type { StillRays } from './still.ts'
 
 type Rain = ReturnType<typeof shower>
@@ -63,15 +64,15 @@ export function layered(renderer: T.WebGPURenderer, scene: T.Scene, camera: T.Pe
   const resolve = active.createMotionResolve?.(...inputs)
   const temporal = resolve ?? taau(...inputs)
   const source = temporal.getTextureNode()
-  const metering = { middleGrey: 0.103, minimum: 0.75, maximum: 3.16, brighten: 0.42, dim: 0.16, ...compared?.metering }
-  const eye = active.createExposureMeter?.(source, metering)
+  const adapting = { ...metering, ...compared?.metering }
+  const eye = active.createExposureMeter?.(source, adapting)
   const local = uniform(1)
-  const adapted = eye?.localGain?.({ strength: 0.258, shadows: 1.29, highlights: 1.55 })
+  const adapted = eye?.localGain?.(nearby)
   const gain = eye && adapted ? mix(eye.gain, adapted, local) : eye?.gain
   // Limit the energy scattered into the lens by a handful of intense hits.
   // Keep the original HDR source for metering and the beauty pass.
   const lens = source.rgb.div(luminance(source.rgb).div(41).add(1))
-  const glow = bloom(vec4(lens, 1), 0.021, 0.394, 3.66)
+  const glow = bloom(vec4(lens, 1), scattered.strength, scattered.radius, scattered.threshold)
   // A veil this faint and wide looks the same from fewer pixels.
   if (still) glow.setResolutionScale(0.35)
   const colour = sharpen(source, 0.732, true)
@@ -83,7 +84,7 @@ export function layered(renderer: T.WebGPURenderer, scene: T.Scene, camera: T.Pe
   // The same view with less of a lens: without its glow, and as the scene is drawn, enlarged without the frames before.
   // Only what the picture is made of runs.
   const bare = inputs[0]
-  const exposure = active.createExposureMeter?.(bare, metering)
+  const exposure = active.createExposureMeter?.(bare, adapting)
   const plain = rain.combine(bare, inputs[1].r)
   // All but the last step at two thirds of the display's width: a phone fills those pixels in half the time.
   const small = rtt(vec4(rain.combine(source, inputs[1].r).rgb.mul(gain ?? 1), 1)).setResolutionScale(2 / 3)

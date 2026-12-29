@@ -1,6 +1,7 @@
 import { appFunnel, insideThreeRT, mountDemoKit, type Control, type Copy, type RenderStatus, type TwinStickControls } from '@threert/demo-kit'
 
 import type { play } from './play.ts'
+import { gamepad, moreGamepad, title } from './words.ts'
 
 /** The renderer surface ThreeRT's hybrid WebGPURenderer adds. A browser renderer has none of it. */
 type Stats = { active?: boolean; rasterReason?: string | null } | null | undefined
@@ -37,23 +38,6 @@ const touch: Control[] = [
   { gesture: 'Look', label: 'turn with the right stick' },
   { gesture: 'Run', label: 'toggle running' },
   { gesture: 'View', label: 'camera distance' },
-]
-const gamepad: Control[] = [
-  { keys: ['LS'], label: 'walk' },
-  { keys: ['RS'], label: 'look' },
-  { keys: ['RT'], label: 'run' },
-  { keys: ['A'], label: 'guided walk' },
-]
-const moreGamepad: Control[] = [
-  { keys: ['B'], label: 'recenter' },
-  { keys: ['X'], label: 'weather' },
-  { keys: ['Y'], label: 'day or night' },
-  { keys: ['LT'], label: 'lights' },
-  { keys: ['LB', 'RB'], label: 'previous or next stop' },
-  { keys: ['↑', '↓'], label: 'zoom' },
-  { keys: ['R3'], label: 'camera distance' },
-  { keys: ['Start'], label: 'freeze time and traffic' },
-  { keys: ['Select'], label: 'back to the start' },
 ]
 const moreKeyboard: Control[] = [
   { keys: ['←', '↑', '↓', '→'], label: 'look' },
@@ -105,7 +89,7 @@ function rayStatus(renderer: Hybrid): RenderStatus {
 export function mountHints(renderer: unknown, game: Pick<ReturnType<typeof play>, 'press'>, sticks: TwinStickControls) {
   const native = insideThreeRT()
   return mountDemoKit({
-    title: 'Royal Mile',
+    title,
     storage: 'edinburghrt',
     native,
     status: native ? () => rayStatus(renderer as Hybrid) : undefined,

@@ -10,7 +10,7 @@ import { mountTwinStickControls, type TwinStickControls } from '@threert/demo-ki
 import { padInput, walkControls } from './controls.ts'
 import { mountHints } from './hints.ts'
 import { neighbourhood } from './world.ts'
-import { crowds } from './walkers.ts'
+import { crowds } from './crowd.ts'
 import { flat, layered, scales } from './picture.ts'
 import type { Runtime } from './shadows.ts'
 import { adapt, room } from './quality.ts'

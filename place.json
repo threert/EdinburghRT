@@ -1,5 +1,5 @@
 {
-  "format": "places/1", "id": "threert/edinburgh", "version": 3,
+  "format": "places/1", "id": "threert/edinburgh", "version": 4,
   "title": "Edinburgh", "region": "Scotland",
   "origin": { "latitude": 55.95248, "longitude": -3.19205, "elevation": 0, "bearing": 165.35 },
   "credits": [
@@ -17,6 +17,6 @@
   ],
   "native": {
     "bounds": [-90, -388, 110, -261], "ceiling": 211, "activities": ["fly", "tour", "rings"],
-    "route": [[-42, 101, -317], [-10, 97, -323], [28, 101, -324], [65, 121, -313], [34, 145, -281], [-13, 147, -278], [-64, 141, -290], [-81, 117, -311]]
+    "route": [[-42, 101, -317], [-10, 97, -316], [28, 102, -314], [65, 121, -313], [34, 145, -281], [-13, 147, -278], [-64, 141, -290], [-81, 117, -311]]
   }
 }

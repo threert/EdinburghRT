@@ -4,6 +4,9 @@ import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { brotliDecompressSync } from "node:zlib";
 import { createHash } from "node:crypto";
+import * as T from "three/webgpu";
+import { skyline } from "../walk/skyline.ts";
+import { drapery } from "../walk/drapery.ts";
 import { luminance } from "../walk/stones.ts";
 
 const root = resolve(import.meta.dirname, "..");
@@ -86,4 +89,55 @@ for (const part of JSON.parse(scene("city.json")).parts) {
   if (offset !== bytes.byteLength) throw Error("Inconsistent city geometry");
 }
 for (const k of groups.keys()) flush(k);
+
+// Keep the existing surveyed blocks and their hashes intact. Bake the walk's
+// architectural extension into separate data blocks, including the arcades,
+// masonry, lamp standards, street signs and the adjacent roofs.
+const town = new T.Group(), signs = [];
+await skyline(town, signs, async name => Object.assign(new T.Texture(), { name }), drapery());
+const signLayer = tags.length+1;
+const fronts = await atlasLayer(readFileSync(join(root,"walk/scene/fronts.jpg")),size,undefined,true);
+out.add({ kind:"atlas", atlas:{ size, first:signLayer-1, layers:1, rgba:fronts } });
+town.updateMatrixWorld();
+town.traverse(object => {
+  if (!object.isMesh || object.material.transparent) return;
+  const material = object.material, geo = object.geometry;
+  const { position, normal, color, uv } = geo.attributes;
+  const which = i => geo.index ? geo.index.getX(i) : i;
+  const count = geo.index?.count ?? position.count;
+  const tag = material.map?.name;
+  const enamel = tag === "fronts";
+  const layer = enamel ? signLayer : tags.indexOf(tag)+1;
+  const lit = signs.find(s => s.material === material);
+  const row = new T.Vector3(), frame = new T.Matrix3().getNormalMatrix(object.matrixWorld);
+  for (let i=0; i<count; i+=3) {
+    const a=which(i), b=which(i+1), c=which(i+2);
+    const x=(position.getX(a)+position.getX(b)+position.getX(c))/3;
+    const z=-(position.getY(a)+position.getY(b)+position.getY(c))/3;
+    const views=out.place.views.filter(({bounds:[w,n,e,s]}) =>
+      x>w-21 && x<e+21 && z>n-21 && z<s+21).map(v=>v.key);
+    const key=Math.floor(x/92)+"/"+Math.floor(z/92)+"/"+views.join(",");
+    if (!groups.has(key)) groups.set(key,{ p:[], n:[], colors:[], uv:[], m:[], views });
+    const g=groups.get(key);
+    for (const j of [a,b,c]) {
+      row.fromBufferAttribute(position,j).applyMatrix4(object.matrixWorld);
+      g.p.push(row.x,row.z,-row.y);
+      row.fromBufferAttribute(normal,j).applyMatrix3(frame).normalize();
+      g.n.push(row.x,row.z,-row.y);
+      for (const k of ["r","g","b"]) {
+        const tint=color.array[j*3+"rgb".indexOf(k)];
+        g.colors.push(srgb(lit ? Math.max(tint,material.emissive[k]*0.13) : tint));
+      }
+      g.colors.push(layer);
+      for (let k=0;k<2;k++) {
+        const u=uv.array[j*2+k];
+        g.uv.push(enamel ? u : Math.max(-4, Math.min(4, (u-Math.floor(uv.array[a*2+k]))/32)));
+      }
+      g.m.push(Math.round(material.roughness*255), Math.round(material.metalness*127),
+        lit ? Math.min(255,Math.round(120*lit.intensity)) : 0, enamel ? 255 : layer ? Math.round(64/luminance[tag]) : 0);
+    }
+    if (g.colors.length>=3*4*18000) flush(key);
+  }
+});
+for (const key of groups.keys()) flush(key);
 out.finish();

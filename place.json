@@ -1,11 +1,14 @@
 {
-  "format": "places/1", "id": "threert/edinburgh", "version": 2,
+  "format": "places/1", "id": "threert/edinburgh", "version": 3,
   "title": "Edinburgh", "region": "Scotland",
   "origin": { "latitude": 55.95248, "longitude": -3.19205, "elevation": 0, "bearing": 165.35 },
   "credits": [
     { "by": "w1379, Edinburgh Through the Lens", "terms": "CC BY 4.0. Adapted extent, materials, lighting and navigation.", "url": "https://github.com/w1379/Edinburgh-Through-the-Lens" },
     { "by": "EdinburghRT contributors", "terms": "See scene and texture notices", "url": "https://github.com/threert/EdinburghRT/tree/main/notices" },
-    { "by": "© OpenStreetMap contributors", "terms": "ODbL", "url": "https://www.openstreetmap.org/copyright" }
+    { "by": "© OpenStreetMap contributors", "terms": "ODbL 1.0", "url": "https://www.openstreetmap.org/copyright" },
+    { "by": "Old Town footprint and elevation table", "terms": "ODbL 1.0, adapted silhouettes and inferred roofs", "url": "https://github.com/threert/EdinburghRT/blob/main/walk/scene/surroundings.json" },
+    { "by": "Scottish Public Sector LiDAR, NT27SE Phase 5", "terms": "Contains Scottish Government data © Crown copyright. Contains public sector information licensed under the Open Government Licence v3.0.", "url": "https://remotesensingdata.gov.scot/about" },
+    { "by": "OSTN15 via PROJ", "terms": "Contains OS data © Crown copyright and database right. © Copyright and database rights Ordnance Survey Limited 2016. All rights reserved.", "url": "https://github.com/threert/EdinburghRT/blob/main/notices/OSTN15-BSD-2-Clause.txt" }
   ],
   "source": "surface/1",
   "views": [
@@ -14,6 +17,6 @@
   ],
   "native": {
     "bounds": [-90, -388, 110, -261], "ceiling": 211, "activities": ["fly", "tour", "rings"],
-    "route": [[-71, 119, -312], [-38, 96, -318], [-4, 101, -320], [37, 116, -316], [57, 142, -305], [15, 147, -272], [-44, 138, -282]]
+    "route": [[-42, 101, -317], [-10, 97, -323], [28, 101, -324], [65, 121, -313], [34, 145, -281], [-13, 147, -278], [-64, 141, -290], [-81, 117, -311]]
   }
 }

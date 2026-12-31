@@ -1,0 +1,19 @@
+{
+  "format": "places/1", "id": "threert/edinburgh", "version": 1,
+  "title": "Edinburgh", "region": "Scotland",
+  "origin": { "latitude": 55.95248, "longitude": -3.19205, "elevation": 0, "bearing": 165.35 },
+  "credits": [
+    { "by": "w1379, Edinburgh Through the Lens", "terms": "CC BY 4.0. Adapted extent, materials, lighting and navigation.", "url": "https://github.com/w1379/Edinburgh-Through-the-Lens" },
+    { "by": "EdinburghRT contributors", "terms": "See scene and texture notices", "url": "https://github.com/threert/EdinburghRT/tree/main/notices" },
+    { "by": "© OpenStreetMap contributors", "terms": "ODbL", "url": "https://www.openstreetmap.org/copyright" }
+  ],
+  "source": "surface/1",
+  "views": [
+    { "key": "royal-mile", "title": "Royal Mile", "bounds": [-55, -329, 5, -306], "eye": [-46.58, 87.294, -317.61], "yaw": 70.63, "pitch": 12, "hour": 15 },
+    { "key": "high-street", "title": "High Street", "bounds": [-4, -334, 43, -305], "eye": [30, 89.38, -312], "yaw": 296.45, "pitch": 9, "hour": 10.5 }
+  ],
+  "native": {
+    "bounds": [-90, -388, 110, -261], "ceiling": 211, "activities": ["fly", "tour", "rings"],
+    "route": [[-71, 119, -312], [-38, 96, -318], [-4, 101, -320], [37, 116, -316], [57, 142, -305], [15, 147, -272], [-44, 138, -282]]
+  }
+}

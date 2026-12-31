@@ -1,5 +1,5 @@
 {
-  "format": "places/1", "id": "threert/edinburgh", "version": 1,
+  "format": "places/1", "id": "threert/edinburgh", "version": 2,
   "title": "Edinburgh", "region": "Scotland",
   "origin": { "latitude": 55.95248, "longitude": -3.19205, "elevation": 0, "bearing": 165.35 },
   "credits": [

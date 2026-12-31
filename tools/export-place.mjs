@@ -8,7 +8,7 @@ import { luminance } from "../walk/stones.ts";
 
 const root = resolve(import.meta.dirname, "..");
 const kit = name => import(pathToFileURL(resolve(process.argv[2] ?? "../Places", "kit", name + ".ts")).href);
-const { producer, vertices } = await kit("author"), { atlasLayer } = await kit("images");
+const { producer, vertices, weld } = await kit("author"), { atlasLayer } = await kit("images");
 const out = producer(root, join(root, "out/place"));
 const scene = name => readFileSync(join(root, "viewer/scene", name));
 const manifest = JSON.parse(readFileSync(join(root, "geometry/manifest.json"), "utf8"));
@@ -43,7 +43,7 @@ function flush(key) {
   mesh.position.set(src.p); mesh.normal.set(src.n); mesh.uv.set(src.uv);
   mesh.color.set(src.colors); mesh.material.set(src.m);
   for (let i = 0; i < n; i++) mesh.index[i] = i;
-  out.mesh(mesh, src.views);
+  out.mesh(weld(mesh), src.views);
   groups.delete(key);
 }
 // Each corner has position, normal, linear colour and UV. The survey is Z up.
@@ -77,7 +77,7 @@ for (const part of JSON.parse(scene("city.json")).parts) {
           g.uv.push(Math.max(-4, Math.min(4, u/32)));
         }
         // Diffuse stone maps are modulated around their measured mean.
-        g.m.push(Math.round(roughness*255), Math.round(metalness*255),
+        g.m.push(Math.round(roughness*255), Math.round(metalness*127),
           glass ? 31 : Math.min(255, Math.round(emission*128)), layer ? Math.round(64/luminance[tag]) : 0);
       }
       if (g.colors.length >= 3*4*18000) flush(key);

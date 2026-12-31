@@ -111,6 +111,12 @@ The [30-second demo](https://edinburgh.threert.app/hybrid/) opens with the red M
 
 The [slider](https://edinburgh.threert.app/#light) also lets you isolate two changes within ThreeRT. Switch ray tracing off and on in the passage, or switch the street lamps while ray tracing stays on.
 
+## Share a district in Places
+
+The optional [place declaration](place.json) describes Old Town walks, lamps and a flight route for a shared player. Run `node tools/export-place.mjs /path/to/Places` after setup with the original `geometry/` blocks and `viewer/scene/` materials available. The exporter uses the Places author kit and the local walk geometry. Give the publisher the data directory `out/place/` and the source revision for review. No Edinburgh scripts are loaded by the shared player.
+
+The map anchor is approximate. Heights use the model's local datum in metres, with zero as a relative reference. Use the exported ground and route for navigation.
+
 ## Licence and credits
 
 The code is under the [MIT License](LICENSE). The street, the cars, the people, the textures and the fonts are other people’s work and keep the licences named here and in [`notices/`](notices/README.md). **The two cars are for noncommercial use only.**
